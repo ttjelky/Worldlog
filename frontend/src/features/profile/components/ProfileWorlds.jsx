@@ -1,54 +1,41 @@
-import { useState } from 'react'
-import { useMutation } from '@tanstack/react-query'
+import { useMemo } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api'
+import { queryKeys } from '../../../shared/api/queryKeys'
+import { formatLocalDate } from '../../../shared/utils/dates'
 import { useFeedback } from '../../../shared/feedback/FeedbackProvider'
 import styles from './ProfileWorlds.module.css'
 
-function readSentAccess() {
-  try {
-    return JSON.parse(localStorage.getItem('wl-sent-access') || '[]') || []
-  } catch {
-    return []
-  }
-}
-
-function formatDate(value) {
-  if (!value) return ''
-  try {
-    return new Date(value).toLocaleDateString('uk-UA', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    })
-  } catch {
-    return ''
-  }
-}
-
 /**
  * Світи користувача на сторінці профілю.
- * Свої — усі створені (відкриваються). Чужі — лише публічні:
+ * Свої — усі створені (відкриваються). Чужі — публічні та спільні приватні:
  * відкрити можна ті, де є доступ, інакше — кнопка запиту.
  */
 export default function ProfileWorlds({ worlds, isOwnProfile, username }) {
   const navigate = useNavigate()
+  const qc = useQueryClient()
   const { notify } = useFeedback()
-  const [sent, setSent] = useState(readSentAccess)
+
+  const { data: myAccessRequests = [] } = useQuery({
+    queryKey: queryKeys.myAccessRequests(),
+    queryFn: () => api.get('/world-access-requests/mine/').then((r) => r.data),
+    enabled: !isOwnProfile,
+    staleTime: 30000,
+  })
+  const sentIds = useMemo(
+    () => new Set(myAccessRequests.map((r) => r.world)),
+    [myAccessRequests],
+  )
 
   const requestAccess = useMutation({
     mutationFn: (worldId) => api.post(`/worlds/${worldId}/access-requests/`),
-    onSuccess: (_, worldId) => {
-      setSent((prev) => {
-        const next = [...new Set([...prev, worldId])]
-        try {
-          localStorage.setItem('wl-sent-access', JSON.stringify(next))
-        } catch {}
-        return next
-      })
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.myAccessRequests() })
       notify('Запит на доступ надіслано')
     },
     onError: (err) => {
+      qc.invalidateQueries({ queryKey: queryKeys.myAccessRequests() })
       notify(err.response?.data?.detail || 'Не вдалося надіслати запит')
     },
   })
@@ -79,8 +66,8 @@ export default function ProfileWorlds({ worlds, isOwnProfile, username }) {
       <div className={styles.list}>
         {worlds.map((w) => {
           const hasAccess = !!w.current_user_role
-          const sentRequest = sent.includes(w.id)
-          const created = formatDate(w.created_at)
+          const sentRequest = sentIds.has(w.id)
+          const created = formatLocalDate(w.created_at)
           return (
             <div key={w.id} className={styles.row}>
               <div className={styles.info}>

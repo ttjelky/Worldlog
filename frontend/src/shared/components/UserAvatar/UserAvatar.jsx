@@ -31,11 +31,12 @@ export default function UserAvatar({
   const [imgError, setImgError] = useState(false)
 
   const resolvedUsername = username || user?.username || ''
+  const resolvedLabel = displayName || user?.display_name || resolvedUsername
   const resolvedSrc = src || avatarUrl || user?.avatar_url || null
   const stockSrc = useMemo(() => stockAvatarFor(resolvedUsername), [resolvedUsername])
   const fallbackSrc = stockFallback ? stockSrc : null
   const imgSrc = resolvedSrc || fallbackSrc
-  const initial = (resolvedUsername || '?')[0].toUpperCase()
+  const initial = (resolvedLabel || '?')[0].toUpperCase()
   const px = SIZE_MAP[size] || SIZE_MAP.md
   const fontSize = FONT_SIZE_MAP[size] || FONT_SIZE_MAP.md
 
@@ -50,12 +51,12 @@ export default function UserAvatar({
     <div
       className={`${styles.avatar} ${className}`}
       style={{ width: px, height: px }}
-      aria-label={`Avatar ${resolvedUsername}`}
+      aria-label={`Avatar ${resolvedLabel}`}
     >
       {showImage ? (
         <img
           src={imgSrc}
-          alt={resolvedUsername}
+          alt={resolvedLabel}
           className={styles.img}
           onError={() => setImgError(true)}
           loading="lazy"

@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef, useLayoutEffect } from 'react'
+import { useState, useMemo, useRef } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Button,
@@ -20,6 +20,15 @@ import DragIndicatorIcon from '@mui/icons-material/DragIndicator'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday'
 import api from '../../../../api'
+import { queryKeys } from '../../../../shared/api/queryKeys'
+import { useFlipList } from '../../../../shared/hooks/useFlipList'
+import {
+  formatLocalDate,
+  isOverdueDate,
+  todayLocal,
+  toLocalISODate,
+  tomorrowLocal,
+} from '../../../../shared/utils/dates'
 import ExpandableCard, { useExpandableCard } from '../shared/ExpandableCard'
 import sharedStyles from '../shared/section.module.css'
 import { useUndo } from '../../../../shared/undo/UndoProvider'
@@ -36,30 +45,13 @@ const priorities = {
 }
 const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд']
 
-const pad2 = (n) => String(n).padStart(2, '0')
-// Локальна дата YYYY-MM-DD (toISOString дає UTC і бреше біля опівночі).
-const toISODate = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
-const todayStr = () => toISODate(new Date())
-const tomorrowStr = () => {
-  const d = new Date()
-  d.setDate(d.getDate() + 1)
-  return toISODate(d)
-}
 const startOfMonth = (d) => new Date(d.getFullYear(), d.getMonth(), 1)
 const addMonths = (d, n) => new Date(d.getFullYear(), d.getMonth() + n, 1)
 const monthLabel = (d) => {
   const s = new Intl.DateTimeFormat('uk-UA', { month: 'long', year: 'numeric' }).format(d)
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
-const empty = () => ({ title: '', description: '', priority: 'medium', due_date: todayStr() })
-
-const fmtDate = (iso, opts) => {
-  if (!iso) return ''
-  const d = new Date(iso.length === 10 ? `${iso}T00:00:00` : iso)
-  return Number.isNaN(d.getTime())
-    ? iso
-    : d.toLocaleDateString('uk-UA', opts ?? { day: 'numeric', month: 'short', year: 'numeric' })
-}
+const empty = () => ({ title: '', description: '', priority: 'medium', due_date: todayLocal() })
 
 export default function PlannerSection({ worldId, accent, userRole }) {
   const qc = useQueryClient()
@@ -75,13 +67,13 @@ export default function PlannerSection({ worldId, accent, userRole }) {
   const dndOn = canEdit && section.modal
   const [dragId, setDragId] = useState(null)
   const [overDate, setOverDate] = useState(null)
-  const flipSnapshotRef = useRef(null)
 
-  const todosKey = ['todos', String(worldId)]
-  const worldKey = ['world', String(worldId)]
+  const todosKey = queryKeys.todos(worldId)
+  const projectsKey = queryKeys.projects(worldId)
+  const worldKey = queryKeys.world(worldId)
 
   const { data: todos = [] } = useQuery({
-    queryKey: ['todos', String(worldId)],
+    queryKey: todosKey,
     queryFn: () => api.get(`/worlds/${worldId}/todos/`).then((r) => r.data),
   })
   const { data: locations = [] } = useLocations(worldId)
@@ -90,8 +82,8 @@ export default function PlannerSection({ worldId, accent, userRole }) {
     const items = todos
       .filter((t) => t.due_date)
       .sort((a, b) => new Date(a.due_date) - new Date(b.due_date))
-    if (filter === 'today') return items.filter((t) => t.due_date === todayStr())
-    if (filter === 'tomorrow') return items.filter((t) => t.due_date === tomorrowStr())
+    if (filter === 'today') return items.filter((t) => t.due_date === todayLocal())
+    if (filter === 'tomorrow') return items.filter((t) => t.due_date === tomorrowLocal())
     if (typeof filter === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(filter)) {
       return items.filter((t) => t.due_date === filter)
     }
@@ -117,16 +109,19 @@ export default function PlannerSection({ worldId, accent, userRole }) {
     for (let d = 1; d <= days; d++) cells.push(new Date(y, m, d))
     return cells
   }, [month])
-  const localToday = toISODate(new Date())
+  const localToday = todayLocal()
 
   const pickDay = (iso) => {
     setFilter(filter === iso ? null : iso)
     if (iso) setMonth(startOfMonth(new Date(`${iso}T12:00:00`)))
   }
 
+  const listRef = useRef(null)
+  const snapshotPlannerRects = useFlipList(listRef, [todos])
+
   const overdue = (t) => {
     if (!t.due_date || t.is_done) return false
-    return new Date(t.due_date) < new Date(new Date().toDateString())
+    return isOverdueDate(t.due_date)
   }
 
   const mutation = useMutation({
@@ -135,8 +130,9 @@ export default function PlannerSection({ worldId, accent, userRole }) {
         ? api.patch(`/worlds/${worldId}/todos/${editing.id}/`, payload)
         : api.post(`/worlds/${worldId}/todos/`, payload),
     onSuccess: () => {
-      qc.invalidateQueries(['todos', String(worldId)])
-      qc.invalidateQueries(['world', String(worldId)])
+      qc.invalidateQueries({ queryKey: todosKey })
+      qc.invalidateQueries({ queryKey: projectsKey })
+      qc.invalidateQueries({ queryKey: worldKey })
     },
   })
 
@@ -144,17 +140,18 @@ export default function PlannerSection({ worldId, accent, userRole }) {
     mutationFn: (todo) =>
       api.patch(`/worlds/${worldId}/todos/${todo.id}/`, { is_done: !todo.is_done }),
     onMutate: async (todo) => {
-      await qc.cancelQueries(['todos', String(worldId)])
-      const prev = qc.getQueryData(['todos', String(worldId)])
-      qc.setQueryData(['todos', String(worldId)], (old) =>
+      await qc.cancelQueries({ queryKey: todosKey })
+      const prev = qc.getQueryData(todosKey)
+      qc.setQueryData(todosKey, (old) =>
         (old ?? []).map((x) => (x.id === todo.id ? { ...x, is_done: !todo.is_done } : x)),
       )
       return { prev }
     },
-    onError: (_err, _todo, ctx) => qc.setQueryData(['todos', String(worldId)], ctx.prev),
+    onError: (_err, _todo, ctx) => qc.setQueryData(todosKey, ctx.prev),
     onSettled: () => {
-      qc.invalidateQueries(['todos', String(worldId)])
-      qc.invalidateQueries(['world', String(worldId)])
+      qc.invalidateQueries({ queryKey: todosKey })
+      qc.invalidateQueries({ queryKey: projectsKey })
+      qc.invalidateQueries({ queryKey: worldKey })
     },
   })
 
@@ -163,10 +160,7 @@ export default function PlannerSection({ worldId, accent, userRole }) {
     undo.deleteItem({
       id: t.id,
       url: `/worlds/${worldId}/todos/${t.id}/`,
-      queryKeys: [
-        ['todos', String(worldId)],
-        ['world', String(worldId)],
-      ],
+      queryKeys: [todosKey, projectsKey, worldKey],
       message: `Завдання «${t.title}» видалено`,
       nouns: ['завдання', 'завдання', 'завдань'],
     })
@@ -174,56 +168,6 @@ export default function PlannerSection({ worldId, accent, userRole }) {
   const deleteDone = () => {
     planned.filter((t) => t.is_done).forEach(deleteTodo)
   }
-
-  const snapshotPlannerRects = () => {
-    const snapshot = {}
-    planned.forEach((t) => {
-      const el = document.getElementById(`planner-slot-${t.id}`)
-      if (el) snapshot[t.id] = el.getBoundingClientRect()
-    })
-    flipSnapshotRef.current = snapshot
-  }
-
-  // FLIP-анімація як у проєкті: після зміни дати рядок плавно
-  // перелітає на нове місце (або зникає з-під фільтра дня).
-  useLayoutEffect(() => {
-    const snapshot = flipSnapshotRef.current
-    if (!snapshot) return
-    flipSnapshotRef.current = null
-    const moves = []
-    Object.keys(snapshot).forEach((key) => {
-      const el = document.getElementById(`planner-slot-${key}`)
-      if (!el) return
-      const before = snapshot[key]
-      const after = el.getBoundingClientRect()
-      const dx = before.left - after.left
-      const dy = before.top - after.top
-      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return
-      moves.push({ el, dx, dy })
-    })
-    if (moves.length === 0) return
-    moves.forEach(({ el, dx, dy }) => {
-      el.style.willChange = 'transform'
-      el.style.transition = 'none'
-      el.style.transform = `translate(${dx}px, ${dy}px)`
-    })
-    // eslint-disable-next-line no-unused-expressions
-    document.body.offsetHeight
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        moves.forEach(({ el }) => {
-          el.style.transition = 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
-          el.style.transform = ''
-          const cleanup = () => {
-            el.style.transition = ''
-            el.style.willChange = ''
-            el.removeEventListener('transitionend', cleanup)
-          }
-          el.addEventListener('transitionend', cleanup)
-        })
-      })
-    })
-  }, [todos])
 
   const reschedule = async (id, iso) => {
     const t = todos.find((x) => x.id === id)
@@ -238,8 +182,9 @@ export default function PlannerSection({ worldId, accent, userRole }) {
     } catch {
       if (prev) qc.setQueryData(todosKey, prev)
     } finally {
-      qc.invalidateQueries(todosKey)
-      qc.invalidateQueries(worldKey)
+      qc.invalidateQueries({ queryKey: todosKey })
+      qc.invalidateQueries({ queryKey: projectsKey })
+      qc.invalidateQueries({ queryKey: worldKey })
     }
   }
 
@@ -318,7 +263,7 @@ export default function PlannerSection({ worldId, accent, userRole }) {
         ))}
         {monthCells.map((date, i) => {
           if (!date) return <span key={`e${i}`} className={styles.calEmpty} />
-          const iso = toISODate(date)
+          const iso = toLocalISODate(date)
           const count = countsByDate[iso] || 0
           return (
             <button
@@ -415,6 +360,7 @@ export default function PlannerSection({ worldId, accent, userRole }) {
       {section.modal && renderCalendar()}
 
       <div
+        ref={listRef}
         className={`${sharedStyles.body} ${styles.todoList} ${
           section.modal ? styles.todoListFull : ''
         }`}
@@ -425,7 +371,7 @@ export default function PlannerSection({ worldId, accent, userRole }) {
           return (
             <div
               key={t.id}
-              id={`planner-slot-${t.id}`}
+              data-slot-id={t.id}
               className={`${styles.todoItem} ${t.is_done ? styles.todoItemDone : ''} ${isOverdue ? styles.todoItemOverdue : ''} ${
                 dragId === t.id ? styles.todoDragging : ''
               }`}
@@ -454,8 +400,11 @@ export default function PlannerSection({ worldId, accent, userRole }) {
               <Checkbox
                 className={styles.todoCheckbox}
                 checked={t.is_done}
+                disabled={!canEdit}
                 onClick={(e) => e.stopPropagation()}
-                onChange={() => toggle.mutate(t)}
+                onChange={() => {
+                  if (canEdit) toggle.mutate(t)
+                }}
                 size="small"
               />
               <div className={styles.todoText}>
@@ -475,10 +424,14 @@ export default function PlannerSection({ worldId, accent, userRole }) {
                 </span>
                 <span
                   className={`${styles.dueChip} ${isOverdue ? styles.dueChipOverdue : ''}`}
-                  title={isOverdue ? `Прострочено: ${fmtDate(t.due_date)}` : fmtDate(t.due_date)}
+                  title={
+                    isOverdue
+                      ? `Прострочено: ${formatLocalDate(t.due_date)}`
+                      : formatLocalDate(t.due_date)
+                  }
                 >
                   <CalendarTodayIcon sx={{ fontSize: 13 }} />
-                  {fmtDate(t.due_date, { day: 'numeric', month: 'short' })}
+                  {formatLocalDate(t.due_date, { day: 'numeric', month: 'short' })}
                 </span>
               </div>
               <div className={styles.rowActions}>

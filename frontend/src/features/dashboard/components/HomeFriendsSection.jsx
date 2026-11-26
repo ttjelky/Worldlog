@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
 import api from '../../../api'
+import { queryKeys } from '../../../shared/api/queryKeys'
 import UserAvatar from '../../../shared/components/UserAvatar/UserAvatar'
 import styles from './HomeSections.module.css'
 
@@ -15,7 +16,7 @@ const PREVIEW_LIMIT = 6
 export function HomeFriendsSection() {
   const navigate = useNavigate()
   const { data } = useQuery({
-    queryKey: ['friends'],
+    queryKey: queryKeys.friends(),
     queryFn: () => api.get('/friends/').then((r) => r.data),
     staleTime: 30000,
     retry: 1,

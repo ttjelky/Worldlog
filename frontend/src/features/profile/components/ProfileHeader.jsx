@@ -39,6 +39,7 @@ export default function ProfileHeader({
   savePending,
   canSave,
   avatarPreview,
+  avatarRemoved,
   onAvatarSelect,
   onAvatarRemove,
   coverPreview,
@@ -52,7 +53,7 @@ export default function ProfileHeader({
   const { notify } = useFeedback()
   const [lightbox, setLightbox] = useState(false)
 
-  const avatarSrc = avatarPreview || profile.avatar_url || null
+  const avatarSrc = avatarPreview || (!avatarRemoved && profile.avatar_url) || null
   const coverSrc = coverPreview || (!coverRemoved && profile.cover_url) || null
 
   const shareProfile = async () => {
@@ -138,7 +139,20 @@ export default function ProfileHeader({
             <UserAvatar user={profile} size="xl" />
           </button>
         ) : (
-          <UserAvatar user={profile} size="xl" />
+          <div className={styles.previewWrap}>
+            <UserAvatar user={avatarRemoved ? { ...profile, avatar_url: null } : profile} size="xl" />
+            {isEditing && avatarSrc && (
+              <button
+                className={styles.avatarRemoveBtn}
+                onClick={onAvatarRemove}
+                type="button"
+                aria-label="Видалити аватар"
+                title="Видалити аватар"
+              >
+                <CloseIcon fontSize="small" />
+              </button>
+            )}
+          </div>
         )}
 
         {isEditing && (

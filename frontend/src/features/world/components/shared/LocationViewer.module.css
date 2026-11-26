@@ -117,6 +117,54 @@
   flex-shrink: 0;
 }
 
+.galleryStage {
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.galleryArrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(13, 13, 15, 0.56);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.galleryArrow:hover {
+  background: rgba(13, 13, 15, 0.8);
+}
+
+.galleryPrev {
+  left: 10px;
+}
+
+.galleryNext {
+  right: 10px;
+}
+
+.galleryCounter {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(13, 13, 15, 0.62);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .placeholder {
   width: 100%;
   aspect-ratio: 16 / 9;

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api'
 import { useAuth } from '../../../auth'
+import { queryKeys } from '../../../shared/api/queryKeys'
 import UserAvatar from '../../../shared/components/UserAvatar/UserAvatar'
 import styles from './ProfileMutual.module.css'
 
@@ -14,18 +15,18 @@ export default function ProfileMutual({ username, theirWorlds = [] }) {
   const { user: currentUser } = useAuth()
 
   const { data: theirFriends = [] } = useQuery({
-    queryKey: ['userFriends', username],
+    queryKey: queryKeys.userFriends(username),
     queryFn: () => api.get(`/users/${username}/friends/`).then((r) => r.data),
     enabled: !!username,
     staleTime: 30000,
   })
   const { data: myFriendships = [] } = useQuery({
-    queryKey: ['friends'],
+    queryKey: queryKeys.friends(),
     queryFn: () => api.get('/friends/').then((r) => r.data),
     staleTime: 30000,
   })
   const { data: myWorlds = [] } = useQuery({
-    queryKey: ['worlds'],
+    queryKey: queryKeys.worlds(),
     queryFn: () => api.get('/worlds/').then((r) => r.data),
     staleTime: 30000,
   })

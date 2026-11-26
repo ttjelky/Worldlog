@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Button,
@@ -17,6 +17,8 @@ import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import api from '../../../../api'
+import { queryKeys } from '../../../../shared/api/queryKeys'
+import { useFlipList } from '../../../../shared/hooks/useFlipList'
 import ExpandableCard, { useExpandableCard } from '../shared/ExpandableCard'
 import sharedStyles from '../shared/section.module.css'
 import RelationshipButton from '../shared/RelationshipButton'
@@ -54,7 +56,7 @@ export default function TodosSection({ worldId, accent, userRole }) {
   const canEdit = userRole && userRole !== 'viewer'
 
   const { data: allTodos = [], isLoading } = useQuery({
-    queryKey: ['todos', String(worldId)],
+    queryKey: queryKeys.todos(worldId),
     queryFn: () => api.get(`/worlds/${worldId}/todos/`).then((r) => r.data),
   })
   const { data: locations = [] } = useLocations(worldId)
@@ -74,35 +76,39 @@ export default function TodosSection({ worldId, accent, userRole }) {
     ? searched.filter((t) => t.priority === priorityFilter)
     : searched
   // Перетягування як у проєкті: FLIP-анімація + збереження порядку.
-  // Вимкнено під фільтром пріоритету, щоб не плутати порядок.
-  const dndEnabled = canEdit && !priorityFilter
+  // Вимкнено під фільтром пріоритету чи текстовим пошуком, щоб не плутати порядок.
+  const dndEnabled = canEdit && !priorityFilter && !q
   const [drag, setDrag] = useState(null)
-  const flipSnapshotRef = useRef(null)
+  const listRef = useRef(null)
+  const snapshotTodoRects = useFlipList(listRef, [todos])
   const mutation = useMutation({
     mutationFn: (payload) =>
       editing
         ? api.patch(`/worlds/${worldId}/todos/${editing.id}/`, payload)
         : api.post(`/worlds/${worldId}/todos/`, payload),
     onSuccess: () => {
-      qc.invalidateQueries(['todos', String(worldId)])
-      qc.invalidateQueries(['world', String(worldId)])
+      qc.invalidateQueries({ queryKey: queryKeys.todos(worldId) })
+      qc.invalidateQueries({ queryKey: queryKeys.projects(worldId) })
+      qc.invalidateQueries({ queryKey: queryKeys.world(worldId) })
     },
   })
   const toggle = useMutation({
     mutationFn: (todo) =>
       api.patch(`/worlds/${worldId}/todos/${todo.id}/`, { is_done: !todo.is_done }),
     onMutate: async (todo) => {
-      await qc.cancelQueries(['todos', String(worldId)])
-      const prev = qc.getQueryData(['todos', String(worldId)])
-      qc.setQueryData(['todos', String(worldId)], (old) =>
-        old.map((x) => (x.id === todo.id ? { ...x, is_done: !todo.is_done } : x)),
+      const todosKey = queryKeys.todos(worldId)
+      await qc.cancelQueries({ queryKey: todosKey })
+      const prev = qc.getQueryData(todosKey)
+      qc.setQueryData(todosKey, (old) =>
+        (old ?? []).map((x) => (x.id === todo.id ? { ...x, is_done: !todo.is_done } : x)),
       )
       return { prev }
     },
-    onError: (_err, _todo, ctx) => qc.setQueryData(['todos', String(worldId)], ctx.prev),
+    onError: (_err, _todo, ctx) => qc.setQueryData(queryKeys.todos(worldId), ctx.prev),
     onSettled: () => {
-      qc.invalidateQueries(['todos', String(worldId)])
-      qc.invalidateQueries(['world', String(worldId)])
+      qc.invalidateQueries({ queryKey: queryKeys.todos(worldId) })
+      qc.invalidateQueries({ queryKey: queryKeys.projects(worldId) })
+      qc.invalidateQueries({ queryKey: queryKeys.world(worldId) })
     },
   })
   const undo = useUndo()
@@ -111,8 +117,9 @@ export default function TodosSection({ worldId, accent, userRole }) {
       id: t.id,
       url: `/worlds/${worldId}/todos/${t.id}/`,
       queryKeys: [
-        ['todos', String(worldId)],
-        ['world', String(worldId)],
+        queryKeys.todos(worldId),
+        queryKeys.projects(worldId),
+        queryKeys.world(worldId),
       ],
       message: `Завдання «${t.title}» видалено`,
       nouns: ['завдання', 'завдання', 'завдань'],
@@ -131,7 +138,7 @@ export default function TodosSection({ worldId, accent, userRole }) {
     if (to === -1) return
     ids.splice(to, 0, fromId)
     if (ids.join(',') === sortedTodos.map((t) => t.id).join(',')) return
-    const todosKey = ['todos', String(worldId)]
+    const todosKey = queryKeys.todos(worldId)
     const prev = qc.getQueryData(todosKey)
     qc.setQueryData(todosKey, (old) =>
       (old ?? []).map((t) => {
@@ -144,60 +151,11 @@ export default function TodosSection({ worldId, accent, userRole }) {
     } catch {
       if (prev) qc.setQueryData(todosKey, prev)
     } finally {
-      qc.invalidateQueries(todosKey)
-      qc.invalidateQueries(['world', String(worldId)])
+      qc.invalidateQueries({ queryKey: todosKey })
+      qc.invalidateQueries({ queryKey: queryKeys.projects(worldId) })
+      qc.invalidateQueries({ queryKey: queryKeys.world(worldId) })
     }
   }
-
-  // FLIP-анімація як в оверлеї: знімок позицій ДО зміни порядку,
-  // після рендеру рядки анімовано «перелітають» на нові місця.
-  const snapshotTodoRects = () => {
-    const snapshot = {}
-    sortedTodos.forEach((t) => {
-      const el = document.getElementById(`todos-slot-${t.id}`)
-      if (el) snapshot[t.id] = el.getBoundingClientRect()
-    })
-    flipSnapshotRef.current = snapshot
-  }
-
-  useLayoutEffect(() => {
-    const snapshot = flipSnapshotRef.current
-    if (!snapshot) return
-    flipSnapshotRef.current = null
-    const moves = []
-    Object.keys(snapshot).forEach((key) => {
-      const el = document.getElementById(`todos-slot-${key}`)
-      if (!el) return
-      const before = snapshot[key]
-      const after = el.getBoundingClientRect()
-      const dx = before.left - after.left
-      const dy = before.top - after.top
-      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return
-      moves.push({ el, dx, dy })
-    })
-    if (moves.length === 0) return
-    moves.forEach(({ el, dx, dy }) => {
-      el.style.willChange = 'transform'
-      el.style.transition = 'none'
-      el.style.transform = `translate(${dx}px, ${dy}px)`
-    })
-    // eslint-disable-next-line no-unused-expressions
-    document.body.offsetHeight
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        moves.forEach(({ el }) => {
-          el.style.transition = 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
-          el.style.transform = ''
-          const cleanup = () => {
-            el.style.transition = ''
-            el.style.willChange = ''
-            el.removeEventListener('transitionend', cleanup)
-          }
-          el.addEventListener('transitionend', cleanup)
-        })
-      })
-    })
-  }, [todos])
 
   const onTodoDragStart = (e, id) => {
     if (!dndEnabled) return
@@ -262,7 +220,7 @@ export default function TodosSection({ worldId, accent, userRole }) {
           Todo-лист ({done}/{todos.length})
         </h3>
         <div className={styles.headerActions}>
-          {done > 0 && (
+          {canEdit && done > 0 && (
             <button
               type="button"
               className={styles.filterBtnDeleteDone}
@@ -326,6 +284,7 @@ export default function TodosSection({ worldId, accent, userRole }) {
       )}
 
       <div
+        ref={listRef}
         className={`${sharedStyles.body} ${styles.todoList} ${
           section.modal ? styles.todoListFull : ''
         } ${section.full ? styles.todoListWide : ''}`}
@@ -337,7 +296,7 @@ export default function TodosSection({ worldId, accent, userRole }) {
           return (
             <div
               key={t.id}
-              id={`todos-slot-${t.id}`}
+              data-slot-id={t.id}
               className={`${styles.todoItem} ${t.is_done ? styles.todoItemDone : ''} ${
                 drag?.id === t.id ? styles.todoDragging : ''
               } ${drag?.over === t.id ? styles.todoDragOver : ''}`}
@@ -359,8 +318,11 @@ export default function TodosSection({ worldId, accent, userRole }) {
               <Checkbox
                 className={styles.todoCheckbox}
                 checked={t.is_done}
+                disabled={!canEdit}
                 onClick={(e) => e.stopPropagation()}
-                onChange={() => toggle.mutate(t)}
+                onChange={() => {
+                  if (canEdit) toggle.mutate(t)
+                }}
                 size="small"
               />
                 <div className={styles.todoText}>
@@ -391,6 +353,7 @@ export default function TodosSection({ worldId, accent, userRole }) {
                   sourceId={t.id}
                   name={t.title}
                   accent={accent}
+                  canEdit={canEdit}
                 />
                 {canEdit && (
                   <>

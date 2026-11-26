@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Button,
@@ -18,6 +18,8 @@ import PushPinIcon from '@mui/icons-material/PushPin'
 import PushPinOutlinedIcon from '@mui/icons-material/PushPinOutlined'
 import SearchIcon from '@mui/icons-material/Search'
 import api from '../../../../api'
+import { queryKeys } from '../../../../shared/api/queryKeys'
+import { plural } from '../../../../shared/utils/plural'
 import { useExpandableCard } from '../shared/ExpandableCard'
 import sharedStyles from '../shared/section.module.css'
 import RelationshipButton from '../shared/RelationshipButton'
@@ -25,7 +27,15 @@ import { useUndo } from '../../../../shared/undo/UndoProvider'
 import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
 import styles from './BookmarksSection.module.css'
 
-const empty = { title: '', url: '', description: '' }
+const empty = { title: '', url: '', description: '', tags: '' }
+
+const parseTags = (tags) =>
+  tags
+    ? tags
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean)
+    : []
 
 function normalizeUrl(url) {
   const t = (url || '').trim()
@@ -42,13 +52,8 @@ function domainOf(url) {
   }
 }
 
-const brokenNoun = (n) => {
-  const d10 = n % 10
-  const d100 = n % 100
-  if (d10 === 1 && d100 !== 11) return 'посилання не працює'
-  if (d10 >= 2 && d10 <= 4 && (d100 < 12 || d100 > 14)) return 'посилання не працюють'
-  return 'посилань не працюють'
-}
+const brokenNoun = (n) =>
+  plural(n, ['посилання не працює', 'посилання не працюють', 'посилань не працюють'])
 
 // Favicon із сайту закладки: спочатку пробуємо /favicon.ico самого сайту,
 // якщо немає — сервіс Google, в крайньому разі — стандартна іконка.
@@ -82,19 +87,20 @@ export default function BookmarksSection({ worldId, accent, userRole }) {
   const [form, setForm] = useState(empty)
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState('newest')
+  const [checkingAll, setCheckingAll] = useState(false)
   const canEdit = userRole && userRole !== 'viewer'
 
   // Статуси перевірки — у спільному кеші React Query, а не в useState:
   // картка монтується двічі (згорнута + модалка), і useState губився
   // при максимізації/мінімізації. Кеш один на обидва маунти.
   const { data: checkResults = {} } = useQuery({
-    queryKey: ['bookmark-checks', String(worldId)],
+    queryKey: queryKeys.bookmarkChecks(worldId),
     queryFn: () => ({}),
     staleTime: Infinity,
   })
   const setCheckResults = useCallback(
     (updater) =>
-      qc.setQueryData(['bookmark-checks', String(worldId)], (old) => {
+      qc.setQueryData(queryKeys.bookmarkChecks(worldId), (old) => {
         const prev = old ?? {}
         return typeof updater === 'function' ? updater(prev) : updater
       }),
@@ -102,14 +108,14 @@ export default function BookmarksSection({ worldId, accent, userRole }) {
   )
 
   const { data: bookmarks = [] } = useQuery({
-    queryKey: ['bookmarks', String(worldId)],
+    queryKey: queryKeys.bookmarks(worldId),
     queryFn: () => api.get(`/worlds/${worldId}/bookmarks/`).then((r) => r.data),
   })
   const visibleBookmarks = bookmarks
     .filter((b) => {
       if (section.full && search.trim()) {
         const q = search.trim().toLowerCase()
-        return `${b.title || ''} ${b.url || ''}`.toLowerCase().includes(q)
+        return `${b.title || ''} ${b.url || ''} ${b.tags || ''}`.toLowerCase().includes(q)
       }
       return true
     })
@@ -135,8 +141,8 @@ export default function BookmarksSection({ worldId, accent, userRole }) {
         ? api.patch(`/worlds/${worldId}/bookmarks/${editing.id}/`, payload)
         : api.post(`/worlds/${worldId}/bookmarks/`, payload),
     onSuccess: () => {
-      qc.invalidateQueries(['bookmarks', String(worldId)])
-      qc.invalidateQueries(['world', String(worldId)])
+      qc.invalidateQueries({ queryKey: queryKeys.bookmarks(worldId) })
+      qc.invalidateQueries({ queryKey: queryKeys.world(worldId) })
     },
   })
   const undo = useUndo()
@@ -145,10 +151,7 @@ export default function BookmarksSection({ worldId, accent, userRole }) {
     undo.deleteItem({
       id: b.id,
       url: `/worlds/${worldId}/bookmarks/${b.id}/`,
-      queryKeys: [
-        ['bookmarks', String(worldId)],
-        ['world', String(worldId)],
-      ],
+      queryKeys: [queryKeys.bookmarks(worldId), queryKeys.world(worldId)],
       message: `Закладку «${b.title}» видалено`,
       nouns: ['закладку', 'закладки', 'закладок'],
     })
@@ -160,7 +163,12 @@ export default function BookmarksSection({ worldId, accent, userRole }) {
   }
   const openEdit = (b) => {
     setEditing(b)
-    setForm({ title: b.title || '', url: b.url || '', description: b.description || '' })
+    setForm({
+      title: b.title || '',
+      url: b.url || '',
+      description: b.description || '',
+      tags: b.tags || '',
+    })
     setOpen(true)
   }
   const submit = (e) => {
@@ -170,17 +178,20 @@ export default function BookmarksSection({ worldId, accent, userRole }) {
       title: (form.title || '').trim(),
       url: normalizeUrl(form.url),
       description: form.description || '',
+      tags: (form.tags || '').trim(),
     }
     if (!payload.title || !payload.url) return
     mutation.mutateAsync(payload).then((res) => {
       setOpen(false)
       if (wasEditing) {
-        // URL міг змінитись — старий статус недійсний, ефект нижче доперевірить
-        setCheckResults((prev) => {
-          const next = { ...prev }
-          delete next[wasEditing.id]
-          return next
-        })
+        if (wasEditing.url !== payload.url) {
+          setCheckResults((prev) => {
+            const next = { ...prev }
+            delete next[wasEditing.id]
+            return next
+          })
+          if (res?.data?.id) checkSingle(res.data)
+        }
       } else if (res?.data?.id) {
         checkSingle(res.data)
       }
@@ -190,12 +201,12 @@ export default function BookmarksSection({ worldId, accent, userRole }) {
   const togglePin = (b) => {
     const next = !b.is_pinned
     // Optimistic: миттєво в кеші, ролбек при помилці.
-    const key = ['bookmarks', String(worldId)]
+    const key = queryKeys.bookmarks(worldId)
     const prev = qc.getQueryData(key)
     qc.setQueryData(key, (old) => (old ?? []).map((x) => (x.id === b.id ? { ...x, is_pinned: next } : x)))
     api
       .patch(`/worlds/${worldId}/bookmarks/${b.id}/`, { is_pinned: next })
-      .then(() => qc.invalidateQueries(key))
+      .then(() => qc.invalidateQueries({ queryKey: key }))
       .catch(() => {
         if (prev) qc.setQueryData(key, prev)
         notify('Не вдалося закріпити закладку')
@@ -219,25 +230,34 @@ export default function BookmarksSection({ worldId, accent, userRole }) {
     }
   }
 
-  // Мовчазна доперевірка відсутніх статусів при монтуванні: покриває
-  // перезавантаження сторінки та закладки з іншого пристрою. Тостів тут
-  // нема — тост тільки за дію користувача (додавання).
-  useEffect(() => {
-    const missing = bookmarks.filter((b) => !(b.id in checkResults)).map((b) => b.id)
-    if (missing.length === 0) return
-    let cancelled = false
-    api
-      .post(`/worlds/${worldId}/bookmarks/check/`, { ids: missing })
-      .then(({ data }) => {
-        if (cancelled) return
-        const results = data || {}
-        setCheckResults((prev) => ({ ...prev, ...results }))
-      })
-      .catch(() => {})
-    return () => {
-      cancelled = true
+  // Явна пакетна перевірка всіх посилань (батчами по 20 ID), щоб не спамити
+  // ліміт 20/hour при кожному відкритті картки.
+  const checkAllBookmarks = async () => {
+    if (checkingAll || bookmarks.length === 0) return
+    setCheckingAll(true)
+    const ids = bookmarks.map((b) => b.id)
+    const merged = {}
+    let hadError = false
+    try {
+      for (let i = 0; i < ids.length; i += 20) {
+        const batch = ids.slice(i, i + 20)
+        const { data } = await api.post(`/worlds/${worldId}/bookmarks/check/`, { ids: batch })
+        Object.assign(merged, data || {})
+      }
+      setCheckResults((prev) => ({ ...prev, ...merged }))
+      const brokenCount = Object.values(merged).filter((r) => r && !r.ok).length
+      if (brokenCount > 0) {
+        notify(`${brokenCount} ${brokenNoun(brokenCount)}`)
+      } else {
+        notify('Усі посилання працюють')
+      }
+    } catch {
+      hadError = true
+    } finally {
+      setCheckingAll(false)
+      if (hadError) notify('Не вдалося перевірити посилання')
     }
-  }, [bookmarks, checkResults, worldId, setCheckResults])
+  }
 
   const deleteBroken = () => {
     broken.forEach(deleteBookmark)
@@ -291,8 +311,18 @@ export default function BookmarksSection({ worldId, accent, userRole }) {
                 </button>
               ))}
             </div>
-            {canEdit && broken.length > 0 && (
-              <div className={styles.checkGroup}>
+            <div className={styles.checkGroup}>
+              {bookmarks.length > 0 && (
+                <button
+                  type="button"
+                  className={styles.sortChip}
+                  disabled={checkingAll}
+                  onClick={checkAllBookmarks}
+                >
+                  {checkingAll ? 'Перевірка…' : 'Перевірити посилання'}
+                </button>
+              )}
+              {canEdit && broken.length > 0 && (
                 <button
                   type="button"
                   className={styles.deleteBrokenBtn}
@@ -300,8 +330,8 @@ export default function BookmarksSection({ worldId, accent, userRole }) {
                 >
                   Видалити непрацюючі ({broken.length})
                 </button>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </>
       )}
@@ -355,6 +385,15 @@ export default function BookmarksSection({ worldId, accent, userRole }) {
                 </div>
                 <div className={styles.bookmarkUrl}>{b.url}</div>
                 {b.description && <div className={styles.bookmarkDesc}>{b.description}</div>}
+                {b.tags && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 4 }}>
+                    {parseTags(b.tags).map((tag) => (
+                      <span key={tag} className={styles.domainBadge}>
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
               <div className={styles.rowActions}>
                 <RelationshipButton
@@ -363,6 +402,7 @@ export default function BookmarksSection({ worldId, accent, userRole }) {
                   sourceId={b.id}
                   name={b.title}
                   accent={accent}
+                  canEdit={canEdit}
                 />
                 <IconButton size="small" aria-label="Копіювати посилання" onClick={copyLink}>
                   <ContentCopyIcon fontSize="small" />
@@ -448,6 +488,12 @@ export default function BookmarksSection({ worldId, accent, userRole }) {
                 onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
                 multiline
                 minRows={2}
+              />
+              <TextField
+                label="Теги (через кому)"
+                value={form.tags || ''}
+                onChange={(e) => setForm((f) => ({ ...f, tags: e.target.value }))}
+                placeholder="ферми, редстоун, гайд"
               />
             </div>
           </DialogContent>

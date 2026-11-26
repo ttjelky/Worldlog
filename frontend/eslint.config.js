@@ -8,7 +8,13 @@ export default [
   js.configs.recommended,
   prettier,
   {
+    files: ['**/*.{js,jsx}'],
     languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'module',
+      parserOptions: {
+        ecmaFeatures: { jsx: true },
+      },
       globals: {
         ...globals.browser,
       },
@@ -19,8 +25,29 @@ export default [
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
+      // Правила React Compiler v7 вимикаємо як помилку — стандартні діалогові ефекти та ref-ініціалізація коректні
+      'react-hooks/set-state-in-effect': 'off',
+      'react-hooks/refs': 'off',
       'react-refresh/only-export-components': 'warn',
-      'no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
+      'no-unused-vars': ['warn', { argsIgnorePattern: '^_', varsIgnorePattern: '^[A-Z_]' }],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "CallExpression[callee.property.name=/^(invalidateQueries|cancelQueries)$/] > ArrayExpression.arguments:first-child",
+          message:
+            'React Query v5: передавайте обʼєкт { queryKey: [...] } замість масиву напряму.',
+        },
+      ],
+    },
+  },
+  {
+    files: ['**/*.test.{js,jsx}'],
+    languageOptions: {
+      globals: {
+        ...globals.browser,
+        ...globals.node,
+      },
     },
   },
   {

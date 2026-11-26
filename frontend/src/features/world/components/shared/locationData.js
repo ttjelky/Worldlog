@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import api from '../../../../api'
+import { queryKeys } from '../../../../shared/api/queryKeys'
 
 export const locationCategories = [
   ['farm', 'Ферма'],
@@ -28,7 +29,7 @@ export function categoryLabel(category) {
  */
 export function useLocations(worldId) {
   return useQuery({
-    queryKey: ['locations', String(worldId)],
+    queryKey: queryKeys.locations(worldId),
     queryFn: () => api.get(`/worlds/${worldId}/locations/`).then((r) => r.data),
   })
 }

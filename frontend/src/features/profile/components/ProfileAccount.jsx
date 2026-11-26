@@ -96,7 +96,7 @@ export default function ProfileAccount({ username }) {
   }
 
   return (
-    <section className={styles.card} aria-label="Безпека акаунта">
+    <section id="account" className={styles.card} aria-label="Безпека акаунта">
       <h3 className={styles.title}>Безпека</h3>
       <div className={styles.row}>
         <button type="button" className={styles.action} onClick={() => setPassOpen(true)}>

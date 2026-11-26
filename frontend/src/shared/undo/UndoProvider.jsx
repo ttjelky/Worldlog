@@ -2,6 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import api from '../../api'
+import { queryKeys } from '../api/queryKeys'
+import { plural } from '../utils/plural'
+import { useFeedback } from '../feedback/FeedbackProvider'
 import UndoSnackbar from './UndoSnackbar'
 import { UNDO_DELAY_MS } from './constants'
 
@@ -11,15 +14,6 @@ export function useUndo() {
   return useContext(UndoContext)
 }
 
-// Форми іменника за кількістю: plural(2, ['локація','локації','локацій']) → 'локації'
-function plural(n, [one, few, many]) {
-  const mod10 = n % 10
-  const mod100 = n % 100
-  if (mod10 === 1 && mod100 !== 11) return one
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few
-  return many
-}
-
 // Текст тоста по всій черзі очікування:
 // один елемент — детальне повідомлення, декілька — «x2 локації, x1 гравець видалено»
 function buildToastText(entries) {
@@ -27,8 +21,12 @@ function buildToastText(entries) {
   if (entries.length === 1) return entries[0].message
   const groups = new Map()
   entries.forEach((e) => {
-    const key = e.nouns.join('\u0000')
-    const group = groups.get(key) || { count: 0, nouns: e.nouns }
+    const nouns =
+      Array.isArray(e.nouns) && e.nouns.length === 3
+        ? e.nouns
+        : ['елемент', 'елементи', 'елементів']
+    const key = nouns.join('\u0000')
+    const group = groups.get(key) || { count: 0, nouns }
     group.count += 1
     groups.set(key, group)
   })
@@ -49,6 +47,7 @@ function buildToastText(entries) {
 export default function UndoProvider({ children }) {
   const qc = useQueryClient()
   const navigate = useNavigate()
+  const { notify } = useFeedback()
   const [toast, setToast] = useState({ open: false, text: '', seq: 0 })
   const entriesRef = useRef([]) // { kind: 'item' | 'world', id, url, queryKeys }
   const timerRef = useRef(null)
@@ -60,7 +59,19 @@ export default function UndoProvider({ children }) {
     }
   }, [])
 
-  useEffect(() => clearTimer, [clearTimer])
+  // При логауті скасовуємо таймер, щоб не стріляти DELETE без сесії.
+  useEffect(() => {
+    const cancelOnLogout = () => {
+      clearTimer()
+      entriesRef.current = []
+      setToast((t) => ({ ...t, open: false }))
+    }
+    window.addEventListener('worldlog:force-logout', cancelOnLogout)
+    return () => {
+      window.removeEventListener('worldlog:force-logout', cancelOnLogout)
+      clearTimer()
+    }
+  }, [clearTimer])
 
   const showToast = useCallback((entries) => {
     setToast((t) => ({ open: true, text: buildToastText(entries), seq: t.seq + 1 }))
@@ -75,7 +86,7 @@ export default function UndoProvider({ children }) {
           const serialized = JSON.stringify(key)
           if (!seen.has(serialized)) {
             seen.add(serialized)
-            qc.invalidateQueries(key)
+            qc.invalidateQueries({ queryKey: key })
           }
         }),
       )
@@ -90,9 +101,12 @@ export default function UndoProvider({ children }) {
     entriesRef.current = []
     setToast((t) => ({ ...t, open: false }))
     if (entries.length === 0) return
-    await Promise.allSettled(entries.map((e) => api.delete(e.url)))
+    const results = await Promise.allSettled(entries.map((e) => api.delete(e.url)))
     invalidateEntries(entries)
-  }, [clearTimer, invalidateEntries])
+    if (results.some((r) => r.status === 'rejected')) {
+      notify('Не вдалося видалити — зміни скасовано')
+    }
+  }, [clearTimer, invalidateEntries, notify])
 
   // Скасувати: нічого не видаляли — просто повертаємо дані з сервера,
   // а видалений світ знову відкриваємо на екрані
@@ -101,12 +115,11 @@ export default function UndoProvider({ children }) {
     const entries = entriesRef.current
     entriesRef.current = []
     setToast((t) => ({ ...t, open: false }))
+    invalidateEntries(entries)
     const worldEntry = entries.find((e) => e.kind === 'world')
     if (worldEntry) {
       navigate(`/app/worlds/${worldEntry.id}`)
-      return
     }
-    invalidateEntries(entries)
   }, [clearTimer, invalidateEntries, navigate])
 
   const deleteItem = useCallback(
@@ -125,11 +138,15 @@ export default function UndoProvider({ children }) {
 
   const deleteWorld = useCallback(
     ({ id, name }) => {
+      qc.cancelQueries({ queryKey: queryKeys.worlds() })
+      qc.setQueryData(queryKeys.worlds(), (old) =>
+        (old ?? []).filter((w) => String(w.id) !== String(id)),
+      )
       entriesRef.current.push({
         kind: 'world',
         id: String(id),
         url: `/worlds/${id}/`,
-        queryKeys: [['worlds'], ['world', String(id)]],
+        queryKeys: [queryKeys.worlds(), queryKeys.world(id)],
         message: `Світ «${name || 'Світ'}» видалено`,
         nouns: ['світ', 'світи', 'світів'],
       })
@@ -137,7 +154,7 @@ export default function UndoProvider({ children }) {
       clearTimer()
       timerRef.current = setTimeout(confirm, UNDO_DELAY_MS)
     },
-    [clearTimer, confirm, showToast],
+    [clearTimer, confirm, qc, showToast],
   )
 
   const value = useMemo(() => ({ deleteItem, deleteWorld }), [deleteItem, deleteWorld])

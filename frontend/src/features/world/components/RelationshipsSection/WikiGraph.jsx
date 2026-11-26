@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { forceCollide, forceLink, forceManyBody, forceSimulation } from 'd3-force'
 import api from '../../../../api'
+import { queryKeys } from '../../../../shared/api/queryKeys'
+import { plural } from '../../../../shared/utils/plural'
 import styles from './WikiGraph.module.css'
 
 const NS = 'http://www.w3.org/2000/svg'
@@ -32,21 +34,17 @@ function savePositions(worldId, simNodes) {
       }
     })
     localStorage.setItem(layoutKeyFor(worldId), JSON.stringify(map))
-  } catch {}
+  } catch {
+    // ігноруємо помилки localStorage
+  }
 }
 
 function clearPositions(worldId) {
   try {
     localStorage.removeItem(layoutKeyFor(worldId))
-  } catch {}
-}
-
-function plural(n, [one, few, many]) {
-  const d10 = n % 10
-  const d100 = n % 100
-  if (d10 === 1 && d100 !== 11) return one
-  if (d10 >= 2 && d10 <= 4 && (d100 < 12 || d100 > 14)) return few
-  return many
+  } catch {
+    // ігноруємо помилки localStorage
+  }
 }
 
 function make(name, attrs) {
@@ -228,14 +226,14 @@ function wrapLabel(title, maxW, measurer) {
 
 function drawNode(simNodes, node, degree, measurer) {
   const isExternal = typeof node.id === 'string' && node.id.includes(':')
+  const isClickableExternal = typeof node.id === 'string' && node.id.startsWith('location:')
   const r = isExternal ? 24 : Math.min(34, 16 + degree * 2)
-  // Зовнішні вузли (локації, гравці…) не відкриваються — лише перетягуються,
-  // тому без кнопкової семантики; назва лишається в нативному <title>.
   const gAttrs = { class: isExternal ? styles.nodeExternal : styles.node }
-  if (!isExternal) {
+  if (!isExternal || isClickableExternal) {
     gAttrs.tabindex = 0
     gAttrs.role = 'button'
     gAttrs['aria-label'] = node.title
+    if (isClickableExternal) gAttrs.style = 'cursor: pointer'
   }
   const g = make('g', gAttrs)
 
@@ -271,12 +269,13 @@ function drawNode(simNodes, node, degree, measurer) {
   return g
 }
 
-export default function WikiGraph({ worldId, onOpen, height, readOnly = false }) {
+export default function WikiGraph({ worldId, onOpen, onOpenExternal, height, readOnly = false }) {
   const svgRef = useRef(null)
   const canvasRef = useRef(null)
   const viewportRef = useRef(null)
   const viewRef = useRef({ k: 1, tx: 0, ty: 0 })
   const onOpenRef = useRef(onOpen)
+  const onOpenExternalRef = useRef(onOpenExternal)
   const readOnlyRef = useRef(readOnly)
   const fitRef = useRef(null)
   const interactionsRef = useRef(null)
@@ -299,6 +298,7 @@ export default function WikiGraph({ worldId, onOpen, height, readOnly = false })
 
   useEffect(() => {
     onOpenRef.current = onOpen
+    onOpenExternalRef.current = onOpenExternal
   })
 
   useEffect(() => {
@@ -306,7 +306,7 @@ export default function WikiGraph({ worldId, onOpen, height, readOnly = false })
   }, [readOnly])
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['wiki', String(worldId), 'graph'],
+    queryKey: queryKeys.wikiGraph(worldId),
     queryFn: () => api.get(`/worlds/${worldId}/wiki/graph/`).then((r) => r.data),
   })
 
@@ -461,16 +461,20 @@ export default function WikiGraph({ worldId, onOpen, height, readOnly = false })
       }
     }
 
+    const openNode = (id) => {
+      if (typeof id === 'number') {
+        onOpenRef.current?.(id)
+      } else if (typeof id === 'string' && id.includes(':')) {
+        onOpenExternalRef.current?.(id)
+      }
+    }
+
     const onUp = () => {
       if (drag) {
         if (!drag.moved && !drag.noSave) {
-          // клік по вузлу (wikі-сторінці)
-          const id = drag.node.id
-          if (typeof id === 'number') onOpenRef.current?.(id)
+          openNode(drag.node.id)
         } else if (drag.noSave) {
-          // read-only: клік теж відкриває сторінку
-          const id = drag.node.id
-          if (typeof id === 'number') onOpenRef.current?.(id)
+          openNode(drag.node.id)
         } else if (interactionsRef.current) {
           // перетягнули — зберігаємо розкладку світу
           savePositions(worldId, interactionsRef.current.simNodes)
@@ -497,9 +501,11 @@ export default function WikiGraph({ worldId, onOpen, height, readOnly = false })
         const node = g.__node
         g.addEventListener('pointerdown', (e) => onNodeDown(e, g, node))
         g.addEventListener('keydown', (e) => {
-          if ((e.key === 'Enter' || e.key === ' ') && typeof node.id === 'number') {
-            e.preventDefault()
-            onOpenRef.current?.(node.id)
+          if (e.key === 'Enter' || e.key === ' ') {
+            if (typeof node.id === 'number' || (typeof node.id === 'string' && node.id.startsWith('location:'))) {
+              e.preventDefault()
+              openNode(node.id)
+            }
           }
         })
         g.__handlers = true

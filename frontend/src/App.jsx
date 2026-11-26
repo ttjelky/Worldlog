@@ -1,5 +1,5 @@
 import { Suspense, lazy } from 'react'
-import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { LinearProgress } from '@mui/material'
 import { auth } from './api'
 import { useAuth } from './auth'
@@ -31,7 +31,7 @@ function PrivateRoute({ children }) {
 
   if (hydrating) return <LinearProgress sx={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 2000 }} />
   if (!auth.isAuthenticated()) {
-    return <Navigate to="/" state={{ from: location }} replace />
+    return <Navigate to="/login" state={{ from: location }} replace />
   }
   return children
 }
@@ -49,12 +49,12 @@ function PublicRoute({ children }) {
 function AppLayout() {
   return (
     <NotificationProvider>
-      <UndoProvider>
-        <FeedbackProvider>
+      <FeedbackProvider>
+        <UndoProvider>
           <ToastNotification />
           <Outlet />
-        </FeedbackProvider>
-      </UndoProvider>
+        </UndoProvider>
+      </FeedbackProvider>
     </NotificationProvider>
   )
 }
@@ -68,6 +68,11 @@ export default function App() {
   const back = () => navigate(-1)
 
   return <AppRoutes start={start} back={back} />
+}
+
+function WorldDetailRoute({ onBack }) {
+  const { worldId } = useParams()
+  return <WorldDetail key={worldId} onBack={onBack} />
 }
 
 function AppRoutes({ start, back }) {
@@ -89,7 +94,7 @@ function AppRoutes({ start, back }) {
         >
           <Route index element={<Dashboard />} />
           <Route path="worlds" element={<MyWorlds />} />
-          <Route path="worlds/:worldId" element={<WorldDetail onBack={back} />} />
+          <Route path="worlds/:worldId" element={<WorldDetailRoute onBack={back} />} />
           <Route path="friends" element={<FriendsPage />} />
           <Route path="search" element={<SearchPage />} />
           <Route path="profile" element={<ProfilePage />} />

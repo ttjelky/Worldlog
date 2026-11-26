@@ -27,19 +27,12 @@ function clearAuth() {
 
 const FORCE_LOGOUT_EVENT = 'worldlog:force-logout'
 
-// Сесія мертва (refresh відхилено сервером): чистимо токени, гасимо стан
-// застосунку і ведемо на логін — замість нескінченних 401 у фоні.
+// Сесія мертва (refresh відхилено сервером 400/401): чистимо токени і
+// сповіщаємо AuthProvider для SPA-перенаправлення на /login.
 function forceLogout() {
   clearAuth()
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(FORCE_LOGOUT_EVENT))
-    const path = window.location.pathname || '/'
-    const isPublic =
-      path === '/' ||
-      ['/login', '/register', '/forgot-password', '/reset-password', '/verify-email'].some(
-        (p) => path === p || path.startsWith(p + '/'),
-      )
-    if (!isPublic) window.location.href = '/login'
   }
 }
 
@@ -85,7 +78,10 @@ async function refreshTokens() {
       return res.data.access
     })
     .catch((err) => {
-      forceLogout()
+      const status = err?.response?.status
+      if (status === 401 || status === 400) {
+        forceLogout()
+      }
       throw err
     })
     .finally(() => {
@@ -132,8 +128,15 @@ api.interceptors.response.use(
       const newAccess = await refreshTokens()
       original.headers.Authorization = `Bearer ${newAccess}`
       return api(original)
-    } catch {
-      forceLogout()
+    } catch (refreshErr) {
+      if (!getRefresh()) {
+        forceLogout()
+      } else {
+        const status = refreshErr?.response?.status
+        if (status === 401 || status === 400) {
+          forceLogout()
+        }
+      }
       return Promise.reject(error)
     }
   },

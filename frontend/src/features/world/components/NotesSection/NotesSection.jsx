@@ -1,22 +1,35 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, IconButton } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
 import CloseIcon from '@mui/icons-material/Close'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
+import PushPinIcon from '@mui/icons-material/PushPin'
+import PushPinOutlinedIcon from '@mui/icons-material/PushPinOutlined'
 import SearchIcon from '@mui/icons-material/Search'
 import api from '../../../../api'
+import { queryKeys } from '../../../../shared/api/queryKeys'
 import sharedStyles from '../shared/section.module.css'
-import ExpandableCard, { useExpandableCard } from '../shared/ExpandableCard'
+import ExpandableCard, { AutoOpen, useExpandableCard } from '../shared/ExpandableCard'
 import RelationshipButton from '../shared/RelationshipButton'
 import { useUndo } from '../../../../shared/undo/UndoProvider'
+import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
 import LocationRichTextEditor from '../shared/LocationRichTextEditor'
 import LocationBadgeText from '../shared/LocationBadgeText'
 import { useLocations } from '../shared/locationData'
 import styles from './NotesSection.module.css'
 
-const empty = { title: '', content: '', tags: '' }
+const empty = { title: '', content: '', tags: '', color: '' }
+
+const NOTE_COLORS = [
+  { value: '', label: 'Без кольору' },
+  { value: '#E07A5F', label: 'Корал' },
+  { value: '#E9C46A', label: 'Золото' },
+  { value: '#52B788', label: 'Смарагд' },
+  { value: '#4EA8DE', label: 'Небо' },
+  { value: '#B5838D', label: 'Аметист' },
+]
 
 const parseTags = (tags) =>
   tags
@@ -60,6 +73,7 @@ function NoteDetails({ note, worldId, locations, accent, canEdit, onEdit, onDele
             sourceId={note.id}
             name={note.title}
             accent={accent}
+            canEdit={canEdit}
             className={styles.actionBtn}
           />
           {canEdit && (
@@ -216,6 +230,20 @@ function NoteEditor({ worldId, accent, form, setForm, saving, isNew, onSave, onC
             }))
           }
         />
+        <div className={styles.colorRow} role="group" aria-label="Колір нотатки">
+          {NOTE_COLORS.map((c) => (
+            <button
+              key={c.value || 'none'}
+              type="button"
+              className={`${styles.colorSwatch} ${(form.color || '') === c.value ? styles.colorSwatchActive : ''}`}
+              style={c.value ? { background: c.value } : undefined}
+              title={c.label}
+              aria-label={c.label}
+              aria-pressed={(form.color || '') === c.value}
+              onClick={() => setForm((f) => ({ ...f, color: c.value }))}
+            />
+          ))}
+        </div>
         <div className={styles.editorBody}>
           <LocationRichTextEditor
             bare
@@ -246,19 +274,9 @@ function NoteEditor({ worldId, accent, form, setForm, saving, isNew, onSave, onC
   )
 }
 
-// Відкриває власну модалку одразу після монтування —
-// чернетка нової нотатки масштабується з місця у списку.
-function AutoOpen() {
-  const { open } = useExpandableCard()
-  useEffect(() => {
-    open()
-  }, [open])
-  return null
-}
-
 // Згорнутий рядок нотатки. Редагування відкриває модалку
 // цієї ж нотатки одразу в режимі редагування.
-function NoteRow({ note, worldId, locations, accent, canEdit, onEdit, onDelete }) {
+function NoteRow({ note, worldId, locations, accent, canEdit, onEdit, onDelete, onTogglePin }) {
   const { open } = useExpandableCard()
   const handleEdit = (e) => {
     e.stopPropagation()
@@ -267,9 +285,13 @@ function NoteRow({ note, worldId, locations, accent, canEdit, onEdit, onDelete }
   }
 
   return (
-    <div className={styles.noteItem}>
+    <div
+      className={styles.noteItem}
+      style={note.color ? { borderLeft: `4px solid ${note.color}` } : undefined}
+    >
       <div className={styles.noteContent}>
         <div className={styles.noteTitle}>
+          {note.is_pinned && <span title="Закріплено">📌 </span>}
           <LocationBadgeText text={note.title} worldId={worldId} locations={locations} />
         </div>
         {note.content && (
@@ -294,9 +316,21 @@ function NoteRow({ note, worldId, locations, accent, canEdit, onEdit, onDelete }
           sourceId={note.id}
           name={note.title}
           accent={accent}
+          canEdit={canEdit}
         />
         {canEdit && (
           <>
+            <IconButton
+              size="small"
+              aria-label={note.is_pinned ? 'Відкріпити нотатку' : 'Закріпити нотатку'}
+              title={note.is_pinned ? 'Відкріпити' : 'Закріпити'}
+              onClick={(e) => {
+                e.stopPropagation()
+                onTogglePin(note)
+              }}
+            >
+              {note.is_pinned ? <PushPinIcon fontSize="small" /> : <PushPinOutlinedIcon fontSize="small" />}
+            </IconButton>
             <IconButton size="small" aria-label="Редагувати нотатку" onClick={handleEdit}>
               <EditOutlinedIcon fontSize="small" />
             </IconButton>
@@ -331,6 +365,7 @@ function NoteItemCard({
   onSave,
   onCancelEdit,
   onDelete,
+  onTogglePin,
   onDiscardEdit,
 }) {
   return (
@@ -374,6 +409,7 @@ function NoteItemCard({
         canEdit={canEdit}
         onEdit={onEdit}
         onDelete={onDelete}
+        onTogglePin={onTogglePin}
       />
     </ExpandableCard>
   )
@@ -422,7 +458,7 @@ export default function NotesSection({ worldId, accent, userRole }) {
   const canEdit = userRole && userRole !== 'viewer'
 
   const { data: notes = [] } = useQuery({
-    queryKey: ['notes', String(worldId)],
+    queryKey: queryKeys.notes(worldId),
     queryFn: () => api.get(`/worlds/${worldId}/notes/`).then((r) => r.data),
   })
   const { data: locations = [] } = useLocations(worldId)
@@ -433,23 +469,37 @@ export default function NotesSection({ worldId, accent, userRole }) {
         ? api.patch(`/worlds/${worldId}/notes/${id}/`, payload)
         : api.post(`/worlds/${worldId}/notes/`, payload),
     onSuccess: () => {
-      qc.invalidateQueries(['notes', String(worldId)])
-      qc.invalidateQueries(['world', String(worldId)])
+      qc.invalidateQueries({ queryKey: queryKeys.notes(worldId) })
+      qc.invalidateQueries({ queryKey: queryKeys.world(worldId) })
     },
   })
 
   const undo = useUndo()
+  const { notify } = useFeedback()
   const deleteNote = (n) =>
     undo.deleteItem({
       id: n.id,
       url: `/worlds/${worldId}/notes/${n.id}/`,
-      queryKeys: [
-        ['notes', String(worldId)],
-        ['world', String(worldId)],
-      ],
+      queryKeys: [queryKeys.notes(worldId), queryKeys.world(worldId)],
       message: `Нотатку «${n.title}» видалено`,
       nouns: ['нотатку', 'нотатки', 'нотаток'],
     })
+
+  const togglePin = (n) => {
+    const next = !n.is_pinned
+    const key = queryKeys.notes(worldId)
+    const prev = qc.getQueryData(key)
+    qc.setQueryData(key, (old) =>
+      (old ?? []).map((x) => (x.id === n.id ? { ...x, is_pinned: next } : x)),
+    )
+    api
+      .patch(`/worlds/${worldId}/notes/${n.id}/`, { is_pinned: next })
+      .then(() => qc.invalidateQueries({ queryKey: key }))
+      .catch(() => {
+        if (prev) qc.setQueryData(key, prev)
+        notify('Не вдалося закріпити нотатку')
+      })
+  }
 
   const openNew = () => {
     setEditingId(null)
@@ -458,7 +508,12 @@ export default function NotesSection({ worldId, accent, userRole }) {
   }
   const openEdit = (n) => {
     setEditingId(n.id)
-    setForm({ title: n.title, content: n.content || '', tags: n.tags || '' })
+    setForm({
+      title: n.title,
+      content: n.content || '',
+      tags: n.tags || '',
+      color: n.color || '',
+    })
   }
   // Скидання при закритті модалки будь-яким способом
   // (фон, Escape): незбережені зміни відкидаються.
@@ -487,14 +542,16 @@ export default function NotesSection({ worldId, accent, userRole }) {
   }
 
   const allTags = [...new Set(notes.flatMap((n) => parseTags(n.tags)))]
-  const filteredNotes = notes.filter((n) => {
-    if (activeTag && !parseTags(n.tags).includes(activeTag)) return false
-    const q = search.trim().toLowerCase()
-    if (section.full && q) {
-      return `${n.title || ''} ${n.content || ''} ${n.tags || ''}`.toLowerCase().includes(q)
-    }
-    return true
-  })
+  const filteredNotes = notes
+    .filter((n) => {
+      if (activeTag && !parseTags(n.tags).includes(activeTag)) return false
+      const q = search.trim().toLowerCase()
+      if (section.full && q) {
+        return `${n.title || ''} ${n.content || ''} ${n.tags || ''}`.toLowerCase().includes(q)
+      }
+      return true
+    })
+    .sort((a, b) => (b.is_pinned ? 1 : 0) - (a.is_pinned ? 1 : 0))
 
   return (
     <div className={sharedStyles.card} style={{ '--accent': accent }}>
@@ -576,6 +633,7 @@ export default function NotesSection({ worldId, accent, userRole }) {
             onSave={saveEdit}
             onCancelEdit={discardEdit}
             onDelete={deleteNote}
+            onTogglePin={togglePin}
             onDiscardEdit={discardEdit}
           />
         ))}

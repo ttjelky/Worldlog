@@ -99,6 +99,111 @@
   pointer-events: none;
 }
 
+.stubCard {
+  background: var(--accent, #247A57);
+  color: #ffffff;
+  border-radius: 22px;
+  padding: 18px 20px;
+  min-height: 148px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-sizing: border-box;
+}
+
+.stubHeader {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.stubIcon {
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.18);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.stubTitle {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.stubBody {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.stubGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.stubTile {
+  height: 56px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.stubList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stubRow,
+.stubRowShort {
+  height: 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.stubRowShort {
+  width: 65%;
+}
+
+.stubGraph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 0;
+}
+
+.stubNode {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.stubEdge {
+  width: 34px;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.stubStats {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.stubBar {
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.24);
+}
+
 /* ---------- Cell info ---------- */
 
 .cellInfo {

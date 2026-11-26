@@ -19,6 +19,7 @@ export default function RelationshipButton({
   sourceId,
   name,
   accent,
+  canEdit = false,
   // Необов'язковий клас на IconButton (напр. щоб зрівняти вигляд
   // з сусідніми кнопками у футері модалки).
   className = '',
@@ -57,6 +58,7 @@ export default function RelationshipButton({
             sourceId={sourceId}
             accent={accent}
             variant="dialog"
+            canEdit={canEdit}
           />
         </DialogContent>
       </Dialog>

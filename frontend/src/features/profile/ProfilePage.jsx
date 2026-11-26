@@ -1,9 +1,10 @@
 import { useMemo, useState, useCallback, useEffect, useRef } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Dialog, DialogTitle, DialogContent, DialogActions, Button } from '@mui/material'
 import api from '../../api'
 import { useAuth } from '../../auth'
+import { queryKeys } from '../../shared/api/queryKeys'
 import Navbar from '../../shared/components/Navbar/Navbar'
 import { goSection } from '../../shared/utils/navigation'
 import { useFeedback } from '../../shared/feedback/FeedbackProvider'
@@ -50,6 +51,7 @@ function useUnsavedChangesWarning(hasChanges) {
 
 export default function ProfilePage() {
   const { username } = useParams()
+  const location = useLocation()
   const { user: currentUser, updateUser, hydrating } = useAuth()
   const navigate = useNavigate()
   const qc = useQueryClient()
@@ -57,6 +59,7 @@ export default function ProfilePage() {
   const [isEditing, setIsEditing] = useState(false)
   const [avatarPreview, setAvatarPreview] = useState(null)
   const [avatarFile, setAvatarFile] = useState(null)
+  const [avatarRemoved, setAvatarRemoved] = useState(false)
   const avatarUrlRef = useRef(null)
   const [coverPreview, setCoverPreview] = useState(null)
   const [coverFile, setCoverFile] = useState(null)
@@ -68,7 +71,7 @@ export default function ProfilePage() {
   const isOwnProfile = authReady && (!username || username === currentUser?.username)
 
   const { data: profileData, isLoading, error } = useQuery({
-    queryKey: isOwnProfile ? ['me'] : ['userProfile', username],
+    queryKey: isOwnProfile ? queryKeys.me() : queryKeys.userProfile(username),
     queryFn: () =>
       isOwnProfile
         ? api.get('/me/').then((r) => r.data)
@@ -78,7 +81,7 @@ export default function ProfilePage() {
 
   const profileName = isOwnProfile ? currentUser?.username : username
   const { data: profileWorlds = [] } = useQuery({
-    queryKey: ['userWorlds', profileName || 'me'],
+    queryKey: queryKeys.userWorlds(profileName),
     queryFn: () => api.get(`/users/${profileName}/worlds/`).then((r) => r.data),
     enabled: !!profileName && (!!profileData || isOwnProfile),
     staleTime: 30000,
@@ -101,10 +104,22 @@ export default function ProfilePage() {
       editForm.display_name !== init.display_name ||
       editForm.bio !== init.bio ||
       avatarFile !== null ||
+      (avatarRemoved && Boolean(profileData?.avatar_url)) ||
       coverFile !== null ||
-      coverRemoved
+      (coverRemoved && Boolean(profileData?.cover_url))
     )
-  }, [editForm.username, editForm.display_name, editForm.bio, avatarFile, coverFile, coverRemoved, isEditing])
+  }, [
+    editForm.username,
+    editForm.display_name,
+    editForm.bio,
+    avatarFile,
+    avatarRemoved,
+    coverFile,
+    coverRemoved,
+    profileData?.avatar_url,
+    profileData?.cover_url,
+    isEditing,
+  ])
 
   const { showConfirm, warn, confirm: confirmDiscard, cancel: cancelDiscard } = useUnsavedChangesWarning(hasChanges)
 
@@ -131,6 +146,7 @@ export default function ProfilePage() {
     setEditForm(form)
     setAvatarPreview(null)
     setAvatarFile(null)
+    setAvatarRemoved(false)
     setCoverPreview(null)
     setCoverFile(null)
     setCoverRemoved(false)
@@ -150,6 +166,7 @@ export default function ProfilePage() {
     }
     setAvatarPreview(null)
     setAvatarFile(null)
+    setAvatarRemoved(false)
     setCoverPreview(null)
     setCoverFile(null)
     setCoverRemoved(false)
@@ -185,6 +202,7 @@ export default function ProfilePage() {
     avatarUrlRef.current = URL.createObjectURL(file)
     setAvatarFile(file)
     setAvatarPreview(avatarUrlRef.current)
+    setAvatarRemoved(false)
     setEditForm((f) => ({ ...f, errors: { ...f.errors, avatar: undefined } }))
   }, [])
 
@@ -195,6 +213,7 @@ export default function ProfilePage() {
     }
     setAvatarFile(null)
     setAvatarPreview(null)
+    setAvatarRemoved(true)
     setEditForm((f) => ({ ...f, errors: { ...f.errors, avatar: undefined } }))
   }, [])
 
@@ -249,8 +268,9 @@ export default function ProfilePage() {
       if (editForm.display_name !== initial.display_name) fd.append('display_name', editForm.display_name)
       if (editForm.bio !== initial.bio) fd.append('bio', editForm.bio)
       if (avatarFile) fd.append('avatar', avatarFile)
+      else if (avatarRemoved && profileData?.avatar_url) fd.append('avatar_clear', 'true')
       if (coverFile) fd.append('cover', coverFile)
-      else if (coverRemoved) fd.append('cover_clear', 'true')
+      else if (coverRemoved && profileData?.cover_url) fd.append('cover_clear', 'true')
       // FormData порожнім не шлемо — нічого не змінилось.
       if ([...fd.keys()].length === 0) return { userData: null, noop: true }
       const res = await api.patch('/me/profile/', fd)
@@ -277,8 +297,8 @@ export default function ProfilePage() {
           navigate(`/app/profile/${userData.username}`, { replace: true })
         }
       }
-      qc.invalidateQueries(['me'])
-      qc.invalidateQueries(['userProfile', username])
+      qc.invalidateQueries({ queryKey: queryKeys.me() })
+      qc.invalidateQueries({ queryKey: queryKeys.userProfile(username) })
       exitEditMode()
       notify('Профіль оновлено')
     },
@@ -302,8 +322,8 @@ export default function ProfilePage() {
   const sendRequest = useMutation({
     mutationFn: (userId) => api.post('/friends/send/', { user_id: userId }),
     onSuccess: () => {
-      qc.invalidateQueries(['userProfile', username])
-      qc.invalidateQueries(['friends'])
+      qc.invalidateQueries({ queryKey: queryKeys.userProfile(username) })
+      qc.invalidateQueries({ queryKey: queryKeys.friends() })
       notify('Запит надіслано')
     },
     onError: (err) => {
@@ -314,8 +334,8 @@ export default function ProfilePage() {
   const acceptRequest = useMutation({
     mutationFn: (friendshipId) => api.post(`/friends/${friendshipId}/accept/`),
     onSuccess: () => {
-      qc.invalidateQueries(['userProfile', username])
-      qc.invalidateQueries(['friends'])
+      qc.invalidateQueries({ queryKey: queryKeys.userProfile(username) })
+      qc.invalidateQueries({ queryKey: queryKeys.friends() })
       notify('Запит прийнято')
     },
     onError: (err) => {
@@ -326,8 +346,8 @@ export default function ProfilePage() {
   const rejectRequest = useMutation({
     mutationFn: (friendshipId) => api.post(`/friends/${friendshipId}/reject/`),
     onSuccess: () => {
-      qc.invalidateQueries(['userProfile', username])
-      qc.invalidateQueries(['friends'])
+      qc.invalidateQueries({ queryKey: queryKeys.userProfile(username) })
+      qc.invalidateQueries({ queryKey: queryKeys.friends() })
       notify('Запит відхилено')
     },
     onError: (err) => {
@@ -338,8 +358,8 @@ export default function ProfilePage() {
   const cancelRequest = useMutation({
     mutationFn: (friendshipId) => api.post(`/friends/${friendshipId}/cancel/`),
     onSuccess: () => {
-      qc.invalidateQueries(['userProfile', username])
-      qc.invalidateQueries(['friends'])
+      qc.invalidateQueries({ queryKey: queryKeys.userProfile(username) })
+      qc.invalidateQueries({ queryKey: queryKeys.friends() })
       notify('Запит скасовано')
     },
     onError: (err) => {
@@ -350,8 +370,8 @@ export default function ProfilePage() {
   const removeFriend = useMutation({
     mutationFn: (friendshipId) => api.delete(`/friends/${friendshipId}/`),
     onSuccess: () => {
-      qc.invalidateQueries(['userProfile', username])
-      qc.invalidateQueries(['friends'])
+      qc.invalidateQueries({ queryKey: queryKeys.userProfile(username) })
+      qc.invalidateQueries({ queryKey: queryKeys.friends() })
       notify('Користувача видалено з друзів')
     },
     onError: (err) => {
@@ -364,6 +384,15 @@ export default function ProfilePage() {
   const scrollToSection = useCallback((id) => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [])
+
+  useEffect(() => {
+    if (location.hash && profileData) {
+      const targetId = location.hash.slice(1)
+      if (targetId) {
+        requestAnimationFrame(() => scrollToSection(targetId))
+      }
+    }
+  }, [location.hash, profileData, scrollToSection])
 
   const friendshipActions = useMemo(
     () => ({
@@ -451,6 +480,7 @@ export default function ProfilePage() {
           savePending={saveProfile.isPending}
           canSave={hasChanges}
           avatarPreview={avatarPreview}
+          avatarRemoved={avatarRemoved}
           onAvatarSelect={handleAvatarSelect}
           onAvatarRemove={handleAvatarRemove}
           coverPreview={coverPreview}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Autocomplete,
@@ -14,6 +14,8 @@ import AddIcon from '@mui/icons-material/Add'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import LinkIcon from '@mui/icons-material/Link'
 import api from '../../../../api'
+import { queryKeys } from '../../../../shared/api/queryKeys'
+import { useDebouncedValue } from '../../../../shared/hooks/useDebouncedValue'
 import sharedStyles from './section.module.css'
 import styles from './RelationshipList.module.css'
 
@@ -31,17 +33,23 @@ export const entityTypeLabels = {
 
 // variant="card"  — на кольоровій картці (білий текст),
 // variant="dialog" — у світлому діалозі (темний текст).
-export default function RelationshipList({ worldId, sourceType, sourceId, accent, variant = 'card' }) {
+export default function RelationshipList({
+  worldId,
+  sourceType,
+  sourceId,
+  accent,
+  variant = 'card',
+  canEdit = false,
+}) {
   const qc = useQueryClient()
   const [addOpen, setAddOpen] = useState(false)
   const [selected, setSelected] = useState(null)
   const [label, setLabel] = useState('')
   const [searchInput, setSearchInput] = useState('')
-  const [search, setSearch] = useState('')
+  const search = useDebouncedValue(searchInput.trim(), 300)
 
-  const key = [String(worldId), sourceType, String(sourceId)]
   const { data: relationships = [] } = useQuery({
-    queryKey: ['relationships', ...key],
+    queryKey: queryKeys.relationships(worldId, 'outgoing', sourceType, sourceId),
     queryFn: () =>
       api
         .get(`/worlds/${worldId}/relationships/`, {
@@ -51,7 +59,7 @@ export default function RelationshipList({ worldId, sourceType, sourceId, accent
   })
 
   const { data: reverseRelationships = [] } = useQuery({
-    queryKey: ['relationships', 'reverse', ...key],
+    queryKey: queryKeys.relationships(worldId, 'incoming', sourceType, sourceId),
     queryFn: () =>
       api
         .get(`/worlds/${worldId}/relationships/`, {
@@ -65,13 +73,8 @@ export default function RelationshipList({ worldId, sourceType, sourceId, accent
     ...reverseRelationships.map((r) => ({ ...r, direction: 'incoming' })),
   ]
 
-  useEffect(() => {
-    const t = setTimeout(() => setSearch(searchInput.trim()), 300)
-    return () => clearTimeout(t)
-  }, [searchInput])
-
   const { data: entities = [] } = useQuery({
-    queryKey: ['world-entities', String(worldId), search],
+    queryKey: queryKeys.worldEntities(worldId, search),
     queryFn: () =>
       api
         .get(`/worlds/${worldId}/entities/`, {
@@ -98,18 +101,21 @@ export default function RelationshipList({ worldId, sourceType, sourceId, accent
   const createMutation = useMutation({
     mutationFn: (payload) => api.post(`/worlds/${worldId}/relationships/`, payload),
     onSuccess: () => {
-      qc.invalidateQueries(['relationships', String(worldId)])
+      qc.invalidateQueries({ queryKey: queryKeys.relationships(worldId) })
+      qc.invalidateQueries({ queryKey: queryKeys.wikiGraph(worldId) })
       setAddOpen(false)
       setSelected(null)
       setLabel('')
-      setSearch('')
       setSearchInput('')
     },
   })
 
   const deleteMutation = useMutation({
     mutationFn: (id) => api.delete(`/worlds/${worldId}/relationships/${id}/`),
-    onSuccess: () => qc.invalidateQueries(['relationships', String(worldId)]),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.relationships(worldId) })
+      qc.invalidateQueries({ queryKey: queryKeys.wikiGraph(worldId) })
+    },
   })
 
   const handleSubmit = (e) => {
@@ -140,14 +146,16 @@ export default function RelationshipList({ worldId, sourceType, sourceId, accent
       <div className={styles.sectionLabel}>
         <LinkIcon fontSize="small" />
         <span>Пов'язані об'єкти ({rows.length})</span>
-        <Button
-          size="small"
-          startIcon={<AddIcon />}
-          onClick={() => setAddOpen(true)}
-          className={styles.addBtn}
-        >
-          Додати зв'язок
-        </Button>
+        {canEdit && (
+          <Button
+            size="small"
+            startIcon={<AddIcon />}
+            onClick={() => setAddOpen(true)}
+            className={styles.addBtn}
+          >
+            Додати зв'язок
+          </Button>
+        )}
       </div>
 
       {rows.length === 0 && (
@@ -167,17 +175,20 @@ export default function RelationshipList({ worldId, sourceType, sourceId, accent
               <span className={styles.relName}>{rel.name || `#${rel.idOfOther}`}</span>
               {rel.label && <span className={styles.relLabel}>{rel.label}</span>}
             </div>
-            <IconButton
-              size="small"
-              onClick={() => deleteMutation.mutate(rel.id)}
-              className={styles.relDelete}
-            >
-              <DeleteOutlinedIcon fontSize="small" />
-            </IconButton>
+            {canEdit && (
+              <IconButton
+                size="small"
+                onClick={() => deleteMutation.mutate(rel.id)}
+                className={styles.relDelete}
+              >
+                <DeleteOutlinedIcon fontSize="small" />
+              </IconButton>
+            )}
           </div>
         ))}
       </div>
 
+      {canEdit && (
       <Dialog
         open={addOpen}
         onClose={() => setAddOpen(false)}
@@ -239,6 +250,7 @@ export default function RelationshipList({ worldId, sourceType, sourceId, accent
           </DialogActions>
         </form>
       </Dialog>
+      )}
     </div>
   )
 }

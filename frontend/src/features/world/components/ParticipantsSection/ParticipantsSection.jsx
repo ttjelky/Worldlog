@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from 'react-router-dom'
 import {
   Button,
   Dialog,
@@ -14,8 +15,12 @@ import CheckIcon from '@mui/icons-material/Check'
 import CloseIcon from '@mui/icons-material/Close'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
+import LogoutIcon from '@mui/icons-material/Logout'
 import PersonAddIcon from '@mui/icons-material/PersonAdd'
 import api from '../../../../api'
+import { useAuth } from '../../../../auth'
+import { queryKeys } from '../../../../shared/api/queryKeys'
+import { useDebouncedValue } from '../../../../shared/hooks/useDebouncedValue'
 import UserAvatar from '../../../../shared/components/UserAvatar/UserAvatar'
 import { useUndo } from '../../../../shared/undo/UndoProvider'
 import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
@@ -41,6 +46,8 @@ const ROLE_CHIP_CLASS = {
 
 export function WorldAccessList({ worldId, userRole, world, accent }) {
   const qc = useQueryClient()
+  const navigate = useNavigate()
+  const { user: currentUser } = useAuth()
   const { deleteItem } = useUndo()
   const { notify } = useFeedback()
   const isOwner = userRole === 'owner'
@@ -49,15 +56,27 @@ export function WorldAccessList({ worldId, userRole, world, accent }) {
   const [addOpen, setAddOpen] = useState(false)
   const [editTarget, setEditTarget] = useState(null)
   const [removeTarget, setRemoveTarget] = useState(null)
+  const [leaveTarget, setLeaveTarget] = useState(null)
+
+  const leaveWorldMutation = useMutation({
+    mutationFn: (membershipId) => api.delete(`/worlds/${worldId}/memberships/${membershipId}/`),
+    onSuccess: () => {
+      setLeaveTarget(null)
+      qc.invalidateQueries({ queryKey: queryKeys.worlds() })
+      notify('Ви покинули світ')
+      navigate('/app/worlds', { replace: true })
+    },
+    onError: () => notify('Не вдалося покинути світ'),
+  })
 
   const { data: participants = [], isLoading } = useQuery({
-    queryKey: ['memberships', String(worldId)],
+    queryKey: queryKeys.memberships(worldId),
     queryFn: () => api.get(`/worlds/${worldId}/memberships/`).then((r) => r.data),
   })
 
   // Черга вхідних запитів на доступ — лише для власника
   const { data: accessRequests = [] } = useQuery({
-    queryKey: ['access-requests', String(worldId)],
+    queryKey: queryKeys.accessRequests(worldId),
     queryFn: () => api.get(`/worlds/${worldId}/access-requests/`).then((r) => r.data),
     enabled: isOwner,
   })
@@ -68,7 +87,7 @@ export function WorldAccessList({ worldId, userRole, world, accent }) {
     deleteItem({
       id: participant.id,
       url: `/worlds/${worldId}/memberships/${participant.id}/`,
-      queryKeys: [['memberships', String(worldId)]],
+      queryKeys: [queryKeys.memberships(worldId)],
       message: `Учасника «${participant.username}» видалено`,
       nouns: ['учасник', 'учасники', 'учасників'],
     })
@@ -76,9 +95,9 @@ export function WorldAccessList({ worldId, userRole, world, accent }) {
 
   const reviewAccess = (id, action) =>
     api.post(`/world-access-requests/${id}/${action}/`).then(() => {
-      qc.invalidateQueries(['access-requests', String(worldId)])
-      qc.invalidateQueries(['memberships', String(worldId)])
-      qc.invalidateQueries(['notifications'])
+      qc.invalidateQueries({ queryKey: queryKeys.accessRequests(worldId) })
+      qc.invalidateQueries({ queryKey: queryKeys.memberships(worldId) })
+      qc.invalidateQueries({ queryKey: queryKeys.notifications() })
     })
   const acceptAccessReq = useMutation({
     mutationFn: (id) => reviewAccess(id, 'accept'),
@@ -130,6 +149,18 @@ export function WorldAccessList({ worldId, userRole, world, accent }) {
                 </IconButton>
                 <IconButton size="small" aria-label={`Видалити ${p.username}`} onClick={() => setRemoveTarget(p)}>
                   <DeleteOutlinedIcon fontSize="small" />
+                </IconButton>
+              </div>
+            )}
+            {!isOwner && p.user === currentUser?.id && (
+              <div className={styles.actions}>
+                <IconButton
+                  size="small"
+                  aria-label="Покинути світ"
+                  title="Покинути світ"
+                  onClick={() => setLeaveTarget(p)}
+                >
+                  <LogoutIcon fontSize="small" />
                 </IconButton>
               </div>
             )}
@@ -199,6 +230,32 @@ export function WorldAccessList({ worldId, userRole, world, accent }) {
         accent={accent}
         onDelete={() => handleRemove(removeTarget)}
       />
+      <Dialog
+        open={!!leaveTarget}
+        onClose={() => setLeaveTarget(null)}
+        maxWidth="xs"
+        slotProps={{ paper: { className: sharedStyles.dialogPaper, style: { '--accent': accent } } }}
+      >
+        <DialogTitle>Покинути світ?</DialogTitle>
+        <DialogContent>
+          <p className={styles.removeText}>
+            Ви впевнені, що хочете покинути світ <strong>{world.name}</strong>? Ви втратите доступ до нього.
+          </p>
+        </DialogContent>
+        <DialogActions className={sharedStyles.dialogActions}>
+          <Button onClick={() => setLeaveTarget(null)} className={sharedStyles.dialogBtnCancel}>
+            Скасувати
+          </Button>
+          <Button
+            onClick={() => leaveTarget && leaveWorldMutation.mutate(leaveTarget.id)}
+            disabled={leaveWorldMutation.isPending}
+            className={sharedStyles.dialogBtnSubmit}
+            sx={{ background: '#A63C39 !important' }}
+          >
+            {leaveWorldMutation.isPending ? 'Виходимо…' : 'Покинути'}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </div>
   )
 }
@@ -207,17 +264,12 @@ function AddParticipantDialog({ open, onClose, worldId, accent }) {
   const qc = useQueryClient()
   const { notify } = useFeedback()
   const [search, setSearch] = useState('')
-  const [debounced, setDebounced] = useState('')
+  const debounced = useDebouncedValue(search.trim(), 300)
   const [role, setRole] = useState('viewer')
   const [selected, setSelected] = useState(null)
 
-  useEffect(() => {
-    const t = setTimeout(() => setDebounced(search.trim()), 300)
-    return () => clearTimeout(t)
-  }, [search])
-
   const { data: results = [], isFetching } = useQuery({
-    queryKey: ['participant-search', String(worldId), debounced],
+    queryKey: queryKeys.participantSearch(worldId, debounced),
     queryFn: () =>
       api.get(`/worlds/${worldId}/participants/search/`, { params: { q: debounced } }).then((r) => r.data),
     enabled: debounced.length >= 2,
@@ -227,9 +279,8 @@ function AddParticipantDialog({ open, onClose, worldId, accent }) {
   const inviteMutation = useMutation({
     mutationFn: (payload) => api.post(`/worlds/${worldId}/memberships/`, payload),
     onSuccess: () => {
-      qc.invalidateQueries(['memberships', String(worldId)])
+      qc.invalidateQueries({ queryKey: queryKeys.memberships(worldId) })
       setSearch('')
-      setDebounced('')
       setRole('viewer')
       setSelected(null)
       onClose()
@@ -340,7 +391,7 @@ function EditRoleDialog({ open, onClose, participant, worldId, accent }) {
   const updateMutation = useMutation({
     mutationFn: (payload) => api.patch(`/worlds/${worldId}/memberships/${participant.id}/`, payload),
     onSuccess: () => {
-      qc.invalidateQueries(['memberships', String(worldId)])
+      qc.invalidateQueries({ queryKey: queryKeys.memberships(worldId) })
       onClose()
     },
     onError: () => notify('Не вдалося змінити роль'),

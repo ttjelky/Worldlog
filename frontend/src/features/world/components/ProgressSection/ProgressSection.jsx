@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import api from '../../../../api'
+import { queryKeys } from '../../../../shared/api/queryKeys'
 import sharedStyles from '../shared/section.module.css'
 import { useExpandableCard } from '../shared/ExpandableCard'
 import styles from './ProgressSection.module.css'
@@ -13,7 +14,7 @@ export default function ProgressSection({ worldId, accent }) {
     isLoading: worldLoading,
     isError: worldError,
   } = useQuery({
-    queryKey: ['world', String(worldId)],
+    queryKey: queryKeys.world(worldId),
     queryFn: () => api.get(`/worlds/${worldId}/`).then((r) => r.data),
   })
   // Усі лічильники вже є в annotate світу — окремих запитів не треба.

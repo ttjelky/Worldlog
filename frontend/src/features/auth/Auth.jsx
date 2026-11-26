@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Button, TextField, Alert } from '@mui/material'
 import AuthShell from '../../shared/components/AuthShell/AuthShell'
 import { useAuth } from '../../auth'
@@ -7,6 +7,7 @@ import styles from './Auth.module.css'
 
 export function Login() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { login } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -19,7 +20,9 @@ export function Login() {
     setError('')
     try {
       await login(email, password)
-      navigate('/app')
+      const from = location.state?.from
+      const target = from?.pathname ? `${from.pathname}${from.search || ''}` : '/app'
+      navigate(target, { replace: true })
     } catch {
       setError('Невірна електронна пошта або пароль')
       setLoading(false)

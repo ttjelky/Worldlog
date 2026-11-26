@@ -6,9 +6,9 @@ Full architecture documentation for AI assistants working on this codebase.
 
 ## Project Overview
 
-**WorldLog** is a collaborative Minecraft-inspired RPG world logging web app. Teams use it to document worlds: players, locations, todos, history, notes, projects, bookmarks, ideas, wiki pages, planner tasks, progress tracking, and relationships — all within themed, role-gated workspaces.
+**WorldLog** is a collaborative Minecraft-inspired RPG world logging web app. Teams use it to document worlds: players, locations, todos, history (grouped by epochs), notes, projects, bookmarks, ideas, wiki pages, planner tasks, progress tracking, and relationships — all within themed, role-gated workspaces.
 
-**Stack**: Django 6.1 + DRF backend, React 19 SPA frontend, MUI v6, Vite 8.2, SQLite (dev) / PostgreSQL (prod).
+**Stack**: Django 6.1 + DRF backend, React 19 SPA frontend, MUI v6, TanStack React Query v5, Vite 8.2, SQLite (dev) / PostgreSQL (prod).
 
 ---
 
@@ -16,25 +16,38 @@ Full architecture documentation for AI assistants working on this codebase.
 
 ```
 worldlog/
+├── .github/workflows/ci.yml  # Backend + Frontend CI pipeline
 ├── backend/
-│   ├── api/                 # Django app: models, views, serializers, permissions, urls
-│   │   ├── models.py        # 14 models
-│   │   ├── views.py         # ViewSets + APIViews
-│   │   ├── serializers.py   # DRF serializers
-│   │   ├── permissions.py   # Role-based permission classes
-│   │   └── urls.py          # Router + path-based URLs
-│   ├── config/              # Django settings
-│   ├── Dockerfile           # Python 3.12-slim + gunicorn
+│   ├── api/                  # Modular Django app
+│   │   ├── models/           # world.py, content.py, social.py
+│   │   ├── serializers/      # common.py, auth.py, world.py, content.py, social.py
+│   │   ├── views/            # mixins.py, auth.py, world.py, content.py, social.py
+│   │   ├── services/         # link_checker.py (SSRF-safe), wiki_graph.py
+│   │   ├── tests/            # base.py, test_auth.py, test_worlds_permissions.py, test_content.py, test_relationships_wiki.py, test_social_notifications.py
+│   │   ├── signals.py        # post_delete cleanup of orphaned Relationships & media files
+│   │   ├── permissions.py    # Role-based permission classes
+│   │   ├── admin.py          # Registered ModelAdmins
+│   │   └── urls.py           # Router + path-based URLs
+│   ├── config/               # Django settings (.env loader, prod HTTPS/CORS/Cloudinary)
+│   ├── Dockerfile            # Python 3.12-slim + non-root appuser + gunicorn
 │   └── requirements.txt
 ├── frontend/
 │   └── src/
-│       ├── api.js           # Axios instance, JWT management
-│       ├── auth.jsx         # AuthProvider, useAuth hook
-│       ├── App.jsx          # Routes + PrivateRoute
-│       ├── features/        # Page-level components (auth, dashboard, world, etc.)
-│       └── shared/          # Reusable components, providers, styles
-├── render.yaml              # Render.com deployment
-├── docker-compose.yml       # Local Docker dev
+│       ├── api.js            # Axios instance, JWT management, token refresh
+│       ├── auth.jsx          # AuthProvider, useAuth hook
+│       ├── App.jsx           # Routes + PrivateRoute + AppLayout
+│       ├── features/         # Page-level components (auth, dashboard, myworlds, world, friends, search, profile, landing)
+│       │   └── world/        # WorldDetail + useWorldLayout, InfoCard, CoverImageCard, WorldEditDialog, ThemeDialog, WorldTopBar + 14 sections
+│       └── shared/           # Reusable layer
+│           ├── api/          # queryKeys.js (centralized React Query v5 key factory)
+│           ├── hooks/        # useDebouncedValue.js, useFlipList.js
+│           ├── utils/        # dates.js, plural.js, friendship.js, modalStack.js, navigation.js
+│           ├── components/   # Navbar, UserAvatar, NotificationsPanel, WorldCard, ThemeSelector, ErrorBoundary
+│           ├── notifications/# NotificationProvider, ToastNotification
+│           ├── feedback/     # FeedbackProvider
+│           └── undo/         # UndoProvider, UndoSnackbar
+├── render.yaml               # Render.com deployment
+├── docker-compose.yml        # Local Docker dev (backend + Postgres with named volume)
 └── README.md
 ```
 
@@ -45,347 +58,131 @@ worldlog/
 ### Tech Stack
 - Django 6.1, Django REST Framework, SimpleJWT, Pillow, django-cors-headers
 - SQLite (dev), PostgreSQL (prod via `DATABASE_URL`)
-- Optional: Cloudinary for image storage (`CLOUDINARY_URL`)
+- Optional: Cloudinary for image storage (`CLOUDINARY_URL`, `cloudinary` + `django-cloudinary-storage`)
 
-### Models (`backend/api/models.py`)
+### Models (`backend/api/models/`)
 
 | Model | Fields | Notes |
 |-------|--------|-------|
-| `World` | owner (FK User), name, description, seed, start_date, cover_image, is_public, theme (TextChoices), created_at, updated_at | Ordering: `-created_at`. Theme choices: `sulfur_caves`, `amethyst`, `trial_palace` |
-| `Player` | world (FK World), nickname, role_note, avatar, created_at | Ordering: `nickname` |
+| `World` | owner (FK User), name, description, seed, start_date, game_version, server_address, cover_image, is_public, theme (TextChoices), created_at, updated_at | Ordering: `-created_at`. 9 Theme choices: `sulfur_caves`, `amethyst`, `trial_palace`, `dappled_forest`, `cherry_grove`, `skies`, `desert`, `warm_ocean`, `pale_garden` |
+| `Player` | world (FK World), nickname, role_note, status (alive/dead/missing), avatar, created_at | Ordering: `nickname` |
 | `Location` | world (FK World), name, description, x, y, z, category (TextChoices), created_at | Category: farm/mine/town/base/structure/biome/build/poi/other |
-| `LocationScreenshot` | location (FK Location), image, created_at | One per location (new upload replaces old) |
-| `Project` | world (FK World), title, description, status (TextChoices), created_at | Status: planning/active/completed/on_hold. Has `progress` property (todos done %) |
-| `TodoItem` | world (FK World), project (FK Project, nullable), title, description, is_done, priority (TextChoices), due_date, created_at | Priority: low/medium/high/urgent |
-| `HistoryEvent` | world (FK World), title, description, date, category (TextChoices), created_at | Category: achievement/milestone/important/completed/expansion/other. Ordered by date |
-| `Note` | world (FK World), title, content, tags, created_at | Tags is a CharField (comma-separated) |
-| `Bookmark` | world (FK World), title, url, description, created_at | URLField max_length=500 |
-| `Idea` | world (FK World), title, content, created_at | — |
-| `WikiPage` | world (FK World), title, page_type (TextChoices), content, created_at, updated_at | unique_together (world, title). PageType: location/character/faction/kingdom/region/item/event/war/custom |
-| `Relationship` | world (FK World), source_type, source_id, target_type, target_id, label, created_at | unique_together (world, source_type, source_id, target_type, target_id) |
-| `Membership` | world (FK World), user (FK User), role (TextChoices), status (TextChoices), created_at | unique_together (world, user). Role: owner/editor/viewer. Status: pending/active |
-| `Friendship` | user_a (FK User), user_b (FK User), status (TextChoices), created_at, updated_at | unique_together (user_a, user_b). user_a_id < user_b_id always. Status: pending/accepted/blocked |
-| `UserProfile` | user (OneToOne User), display_name, bio, avatar, created_at, updated_at | Auto-created via `get_or_create` |
-| `Notification` | user (FK User), notification_type (TextChoices), from_user (FK User, nullable), message, is_read, created_at | Type: friend_request/friend_accepted |
+| `LocationScreenshot` | location (FK Location), image, created_at | Ordering: `['-created_at', '-id']`. Up to 8 screenshots per location (gallery) |
+| `Project` | world (FK World), title, description, due_date, created_at | No `status` DB column (removed in migration `0026`) — status is derived dynamically (`draft`/`planning`/`in_progress`/`completed`) from `todos_count` / `todos_done`. Has `progress` property |
+| `TodoItem` | world (FK World), project (FK Project, nullable), title, description, is_done, priority (TextChoices), due_date, order, created_at | Priority: low/medium/high/urgent. Indexed on `(world, project, order)` and `(world, due_date)` |
+| `Epoch` | world (FK World), name, description, start_date, end_date, created_at | `is_active` property (`end_date is None`). `POST /:id/close/` closes current epoch and creates next |
+| `HistoryEvent` | world (FK World), epoch (FK Epoch, nullable), title, description, date, event_type (TextChoices), game_day, is_important, coord_x, coord_y, coord_z, image, participants, created_at | `event_type`: battle/building/death/boss/discovery/achievement/other. Ordered by `['date', 'created_at']`. Indexed on `(world, date)` and `(world, epoch)` |
+| `Note` | world (FK World), title, content, tags, is_pinned, color, created_at | Tags is comma-separated CharField |
+| `Bookmark` | world (FK World), title, url, description, tags, is_pinned, created_at | URLField max_length=500. Link checker uses SSRF-safe redirect handler |
+| `Idea` | world (FK World), title, content, status (open/accepted/rejected), votes, created_at | `IdeaVote` tracks per-user votes. Atomic `POST /:id/convert/` converts to `Project` and transfers `Relationship`s |
+| `WikiPage` | world (FK World), title, page_type (TextChoices), emoji, infobox (JSONField), tags, world_date, world_date_order, content, created_at, updated_at | unique_together `(world, title)`. Supports `[[Title]]` and `[[Title\|Alias]]` links |
+| `Relationship` | world (FK World), source_type, source_id, target_type, target_id, label, created_at | unique_together `(world, source_type, source_id, target_type, target_id)`. Indexed on source & target pairs. Orphaned rows auto-cleaned via `post_delete` signal |
+| `Membership` | world (FK World), user (FK User), role (TextChoices), status (TextChoices), created_at | unique_together `(world, user)`. Role: owner/editor/viewer. Status: pending/active |
+| `WorldAccessRequest` | world (FK World), requester (FK User), status (pending/accepted/rejected), created_at | unique_together `(world, requester)`. Public worlds only (404 on private) |
+| `Friendship` | user_a (FK User), user_b (FK User), sender (FK User), status (TextChoices), created_at, updated_at | unique_together `(user_a, user_b)`. DB `CheckConstraint`s enforce `user_a < user_b` and no self-friendship |
+| `UserProfile` | user (OneToOne User), display_name, bio, avatar, cover, created_at, updated_at | Auto-created via `get_or_create` |
+| `Notification` | user (FK User), notification_type (TextChoices), from_user (FK User, nullable), access_request (FK WorldAccessRequest, nullable), message, is_read, created_at | Types: `friend_request`, `friend_accepted`, `world_access_request`, `world_access_accepted`, `world_access_rejected` |
 
 ### Key: World Ownership
 
 - `World.owner` FK stores the world creator.
-- `Membership` model has `unique_together = ('world', 'user')` and roles `OWNER/EDITOR/VIEWER`.
 - The OWNER is **not** stored as a Membership row — it is derived from `world.owner_id`.
 - `get_user_role(user, world)` returns `'owner'` if `world.owner_id == user.id`, else looks up active Membership.
-- Frontend shows the owner via `world.owner_username` as a first-class row in the access roster, not as a membership.
+- Frontend shows the owner via `world.owner_username` as a first-class row in the access roster (`WorldAccessList`).
 
 ### Permissions (`backend/api/permissions.py`)
 
-```python
-def get_user_role(user, world):
-    if world.owner_id == user.id:
-        return 'owner'
-    membership = world.memberships.filter(user=user, status='active').first()
-    return membership.role if membership else None
-```
-
 | Permission Class | Check | Used For |
 |-----------------|-------|----------|
-| `IsOwnerOrMember` | Owner OR active membership (any role) | Read access to worlds and content. `list`/`retrieve` actions on content viewsets |
-| `IsWorldOwner` | Owner only | Update/delete world, update/delete Membership role changes |
-| `IsWorldEditorOrAbove` | Owner OR editor | Create/update/delete content (Players, Locations, Todos, Notes, etc.). Create Membership (invite) |
-| `IsWorldViewerOrAbove` | Any active membership | Read-only access (currently unused, superseded by `IsOwnerOrMember`) |
+| `IsOwnerOrMember` | Owner OR active membership (any role) | Read access to worlds and content (`list`/`retrieve`) |
+| `IsWorldOwner` | Owner only | Update/delete world, change member roles, remove other members |
+| `IsWorldEditorOrAbove` | Owner OR editor | Create/update/delete content, invite members (`POST /memberships/`) |
+| `IsWorldViewerOrAbove` | Any active membership | Read-only access (superseded by `IsOwnerOrMember`) |
 
-> `IsWorldOwner` / `IsWorldEditorOrAbove` enforce the world scope in **both**
-> `has_permission` (resolves `world_id` from URL — this is what actually gates
-> `create`, since DRF never calls `has_object_permission` without an object)
-> and `has_object_permission`. `WorldViewSet` update/delete is owner-only via
-> `get_permissions` override.
-
-### `RelatedViewSetMixin`
-
-All content viewsets (Player, Location, Todo, Note, History, Project, Bookmark, Idea, Wiki, Relationship) use this mixin:
-
-- **list/retrieve**: `IsAuthenticated` + `IsOwnerOrMember` (any member can read)
-- **create/update/delete**: `IsAuthenticated` + `IsWorldEditorOrAbove` (viewers cannot write)
-- Automatically filters queryset by `world_id` from URL kwargs
-- `perform_create` injects `world_id` from URL
-
-### `MembershipViewSet` Permissions
-
-| Action | Permission |
-|--------|-----------|
-| list/retrieve | `IsOwnerOrMember` |
-| create | `IsWorldEditorOrAbove` (editors+ can invite, blocks adding owner) |
-| update/partial_update | `IsWorldOwner` (only owner can change roles) |
-| destroy | `IsWorldOwner` (only owner can remove members, cannot remove owner) |
+> `IsWorldOwner` / `IsWorldEditorOrAbove` enforce world scope in both `has_permission` and `has_object_permission`. Members can also delete their own membership row («Покинути світ»).
 
 ### API Endpoints (`backend/api/urls.py`)
 
 **Auth:**
-- `POST /api/auth/register/` — Register (username, email, password)
-- `POST /api/auth/token/` — Login (email, password) → JWT pair
+- `POST /api/auth/register/` — Register (throttled `auth`)
+- `POST /api/auth/token/` — Email login → JWT pair (`ThrottledTokenObtainPairView`, throttled `auth`)
 - `POST /api/auth/token/refresh/` — Refresh JWT
 - `POST /api/auth/logout/` — Blacklist refresh token
 
 **User:**
 - `GET/PATCH /api/me/` — Current user detail / update
-- `PATCH /api/me/profile/` — Update profile (display_name, bio, username; avatar via multipart)
-- `GET /api/users/search/?q=` — Search users by username (returns friendship status)
-- `GET /api/users/:username/` — Public profile (with friendship status)
+- `PATCH /api/me/profile/` — Update profile (`display_name`, `bio`, `username`, `avatar`, `avatar_clear`, `cover`, `cover_clear`)
+- `POST /api/me/password/` · `POST /api/me/delete/` — Change password / delete account
+- `GET /api/users/search/?q=` — Search users (with friendship status)
+- `GET /api/users/:username/` — Public profile (`worlds_count` counts only public worlds for other users)
+- `GET /api/users/:username/worlds/` — Own worlds, or another user's public + shared private worlds
+- `GET /api/users/:username/friends/` — Accepted friends of user
 
-**Worlds (ModelViewSet):**
-- `GET/POST /api/worlds/` — List (owner + member) / Create
-- `GET /api/worlds/:id/` — Detail (owner or member)
-- `PATCH/DELETE /api/worlds/:id/` — Owner only
+**Worlds & Content (nested under `/api/worlds/:world_id/`):**
+- `GET/POST /api/worlds/`, `GET/PATCH/DELETE /api/worlds/:id/`, `GET /api/worlds/search/?q=`
+- `/players/`, `/locations/`, `/locations/:loc/screenshots/` (multi-photo gallery up to 8)
+- `/todos/` (+ `POST /todos/reorder/`), `/projects/`, `/history/`, `/epochs/` (+ `POST /epochs/:id/close/`)
+- `/notes/`, `/bookmarks/` (+ `POST /bookmarks/check/`), `/ideas/` (+ `vote/`, `unvote/`, `convert/`)
+- `/wiki/` (+ `GET /wiki/graph/`), `/relationships/`, `/entities/`, `/memberships/`, `/participants/search/`
 
-**World Content (nested under `/api/worlds/:world_id/`):**
-- `/players/` — CRUD (editor+ can write)
-- `/locations/` — CRUD (editor+ can write)
-- `/locations/:loc/screenshots/` — CRUD (one per location, replaces on upload)
-- `/todos/` — CRUD
-- `/history/` — CRUD
-- `/notes/` — CRUD
-- `/projects/` — CRUD
-- `/bookmarks/` — CRUD
-- `/ideas/` — CRUD
-- `/wiki/` — CRUD
-- `/relationships/` — CRUD
-- `/memberships/` — CRUD (role-gated: owner manages roles, editor+ invites)
-
-**Participants Search:**
-- `GET /api/worlds/:world_id/participants/search/?q=` — Search users not already in world (shows friend badge)
-
-**Friends:**
-- `GET /api/friends/` — List friendships (optional `?status=pending|accepted`)
-- `POST /api/friends/send/` — Send friend request (`user_id` in body)
-- `POST /api/friends/:id/accept/` — Accept request
-- `POST /api/friends/:id/reject/` — Reject request
-- `POST /api/friends/:id/cancel/` — Cancel sent request
-- `DELETE /api/friends/:id/` — Remove friend (accepted only)
-
-**World access requests:**
-- `GET/POST /api/worlds/:world_id/access-requests/` — List (owner only) / request access (validates owner/member/duplicates, notifies owner)
-- `POST /api/world-access-requests/:id/accept/` — Owner accepts (creates viewer membership, notifies requester)
-- `POST /api/world-access-requests/:id/reject/` — Owner rejects (notifies requester)
-
-**Notifications:**
-- `GET /api/notifications/` — List (latest 50, includes `access_request` id when relevant)
-- `POST /api/notifications/:id/read/` — Mark one as read
-- `POST /api/notifications/read-all/` — Mark all as read
-
-### Serializers (`backend/api/serializers.py`)
-
-Key serializers:
-- `CustomTokenObtainSerializer` — Email-based login (overrides username with email lookup)
-- `WorldSerializer` — Includes `owner_username`, `players_count`, `locations_count`, `todos_count`, `todos_done`, `history_count`, `cover_image_url`, `current_user_role`
-- `MembershipSerializer` — Includes `username`, `world_name`, `avatar_url`
-- `UserPublicSerializer` — Public profile: `display_name`, `bio`, `avatar_url`, `worlds_count`, `friends_count`
-- `FriendshipSerializer` — Includes `other_user` (serialized public profile), `status_display`
-- `AbsoluteURLImageField` — Custom ImageField that returns absolute URLs
+**Friends, Access Requests & Notifications:**
+- `GET /api/friends/`, `POST /api/friends/send/`, `POST /api/friends/:id/{accept,reject,cancel}/`, `DELETE /api/friends/:id/`
+- `GET/POST /api/worlds/:world_id/access-requests/` (public worlds only, throttled `access_request`)
+- `GET /api/world-access-requests/mine/`, `POST /api/world-access-requests/:id/{accept,reject}/`
+- `GET /api/notifications/` (includes `world_id` and `access_request_status`), `POST /api/notifications/:id/read/`, `POST /api/notifications/read-all/`
 
 ---
 
 ## Frontend
 
 ### Tech Stack
-- React 19, React Router v7, MUI 6, TanStack React Query 5, Axios, Vitest (unit tests: `npm test`)
-- Vite 8.2, CSS Modules, Material 3 design principles
+- React 19, React Router v7, MUI 6, TanStack React Query 5, Axios, `d3-force`, Vitest (`npm test`), ESLint 9 (`npm run lint`)
+- Vite 8.2 (proxies `/api` and `/media` to backend), CSS Modules
 
 ### Routing (`frontend/src/App.jsx`)
 
 ```
-/                    → Landing (public)
-/login               → Login (public)
-/register            → Register (public)
-/app                 → Dashboard (private)
-/app/worlds          → MyWorlds (private)
-/app/worlds/:worldId → WorldDetail (private)
-/app/friends         → FriendsPage (private)
-/app/search          → SearchPage (private)
-/app/profile         → ProfilePage (private, own profile)
+/                      → Landing (public)
+/login                 → Login (public, redirects back to location.state?.from)
+/register              → Register (public)
+/app                   → Dashboard (private)
+/app/worlds            → MyWorlds (private)
+/app/worlds/:worldId   → WorldDetailRoute (<WorldDetail key={worldId} />, private)
+/app/friends           → FriendsPage (private)
+/app/search            → SearchPage (private)
+/app/profile           → ProfilePage (private, own profile; #account scrolls to settings)
 /app/profile/:username → ProfilePage (private, any user)
-/app/notifications     → NotificationsPage (private)
-*                    → NotFoundPage (404)
+*                      → NotFoundPage (404)
 ```
 
-`PrivateRoute` wraps all `/app/*` routes. Uses `auth.isAuthenticated()` to check JWT in localStorage.
+> Notifications are accessed via `NotificationsPanel` (slide-over drawer in `Navbar`) and live `ToastNotification` popups — there is no standalone `/app/notifications` route.
 
-### Auth (`frontend/src/auth.jsx`)
+### Auth & API (`frontend/src/api.js`, `frontend/src/auth.jsx`)
+- Tokens stored as `wl_access` / `wl_refresh` in `localStorage`.
+- Network/5xx failures preserve tokens; only explicit auth rejection (`400`/`401` on refresh, `401`/`403` on `/me/`) triggers `worldlog:force-logout` SPA redirect to `/login`.
+- `<BrowserRouter>` wraps `<AuthProvider>` in `main.jsx`.
 
-- `AuthProvider` context with `login(email, password)`, `register(username, email, password)`, `logout()`, `updateUser(data)`, `user`, `hydrating`
-- Tokens stored as `wl_access` / `wl_refresh` in localStorage
-- `useAuth()` hook for consuming components
+### WorldDetail (`frontend/src/features/world/`)
+Decomposed into `WorldDetail.jsx`, `useWorldLayout.js`, `WorldTopBar.jsx`, `InfoCard.jsx`, `CoverImageCard.jsx`, `WorldEditDialog.jsx`, `ThemeDialog.jsx`:
+- 14 cards (`info`, `cover`, `players`, `locations`, `todos`, `history`, `notes`, `projects`, `planner`, `bookmarks`, `ideas`, `wiki`, `progress`, `relationships`).
+- 9 biome themes (`themes.js`): `sulfur_caves`, `amethyst`, `trial_palace`, `dappled_forest`, `cherry_grove`, `skies`, `desert`, `warm_ocean`, `pale_garden`.
+- Owner-only controls: «Світ», «Тема», cover image edit/delete (`userRole === 'owner'`).
+- Editor+ controls: content CRUD (`canEdit = userRole && userRole !== 'viewer'`).
 
-### API (`frontend/src/api.js`)
-
-- Axios instance: `baseURL = import.meta.env.VITE_API_URL || '/api'`
-- Request interceptor: attaches `Authorization: Bearer <access>` from localStorage
-- Response interceptor: on 401, attempts token refresh via `/auth/token/refresh/`; if refresh fails, clears tokens
-
-### Design System
-
-**Colors (CSS variables set on WorldDetail page):**
-- `--page-bg`: Page background (theme-dependent)
-- `--page-ink`: Primary text
-- `--page-soft`: Secondary text / soft surfaces
-- `--page-active-bg`: Active state background
-- `--page-active-ink`: Active state text
-- `--page-outline`: Border color
-- `--page-dragover`: Drag-over highlight
-
-**Themes** (`frontend/src/features/world/themes.js`):
-- `sulfur_caves`: Dark charcoal (#434343), orange accent (#e8855a)
-- `amethyst`: Purple tones
-- `trial_palace`: Green tones
-
-Each theme defines: `pageBg`, `ink`, `soft`, `softHover`, `activeBg`, `activeBgHover`, `activeInk`, `rowBg`, `rowLabel`, `outline`, `outlineHover`, `dragOver`, `resize`, `resizeActive`, `accentRed`, `accentGreen`, `cover`
-
-**Global colors:**
-- Nav profile: coral `#d57c6a`
-- Card surfaces: `rgba(255,255,255,0.06)`
-- Border radius: 20-28px for cards
-- Font: Inter
-- CSS Modules for all component styles
-
-### WorldDetail (`frontend/src/features/world/WorldDetail.jsx`)
-
-923-line component. Core of the app.
-
-**Card system:**
-- 14 cards: info, cover, players, locations, todos, history, notes, projects, planner, bookmarks, ideas, wiki, progress, relationships
-- `CARD_META`: Maps card ID → row number + slot CSS class
-- `DEFAULT_CARDS`: Default layout (8 rows; relationships alone in row 7)
-- Access roster (`WorldAccessList` from `ParticipantsSection.jsx`) lives inside the info card, not as a separate card
-- Cards are arranged in rows, rendered via `renderCard()` and `renderRow()`
-- Each card is wrapped in `ExpandableCard` (modal expand on click)
-
-**Edit mode (overlay):**
-- Toggle via "Оверлей" button
-- Drag-and-drop reordering within/between rows
-- Resize bars between cards in same row (horizontal drag)
-- Row config buttons (1/2/3 cards per row)
-- Card visibility toggle via `CardsMenu` sidebar
-- `info` and `cover` cards are locked (cannot be reordered/hidden)
-- Layout persisted to `localStorage` key `world-layout-{worldId}`
-- Flip animation on drag-drop (FLIP technique)
-
-**Theme-aware:**
-- `getWorldTheme(world.theme)` returns theme palette
-- CSS variables applied to page root
-- `ThemeDialog` for changing world theme (gated by `userRole !== 'viewer'`)
-- `themeDialogStyle()` returns MUI Dialog paper style matching theme
-
-**Permission-gated UI:**
-- `userRole` from `world.current_user_role`
-- "Світ" edit button, "Тема" button, cover image edit/delete — all gated by `userRole !== 'viewer'`
-- Content sections receive `userRole` prop and gate add/edit/delete internally
-
-### Content Sections
-
-All sections follow the same pattern:
-- Located in `frontend/src/features/world/components/<SectionName>/`
-- Each has `SectionName.jsx` + `SectionName.module.css`
-- Uses React Query for data fetching/mutations
-- Accepts `worldId`, `accent`, `userRole` props
-- `canEdit = userRole && userRole !== 'viewer'` gates write UI
-- Uses shared styles from `frontend/src/features/world/components/shared/section.module.css`
-- Uses `ExpandableCard` wrapper for modal expand
-- Uses `useUndo()` for delete operations
-
-**Sections:**
-
-| Section | Component | API Endpoint | Key Features |
-|---------|-----------|-------------|--------------|
-| Players | `PlayersSection` | `/worlds/:id/players/` | Avatar upload, role notes |
-| Access roster | `WorldAccessList` (in `ParticipantsSection.jsx`, rendered inside info card) | `/worlds/:id/memberships/` + `/access-requests/` | Owner row, membership rows, incoming access requests (owner), AddParticipantDialog, EditRoleDialog, RemoveParticipantDialog |
-| Locations | `LocationsSection` | `/worlds/:id/locations/` | XYZ coords, category, screenshots (one per location, replaces on upload) |
-| Todos | `TodosSection` | `/worlds/:id/todos/` | Priority, due date, is_done toggle, project association |
-| History | `HistorySection` | `/worlds/:id/history/` | Timeline with color-coded nodes by category, date-based sorting |
-| Notes | `NotesSection` | `/worlds/:id/notes/` | Tags (comma-separated) |
-| Projects | `ProjectsSection` | `/worlds/:id/projects/` | Status, progress (auto-calculated from todos), todo count |
-| Planner | `PlannerSection` | `/worlds/:id/todos/` + `/projects/` | Month calendar grid (modal only, day filter, counts), quick filters, overdue highlight |
-| Bookmarks | `BookmarksSection` | `/worlds/:id/bookmarks/` | URL links with descriptions |
-| Ideas | `IdeasSection` | `/worlds/:id/ideas/` | Title + content |
-| Wiki | `WikiSection` | `/worlds/:id/wiki/` | Page types (location/character/faction/etc.), content. No tabs — list only; graph lives in the standalone `RelationshipsSection` card |
-| Relationships | `RelationshipsSection` | `/worlds/:id/wiki/graph/` | d3-force graph, zoom/pan, node click opens wiki page via `worldlog:open-wiki-page` event |
-| Progress | `ProgressSection` | `/worlds/:id/todos/` + `/projects/` | Aggregate stats, charts |
-| CardsMenu | `CardsMenu` | — | Sidebar to toggle card visibility per world |
-
-### Shared Components
-
-| Component | Path | Purpose |
-|-----------|------|---------|
-| `UserAvatar` | `shared/components/UserAvatar/UserAvatar.jsx` | Reusable avatar: accepts `user`/`src`/`avatarUrl`/`username`/`displayName`, sizes xs/sm/md/lg/xl, initial letter fallback |
-| `Navbar` | `shared/components/Navbar/Navbar.jsx` | Top navigation: search, notifications, friends, profile |
-| `ThemeSelector` | `shared/components/ThemeSelector/ThemeSelector.jsx` | Theme picker widget |
-| `ToastNotification` | `shared/notifications/ToastNotification.jsx` | Slide-in toast for new notifications |
-| `NotificationProvider` | `shared/notifications/NotificationProvider.jsx` | Polls `/notifications/` every 5s, provides `notifications`, `unreadCount`, `markRead`, `markAllRead` |
-| `UndoProvider` | `shared/undo/UndoProvider.jsx` | Context for undo-able delete operations (`deleteWorld`, `deletePlayer`, etc.) |
-| `FeedbackProvider` | `shared/feedback/FeedbackProvider.jsx` | Single action-feedback toast (`useFeedback().notify()`); mounted in `AppLayout`. Server-push toasts stay in `ToastNotification` |
-| `WorldCard` | `shared/components/WorldCard/WorldCard.jsx` | Shared world card (Dashboard, MyWorlds): number, visibility badge, title, owner, progress; tones coral/teal/violet |
-| `ErrorBoundary` | `shared/components/ErrorBoundary/ErrorBoundary.jsx` | Render-crash fallback (reload/home), mounted in `main.jsx` |
-| `ExpandableCard` | `features/world/components/shared/ExpandableCard.jsx` | Card wrapper with modal expand, `useExpandableCard()` hook |
-
-### Profile Page (`frontend/src/features/profile/ProfilePage.jsx`)
-
-- Full-page inline edit mode with `isEditing` state (fields live in `ProfileHeader`; `ProfileAbout` is read-only)
-- Unsaved changes: confirm dialog on cancel + `beforeunload` guard
-- Avatar upload via FormData to `/me/profile/` (combined success/error message)
-- `max-width: 860px` container (`.page` in `ProfilePage.module.css`)
-- `ProfileHeader`, `ProfileStats`, `ProfileAbout`, `ProfileSkeleton` sub-components
-- Shows own profile (`/app/profile`) or other user (`/app/profile/:username`)
-
-### Friends Page (`frontend/src/features/friends/FriendsPage.jsx`)
-
-- Integrated user search bar at top (queries `/users/search/`)
-- Search results show state-aware buttons (Додати / Скасувати / У друзях / Очікує)
-- Pill tabs: Друзі / Запити
-- Friend request accept/reject/cancel actions
-- Supports `?tab=requests` URL param
-
-### Search Page (`frontend/src/features/search/SearchPage.jsx`)
-
-- Global search input lives in the `Navbar` (icon expands to input, query in `?q=`)
-- Empty query: hub with Мої світи / Друзі / Вхідні запити (inline accept/reject)
-- With query: Світи (`/worlds/search/`) + Користувачі (`/users/search/`, state-aware buttons)
-
-### Notifications
-
-- `NotificationProvider` polls every 5 seconds
-- `ToastNotification` component: slide-in from top-right, auto-dismiss, click to navigate
-- Types: `friend_request` (with from_user), `friend_accepted`
-- Badge count in Navbar
-
----
-
-## Deployment
-
-### Backend (Render.com)
-- Docker-based, uses `backend/Dockerfile`
-- Runs `python manage.py migrate` then `gunicorn`
-- Required env vars: `DJANGO_SECRET_KEY`, `DATABASE_URL`, `DJANGO_ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`
-- Optional: `CLOUDINARY_URL`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
-- PostgreSQL database provisioned via `render.yaml`
-
-### Frontend (Vercel)
-- Vite SPA, `frontend/vercel.json` rewrites all non-API routes to `index.html`
-- Required env var: `VITE_API_URL` (points to deployed backend)
-
-### Docker Compose (local dev)
-- `docker compose up --build` runs backend + PostgreSQL
-- Frontend runs separately via `npm run dev`
-
-### Git Remote
-- `https://github.com/ttjelky/Worldlog`
-- Branch: `main`
+### Shared Layer (`frontend/src/shared/`)
+- `api/queryKeys.js` — centralized React Query v5 key factory (enforced alongside ESLint rule forbidding array args to `invalidateQueries`/`cancelQueries`).
+- `hooks/useDebouncedValue.js`, `hooks/useFlipList.js` — reusable debounce and FLIP list animation hooks.
+- `utils/dates.js`, `utils/plural.js`, `utils/friendship.js`, `utils/modalStack.js`, `utils/navigation.js`.
+- `notifications/NotificationProvider.jsx` — polls `/notifications/` every `15s` (`refetchInterval: 15000`), single source of truth shared with `NotificationsPanel`.
+- `feedback/FeedbackProvider.jsx` + `undo/UndoProvider.jsx` — `FeedbackProvider` wraps `UndoProvider` in `AppLayout`; undo snackbar (bottom-center) and feedback snackbar (bottom-right) do not collide.
 
 ---
 
 ## Key Conventions
 
-1. **No OWNER membership row**: World owner is derived from `world.owner_id`, never stored as Membership. Frontend shows owner as first row in the access roster via `world.owner_username`.
-2. **Permission gating pattern**: `canEdit = userRole && userRole !== 'viewer'` in all section components. `RelatedViewSetMixin` enforces this server-side.
-3. **Theme per world**: Stored as `world.theme` field, applied via CSS variables at page root. Each page defines its own accent palette.
-4. **Layout persistence**: WorldDetail card layout saved to `localStorage` per world ID. Includes card order, visibility, row config, and flex widths.
-5. **Image handling**: `AbsoluteURLImageField` returns full URLs. Cloudinary recommended for production (ephemeral filesystems on free hosts).
-6. **Undo system**: All delete operations go through `UndoProvider` context, which provides undo-able delete functions.
-7. **CSS Modules**: All component styles use `.module.css` files. Shared styles in `components/shared/section.module.css`.
-8. **React Query**: All data fetching uses `useQuery`/`useMutation` with query keys like `['world', worldId]`, `['worlds']`, `['memberships', worldId]`. Cache invalidation via `qc.invalidateQueries()`.
+1. **No OWNER membership row**: Owner is derived from `world.owner_id`.
+2. **Permission gating**: `userRole === 'owner'` for world settings/cover/theme/role edits; `canEdit = userRole && userRole !== 'viewer'` for content CRUD.
+3. **React Query v5 syntax**: Always use `queryKeys.*` from `shared/api/queryKeys.js` and object form `{ queryKey: ... }` for `invalidateQueries` / `cancelQueries`.
+4. **Ukrainian UI**: All user-facing labels, validation errors, and feedback messages are in Ukrainian.
+5. **Local dates**: Always use `shared/utils/dates.js` (`todayLocal`, `toLocalISODate`, `isOverdueDate`, `formatLocalDate`) instead of UTC `toISOString().slice(0, 10)`.
+6. **Undo & Feedback**: Deletions go through `UndoProvider` with explicit 3-form Ukrainian `nouns`.

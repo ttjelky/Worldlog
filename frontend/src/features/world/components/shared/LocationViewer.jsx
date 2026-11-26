@@ -1,10 +1,20 @@
-import { createContext, useContext, useCallback, useEffect, useState } from 'react'
+import { createContext, useContext, useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import ChevronLeftIcon from '@mui/icons-material/ChevronLeft'
+import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import CloseIcon from '@mui/icons-material/Close'
 import PhotoCameraOutlinedIcon from '@mui/icons-material/PhotoCameraOutlined'
 import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined'
 import LocationOnIcon from '@mui/icons-material/LocationOn'
 import { categoryLabel } from './locationData'
+import {
+  hasMuiModalOpen,
+  isTopModal,
+  lockBody,
+  popModal,
+  pushModal,
+  unlockBody,
+} from '../../../../shared/utils/modalStack'
 import sharedStyles from './section.module.css'
 import styles from './LocationViewer.module.css'
 
@@ -16,22 +26,43 @@ export function useLocationViewer() {
 
 export default function LocationViewerProvider({ accent = '#A63C39', children }) {
   const [location, setLocation] = useState(null)
+  const [activeIdx, setActiveIdx] = useState(0)
 
-  const openLocation = useCallback((loc) => setLocation(loc), [])
+  const openLocation = useCallback((loc) => {
+    setLocation(loc)
+    setActiveIdx(0)
+  }, [])
   const close = useCallback(() => setLocation(null), [])
 
-  // Esc закриває перегляд, фон сторінки не скролиться під модалкою.
+  const shots = location?.screenshots || []
+  const safeIdx = shots.length > 0 ? Math.min(activeIdx, shots.length - 1) : 0
+  const activeShot = shots[safeIdx] || null
+  const stepShot = (dir) => {
+    if (shots.length <= 1) return
+    setActiveIdx((i) => (i + dir + shots.length) % shots.length)
+  }
+
+  const modalIdRef = useRef(null)
+  if (!modalIdRef.current) modalIdRef.current = Symbol('location-viewer')
+
+  // Esc закриває лише верхній перегляд, спільний лічильник не ламає overflow.
   useEffect(() => {
     if (!location) return undefined
+    const modalId = modalIdRef.current
+    pushModal(modalId)
+    lockBody()
     const onKey = (e) => {
-      if (e.key === 'Escape') close()
+      if (e.key === 'Escape') {
+        if (e.defaultPrevented || !isTopModal(modalId) || hasMuiModalOpen()) return
+        e.preventDefault()
+        close()
+      }
     }
     document.addEventListener('keydown', onKey)
-    const prevOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
     return () => {
       document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = prevOverflow
+      popModal(modalId)
+      unlockBody()
     }
   }, [location, close])
 
@@ -70,12 +101,37 @@ export default function LocationViewerProvider({ accent = '#A63C39', children })
                 </div>
               </div>
 
-              {location.screenshots?.[0] ? (
-                <img
-                  className={styles.mainImg}
-                  src={location.screenshots[0].image}
-                  alt={location.name}
-                />
+              {activeShot ? (
+                <div className={styles.galleryStage}>
+                  <img
+                    className={styles.mainImg}
+                    src={activeShot.image}
+                    alt={location.name}
+                  />
+                  {shots.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        className={`${styles.galleryArrow} ${styles.galleryPrev}`}
+                        aria-label="Попереднє фото"
+                        onClick={() => stepShot(-1)}
+                      >
+                        <ChevronLeftIcon fontSize="small" />
+                      </button>
+                      <button
+                        type="button"
+                        className={`${styles.galleryArrow} ${styles.galleryNext}`}
+                        aria-label="Наступне фото"
+                        onClick={() => stepShot(1)}
+                      >
+                        <ChevronRightIcon fontSize="small" />
+                      </button>
+                      <span className={styles.galleryCounter}>
+                        {safeIdx + 1} / {shots.length}
+                      </span>
+                    </>
+                  )}
+                </div>
               ) : (
                 <div className={styles.placeholder}>
                   <PhotoCameraOutlinedIcon />

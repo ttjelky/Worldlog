@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo } from 'react'
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Button } from '@mui/material'
@@ -7,6 +7,9 @@ import CheckIcon from '@mui/icons-material/Check'
 import CloseIcon from '@mui/icons-material/Close'
 import api from '../../api'
 import { useAuth } from '../../auth'
+import { queryKeys } from '../../shared/api/queryKeys'
+import { plural } from '../../shared/utils/plural'
+import { getFriendshipAction } from '../../shared/utils/friendship'
 import Navbar from '../../shared/components/Navbar/Navbar'
 import { goSection } from '../../shared/utils/navigation'
 import { useFeedback } from '../../shared/feedback/FeedbackProvider'
@@ -23,37 +26,31 @@ export default function SearchPage() {
   const { notify } = useFeedback()
   // Локальні виклики фідбеку йдуть у спільний тост
   const setSnackbar = ({ message }) => notify(message)
-  // Запити доступу переживають reload — інакше кнопка знову активна.
-  const [sentAccess, setSentAccess] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem('wl-sent-access') || '[]')
-    } catch {
-      return []
-    }
+
+  // Актуальні вихідні PENDING-запити на доступ із сервера (без localStorage).
+  const { data: myAccessRequests = [] } = useQuery({
+    queryKey: queryKeys.myAccessRequests(),
+    queryFn: () => api.get('/world-access-requests/mine/').then((r) => r.data),
+    staleTime: 30000,
   })
-  const markSentAccess = (id) => {
-    setSentAccess((prev) => {
-      const next = Array.from(new Set([...prev, id]))
-      try {
-        localStorage.setItem('wl-sent-access', JSON.stringify(next))
-      } catch {}
-      return next
-    })
-  }
+  const sentAccessIds = useMemo(
+    () => new Set(myAccessRequests.map((r) => r.world)),
+    [myAccessRequests],
+  )
 
   // Запит живе в навбарі (?q=), сторінка його лише читає
   const query = (searchParams.get('q') || '').trim()
   const showResults = query.length >= 2
 
   const { data: worldResults = [], isLoading: worldsLoading } = useQuery({
-    queryKey: ['worldSearch', query],
+    queryKey: queryKeys.worldSearch(query),
     queryFn: () => api.get(`/worlds/search/?q=${encodeURIComponent(query)}`).then((r) => r.data),
     enabled: showResults,
     placeholderData: keepPreviousData,
   })
 
   const { data: userResults = [], isLoading: usersLoading } = useQuery({
-    queryKey: ['userSearch', query],
+    queryKey: queryKeys.userSearch(query),
     queryFn: () => api.get('/users/search/', { params: { q: query } }).then((r) => r.data),
     enabled: showResults,
     staleTime: 5000,
@@ -62,7 +59,7 @@ export default function SearchPage() {
 
   // Стрічка публічних світів для хаба (бекенд повертає останні без q)
   const { data: publicWorlds = [], isLoading: publicLoading } = useQuery({
-    queryKey: ['publicWorlds'],
+    queryKey: queryKeys.publicWorlds(),
     queryFn: () => api.get('/worlds/search/').then((r) => r.data),
     enabled: !showResults,
     staleTime: 30000,
@@ -70,33 +67,29 @@ export default function SearchPage() {
 
   // Хаб: все доступне за категоріями, коли запиту ще немає
   const { data: myWorlds = [], isLoading: worldsHubLoading } = useQuery({
-    queryKey: ['worlds'],
+    queryKey: queryKeys.worlds(),
     queryFn: () => api.get('/worlds/').then((r) => r.data),
     enabled: !showResults,
   })
   const { data: friendships = [], isLoading: friendsHubLoading } = useQuery({
-    queryKey: ['friends'],
+    queryKey: queryKeys.friends(),
     queryFn: () => api.get('/friends/').then((r) => r.data),
     enabled: !showResults,
   })
 
   const refreshFriends = () => {
-    qc.invalidateQueries(['friends'])
-    qc.invalidateQueries(['userSearch'])
+    qc.invalidateQueries({ queryKey: queryKeys.friends() })
+    qc.invalidateQueries({ queryKey: queryKeys.userSearch() })
   }
 
   const requestAccess = useMutation({
     mutationFn: (worldId) => api.post(`/worlds/${worldId}/access-requests/`),
-    onSuccess: (_, worldId) => {
-      markSentAccess(worldId)
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.myAccessRequests() })
       setSnackbar({ open: true, message: 'Запит на доступ надіслано' })
     },
     onError: (err) => {
-      // Бекенд 400 "already pending" — вважаємо запит надісланим, щоб не спамити.
-      const msg = err.response?.data?.detail || err.response?.data?.[0] || ''
-      if (typeof msg === 'string' && msg.toLowerCase().includes('pending')) {
-        markSentAccess(err.config?.url?.match(/worlds\/(\d+)/)?.[1] ? Number(err.config.url.match(/worlds\/(\d+)/)[1]) : null)
-      }
+      qc.invalidateQueries({ queryKey: queryKeys.myAccessRequests() })
       setSnackbar({
         open: true,
         message: err.response?.data?.detail || 'Не вдалося надіслати запит',
@@ -164,17 +157,7 @@ export default function SearchPage() {
   const friendBusy =
     sendRequest.isPending || cancelRequest.isPending || acceptRequest.isPending || rejectRequest.isPending
 
-  const userAction = (u) => {
-    const f = u.friendship
-    if (!f) return { kind: 'add' }
-    if (f.status === 'accepted') return { kind: 'friends' }
-    if (f.status === 'pending') {
-      return (f.sender ?? f.user_a) === currentUser?.id
-        ? { kind: 'cancel', id: f.id }
-        : { kind: 'accept', id: f.id }
-    }
-    return { kind: 'none' }
-  }
+  const userAction = (u) => getFriendshipAction(u.friendship, currentUser?.id)
 
   return (
     <div className={styles.appShell}>
@@ -223,7 +206,7 @@ export default function SearchPage() {
                       key={world.id}
                       world={world}
                       index={i}
-                      accessSent={sentAccess.includes(world.id)}
+                      accessSent={sentAccessIds.has(world.id)}
                       onRequestAccess={(worldId) => requestAccess.mutate(worldId)}
                       loading={requestAccess.isPending}
                       onNavigate={navigate}
@@ -299,7 +282,7 @@ export default function SearchPage() {
                           key={world.id}
                           world={world}
                           index={i}
-                          accessSent={sentAccess.includes(world.id)}
+                          accessSent={sentAccessIds.has(world.id)}
                           onRequestAccess={(worldId) => requestAccess.mutate(worldId)}
                           loading={requestAccess.isPending}
                           onNavigate={navigate}
@@ -383,12 +366,6 @@ export default function SearchPage() {
       </div>
     </div>
   )
-}
-
-function plural(n, [one, few, many]) {
-  if (n === 1) return one
-  if (n > 1 && n < 5) return few
-  return many
 }
 
 function UserRow({ user, action, busy, onAdd, onCancel, onAccept, onNavigate }) {

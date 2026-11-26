@@ -5,6 +5,7 @@ import CloseIcon from '@mui/icons-material/Close'
 import PeopleIcon from '@mui/icons-material/People'
 import BlockIcon from '@mui/icons-material/Block'
 import { useAuth } from '../../../auth'
+import { getFriendshipAction } from '../../../shared/utils/friendship'
 import styles from './FriendActionButton.module.css'
 
 function ActionButton({ busy, disabled, onClick, className, startIcon, children, label }) {
@@ -25,8 +26,9 @@ export default function FriendActionButton({ friendship, actions }) {
   const { user: currentUser } = useAuth()
   const pending = actions.pending || null
   const anyBusy = pending != null
+  const { kind } = getFriendshipAction(friendship, currentUser?.id)
 
-  if (!friendship) {
+  if (kind === 'add') {
     if (pending === 'send') {
       return (
         <Button className={`${styles.btn} ${styles.btnPrimary}`} disabled>
@@ -46,26 +48,22 @@ export default function FriendActionButton({ friendship, actions }) {
     )
   }
 
-  const { status } = friendship
-  // Напрямок заявки — поле sender; user_a — лише fallback для старих рядків.
-  const senderId = friendship.sender ?? friendship.user_a
-  const isSender = senderId != null && senderId === currentUser?.id
+  if (kind === 'cancel') {
+    return (
+      <ActionButton
+        className={styles.btnOutlined}
+        onClick={actions.onCancel}
+        busy={pending === 'cancel'}
+        disabled={anyBusy}
+        startIcon={<CloseIcon />}
+        label="Скасувати запит"
+      >
+        Скасувати запит
+      </ActionButton>
+    )
+  }
 
-  if (status === 'pending') {
-    if (isSender) {
-      return (
-        <ActionButton
-          className={styles.btnOutlined}
-          onClick={actions.onCancel}
-          busy={pending === 'cancel'}
-          disabled={anyBusy}
-          startIcon={<CloseIcon />}
-          label="Скасувати запит"
-        >
-          Скасувати запит
-        </ActionButton>
-      )
-    }
+  if (kind === 'accept') {
     return (
       <div className={styles.pendingActions}>
         <ActionButton
@@ -92,7 +90,7 @@ export default function FriendActionButton({ friendship, actions }) {
     )
   }
 
-  if (status === 'accepted') {
+  if (kind === 'friends') {
     return (
       <div className={styles.friendActions}>
         <span className={`${styles.btn} ${styles.btnChip}`} aria-label="Ви у друзях">
@@ -112,7 +110,7 @@ export default function FriendActionButton({ friendship, actions }) {
     )
   }
 
-  if (status === 'blocked') {
+  if (kind === 'blocked') {
     return (
       <span className={`${styles.btn} ${styles.btnChip}`} aria-label="Доступ обмежено">
         <BlockIcon fontSize="small" />

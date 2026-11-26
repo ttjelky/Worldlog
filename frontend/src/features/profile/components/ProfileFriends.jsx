@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api'
+import { queryKeys } from '../../../shared/api/queryKeys'
 import UserAvatar from '../../../shared/components/UserAvatar/UserAvatar'
 import styles from './ProfileFriends.module.css'
 
@@ -12,7 +13,7 @@ const SHOWN = 7
 export default function ProfileFriends({ username, isOwnProfile }) {
   const navigate = useNavigate()
   const { data: friends = [], isLoading } = useQuery({
-    queryKey: ['userFriends', username],
+    queryKey: queryKeys.userFriends(username),
     queryFn: () => api.get(`/users/${username}/friends/`).then((r) => r.data),
     enabled: !!username,
     staleTime: 30000,

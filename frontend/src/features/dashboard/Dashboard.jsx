@@ -16,6 +16,7 @@ import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
 import UploadFileOutlinedIcon from '@mui/icons-material/UploadFileOutlined'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import api from '../../api'
+import { queryKeys } from '../../shared/api/queryKeys'
 import Navbar from '../../shared/components/Navbar/Navbar'
 import { goSection } from '../../shared/utils/navigation'
 import { useFeedback } from '../../shared/feedback/FeedbackProvider'
@@ -32,6 +33,8 @@ export const emptyWorld = {
   description: '',
   seed: '',
   start_date: '',
+  game_version: '',
+  server_address: '',
   cover_image: null,
   is_public: false,
 }
@@ -40,12 +43,34 @@ function useWorldForm(initial) {
   const [form, setForm] = useState(initial)
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
   const setBool = (k) => (_e, checked) => setForm((f) => ({ ...f, [k]: checked }))
-  const setFile = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.files?.[0] || null }))
-  return { form, set, setBool, setFile, setForm }
+  return { form, set, setBool, setForm }
 }
 
 export function WorldForm({ open, onClose, initial, onSubmit, dark = false, tone }) {
-  const { form, set, setBool, setFile } = useWorldForm(initial)
+  const { form, set, setBool, setForm } = useWorldForm(initial)
+  const { notify } = useFeedback()
+
+  useEffect(() => {
+    if (open) setForm(initial)
+  }, [open, initial, setForm])
+
+  const handleCoverPick = (e) => {
+    const file = e.target.files?.[0] || null
+    e.target.value = ''
+    if (!file) {
+      setForm((f) => ({ ...f, cover_image: null }))
+      return
+    }
+    if (!file.type.startsWith('image/')) {
+      notify('Потрібен файл зображення (JPG, PNG, WEBP, GIF)')
+      return
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      notify('Файл занадто великий (макс. 5 МБ)')
+      return
+    }
+    setForm((f) => ({ ...f, cover_image: file }))
+  }
   // `tone` — явний варіант палітри: 'default' | 'dark' | 'myworlds'.
   // `dark` залишено для зворотної сумісності (alias для tone="dark").
   const effectiveTone = tone ?? (dark ? 'dark' : 'default')
@@ -128,6 +153,23 @@ export function WorldForm({ open, onClose, initial, onSubmit, dark = false, tone
 
             <TextField label="Сід (seed)" value={form.seed} onChange={set('seed')} />
 
+            <div className={styles.formRow}>
+              <TextField
+                label="Версія гри"
+                value={form.game_version || ''}
+                onChange={set('game_version')}
+                placeholder="напр. 1.21.4"
+                className={styles.fieldDate}
+              />
+              <TextField
+                label="Адреса сервера"
+                value={form.server_address || ''}
+                onChange={set('server_address')}
+                placeholder="play.example.com"
+                className={styles.fieldName}
+              />
+            </div>
+
             <FormControlLabel
               className={styles.toggleRow}
               control={
@@ -147,7 +189,7 @@ export function WorldForm({ open, onClose, initial, onSubmit, dark = false, tone
 
             <div className={styles.orDivider} role="separator">
               <span className={styles.orDividerLine} />
-              <span className={styles.orDividerLabel}>АБО</span>
+              <span className={styles.orDividerLabel}>Обкладинка світу (необов&apos;язково)</span>
               <span className={styles.orDividerLine} />
             </div>
 
@@ -155,7 +197,8 @@ export function WorldForm({ open, onClose, initial, onSubmit, dark = false, tone
               <input
                 id="world-file-upload"
                 type="file"
-                onChange={setFile('cover_image')}
+                accept="image/*"
+                onChange={handleCoverPick}
                 className={styles.fileInputHidden}
               />
               <span className={styles.fileDropzoneIcon}>
@@ -163,12 +206,12 @@ export function WorldForm({ open, onClose, initial, onSubmit, dark = false, tone
               </span>
               <span className={styles.fileDropzoneText}>
                 <span className={styles.fileDropzoneTitle}>
-                  {form.cover_image ? form.cover_image.name : 'Завантажити файл світу'}
+                  {form.cover_image ? form.cover_image.name : 'Завантажити зображення обкладинки'}
                 </span>
                 <span className={styles.fileDropzoneHint}>
                   {form.cover_image
-                    ? 'Натисніть, щоб обрати інший файл'
-                    : 'Перетягніть файл сюди або натисніть для вибору'}
+                    ? 'Натисніть, щоб обрати інше зображення'
+                    : 'JPG, PNG, WEBP або GIF (до 5 МБ)'}
                 </span>
               </span>
             </label>
@@ -316,18 +359,24 @@ export default function Dashboard() {
   )
 
   const { data: worlds = [], isLoading, isError, refetch } = useQuery({
-    queryKey: ['worlds'],
+    queryKey: queryKeys.worlds(),
     queryFn: () => api.get('/worlds/').then((r) => r.data),
   })
   const createWorld = useMutation({
     mutationFn: (data) =>
       api.post('/worlds/', data, { headers: { 'Content-Type': 'multipart/form-data' } }),
     onSuccess: () => {
-      qc.invalidateQueries(['worlds'])
+      qc.invalidateQueries({ queryKey: queryKeys.worlds() })
       notify('Світ створено')
     },
     onError: (err) => {
-      notify(err.response?.data?.detail || 'Не вдалося створити світ')
+      const data = err.response?.data
+      const msg =
+        (Array.isArray(data?.name) && data.name[0]) ||
+        (Array.isArray(data?.cover_image) && data.cover_image[0]) ||
+        data?.detail ||
+        'Не вдалося створити світ'
+      notify(msg)
     },
   })
 

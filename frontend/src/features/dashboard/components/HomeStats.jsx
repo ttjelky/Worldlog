@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import api from '../../../api'
+import { queryKeys } from '../../../shared/api/queryKeys'
 import { summarizeWorlds } from '../worldStats'
 import dashStyles from '../Dashboard.module.css'
 import styles from './HomeSections.module.css'
@@ -12,7 +13,7 @@ import styles from './HomeSections.module.css'
  */
 export function HomeStats({ worlds }) {
   const { data } = useQuery({
-    queryKey: ['friends'],
+    queryKey: queryKeys.friends(),
     queryFn: () => api.get('/friends/').then((r) => r.data),
     staleTime: 30000,
     retry: 1,

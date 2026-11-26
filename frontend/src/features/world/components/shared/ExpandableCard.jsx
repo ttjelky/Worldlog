@@ -2,19 +2,15 @@ import { createContext, useContext, useMemo, useRef, useState, useCallback, useE
 import { createPortal } from 'react-dom'
 import OpenInFullIcon from '@mui/icons-material/OpenInFull'
 import FullscreenIcon from '@mui/icons-material/Fullscreen'
+import {
+  hasMuiModalOpen,
+  isTopModal,
+  lockBody,
+  popModal,
+  pushModal,
+  unlockBody,
+} from '../../../../shared/utils/modalStack'
 import styles from './ExpandableCard.module.css'
-
-// Лічильник відкритих модалок: закриття вкладеної не має розблоковувати
-// скрол, поки зовнішня ще відкрита.
-let openModalCount = 0
-function lockBody() {
-  openModalCount += 1
-  document.body.style.overflow = 'hidden'
-}
-function unlockBody() {
-  openModalCount = Math.max(0, openModalCount - 1)
-  if (openModalCount === 0) document.body.style.overflow = ''
-}
 
 // Дозволяє вкладеному контенту знати стан розгортання та відкрити модалку
 export const ExpandableCardContext = createContext({
@@ -57,6 +53,8 @@ export default function ExpandableCard({
 }) {
   const cardRef = useRef(null)
   const modalRef = useRef(null)
+  const modalIdRef = useRef(null)
+  if (!modalIdRef.current) modalIdRef.current = Symbol('expandable-card')
   const [expanded, setExpanded] = useState(false)
   const [closing, setClosing] = useState(false)
   // Друга (коротка) фаза закриття: стартує лише ПІСЛЯ того, як анімація
@@ -179,10 +177,17 @@ export default function ExpandableCard({
   }
 
   useEffect(() => {
-    if (!expanded) return
+    if (!expanded) return undefined
+    const modalId = modalIdRef.current
+    pushModal(modalId)
     const onKey = (e) => {
-      if (e.key === 'Escape') close()
+      if (e.key === 'Escape') {
+        if (e.defaultPrevented || !isTopModal(modalId) || hasMuiModalOpen()) return
+        e.preventDefault()
+        close()
+      }
       if (e.key === 'Tab') {
+        if (!isTopModal(modalId) || hasMuiModalOpen()) return
         const focusable = modalRef.current?.querySelectorAll(
           'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
         )
@@ -200,7 +205,10 @@ export default function ExpandableCard({
     }
     document.addEventListener('keydown', onKey)
     modalRef.current?.focus()
-    return () => document.removeEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      popModal(modalId)
+    }
   }, [expanded, close])
 
   const onModalAnimEnd = (e) => {
@@ -324,4 +332,14 @@ export default function ExpandableCard({
 
 export function useExpandableCard() {
   return useContext(ExpandableCardContext)
+}
+
+// Відкриває батьківську ExpandableCard одразу після монтування (використовується при
+// кліку на «Додати» або конкретний елемент у згорнутому стані картки).
+export function AutoOpen() {
+  const { open } = useExpandableCard()
+  useEffect(() => {
+    open()
+  }, [open])
+  return null
 }

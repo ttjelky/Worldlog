@@ -1,23 +1,64 @@
 import { Dialog, DialogContent, IconButton } from '@mui/material'
 import CloseIcon from '@mui/icons-material/Close'
 import AddIcon from '@mui/icons-material/Add'
-import PlayersSection from '../PlayersSection/PlayersSection'
-import LocationsSection from '../LocationsSection/LocationsSection'
-import TodosSection from '../TodosSection/TodosSection'
-import HistorySection from '../HistorySection/HistorySection'
-import NotesSection from '../NotesSection/NotesSection'
-import ProjectsSection from '../ProjectsSection/ProjectsSection'
-import PlannerSection from '../PlannerSection/PlannerSection'
-import BookmarksSection from '../BookmarksSection/BookmarksSection'
-import IdeasSection from '../IdeasSection/IdeasSection'
-import ProgressSection from '../ProgressSection/ProgressSection'
-import WikiSection from '../WikiSection/WikiSection'
-import RelationshipsSection from '../RelationshipsSection/RelationshipsSection'
+import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined'
+import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined'
+import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline'
+import HistoryIcon from '@mui/icons-material/History'
+import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined'
+import StickyNote2OutlinedIcon from '@mui/icons-material/StickyNote2Outlined'
+import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined'
+import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined'
+import BookmarkBorderIcon from '@mui/icons-material/BookmarkBorder'
+import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined'
+import InsightsOutlinedIcon from '@mui/icons-material/InsightsOutlined'
+import HubOutlinedIcon from '@mui/icons-material/HubOutlined'
 import styles from './CardsMenu.module.css'
 
 const DEFAULT_RED = '#A63C39'
 const DEFAULT_GREEN = '#247A57'
-const PREVIEW_WORLD_ID = '0'
+
+function CardPreviewStub({ icon, title, variant }) {
+  return (
+    <div className={styles.stubCard}>
+      <div className={styles.stubHeader}>
+        <span className={styles.stubIcon}>{icon}</span>
+        <span className={styles.stubTitle}>{title}</span>
+      </div>
+      <div className={styles.stubBody}>
+        {variant === 'grid' && (
+          <div className={styles.stubGrid}>
+            <div className={styles.stubTile} />
+            <div className={styles.stubTile} />
+          </div>
+        )}
+        {variant === 'list' && (
+          <div className={styles.stubList}>
+            <div className={styles.stubRow} />
+            <div className={styles.stubRow} />
+            <div className={styles.stubRowShort} />
+          </div>
+        )}
+        {variant === 'graph' && (
+          <div className={styles.stubGraph}>
+            <span className={styles.stubNode} />
+            <span className={styles.stubEdge} />
+            <span className={styles.stubNode} />
+            <span className={styles.stubEdge} />
+            <span className={styles.stubNode} />
+          </div>
+        )}
+        {variant === 'stats' && (
+          <div className={styles.stubStats}>
+            <div className={styles.stubBar} style={{ width: '78%' }} />
+            <div className={styles.stubBar} style={{ width: '54%' }} />
+            <div className={styles.stubBar} style={{ width: '90%' }} />
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
 
 function buildCardDefs(accents) {
   const green = accents?.green || DEFAULT_GREEN
@@ -29,84 +70,96 @@ function buildCardDefs(accents) {
       name: 'Гравці',
       desc: 'Список гравців світу з аватарами та ролями',
       accent: green,
-      render: (accent) => <PlayersSection worldId={PREVIEW_WORLD_ID} accent={accent} />,
+      icon: <GroupOutlinedIcon fontSize="small" />,
+      variant: 'list',
     },
     {
       id: 'locations',
       name: 'Локації',
       desc: 'Зберігай локації світу з координатами, фото та описом',
       accent: red,
-      render: (accent) => <LocationsSection worldId={PREVIEW_WORLD_ID} accent={accent} />,
+      icon: <PlaceOutlinedIcon fontSize="small" />,
+      variant: 'grid',
     },
     {
       id: 'todos',
       name: 'Todo-лист',
       desc: 'Завдання та плани з пріоритетами та статусом виконання',
       accent: green,
-      render: (accent) => <TodosSection worldId={PREVIEW_WORLD_ID} accent={accent} />,
+      icon: <CheckCircleOutlineIcon fontSize="small" />,
+      variant: 'list',
     },
     {
       id: 'history',
       name: 'Історія',
       desc: 'Хроніка подій світу у вигляді таймлайну',
       accent: red,
-      render: (accent) => <HistorySection worldId={PREVIEW_WORLD_ID} accent={accent} />,
+      icon: <HistoryIcon fontSize="small" />,
+      variant: 'list',
     },
     {
       id: 'wiki',
       name: 'World Wiki',
       desc: 'Повноцінна вікі-система для персонажів, фракцій та лора',
       accent: green,
-      render: (accent) => <WikiSection worldId={PREVIEW_WORLD_ID} accent={accent} />,
+      icon: <MenuBookOutlinedIcon fontSize="small" />,
+      variant: 'list',
     },
     {
       id: 'notes',
       name: 'Нотатки',
       desc: 'Прості нотатки та ідеї з тегами',
       accent: green,
-      render: (accent) => <NotesSection worldId={PREVIEW_WORLD_ID} accent={accent} />,
+      icon: <StickyNote2OutlinedIcon fontSize="small" />,
+      variant: 'grid',
     },
     {
       id: 'projects',
       name: 'Проєкти',
       desc: 'Великі цілі з автоматичним прогресом на основі задач',
       accent: red,
-      render: (accent) => <ProjectsSection worldId={PREVIEW_WORLD_ID} accent={accent} />,
+      icon: <FolderOutlinedIcon fontSize="small" />,
+      variant: 'stats',
     },
     {
       id: 'planner',
       name: 'Планер',
       desc: 'Планування майбутніх подій за датами',
       accent: green,
-      render: (accent) => <PlannerSection worldId={PREVIEW_WORLD_ID} accent={accent} />,
+      icon: <CalendarMonthOutlinedIcon fontSize="small" />,
+      variant: 'grid',
     },
     {
       id: 'bookmarks',
       name: 'Закладки',
       desc: 'Збереження корисних посилань та референсів',
       accent: red,
-      render: (accent) => <BookmarksSection worldId={PREVIEW_WORLD_ID} accent={accent} />,
+      icon: <BookmarkBorderIcon fontSize="small" />,
+      variant: 'list',
     },
     {
       id: 'ideas',
       name: 'Ідеї',
       desc: 'Місце для ідей з можливістю перетворити на проєкт',
       accent: green,
-      render: (accent) => <IdeasSection worldId={PREVIEW_WORLD_ID} accent={accent} />,
+      icon: <LightbulbOutlinedIcon fontSize="small" />,
+      variant: 'list',
     },
     {
       id: 'progress',
       name: 'Прогрес',
       desc: 'Статистика твого WorldLog: кількість локацій, Wiki-сторінок, задач тощо',
       accent: green,
-      render: (accent) => <ProgressSection worldId={PREVIEW_WORLD_ID} accent={accent} />,
+      icon: <InsightsOutlinedIcon fontSize="small" />,
+      variant: 'stats',
     },
     {
       id: 'relationships',
       name: "Зв'язки",
       desc: 'Граф звʼязків між сторінками вікі та елементами світу',
       accent: green,
-      render: (accent) => <RelationshipsSection worldId={PREVIEW_WORLD_ID} accent={accent} />,
+      icon: <HubOutlinedIcon fontSize="small" />,
+      variant: 'graph',
     },
   ]
 }
@@ -149,11 +202,9 @@ export default function CardsMenu({ open, onClose, layout, onToggle, accentRed, 
               return (
                 <div key={def.id} className={styles.cell + (!hidden ? ' ' + styles.cellAdded : '')}>
                   <div className={styles.preview} style={{ '--accent': def.accent || accentRed }}>
-                    {def.render ? (
-                      <div className={styles.previewInner}>{def.render(def.accent)}</div>
-                    ) : (
-                      def.preview
-                    )}
+                    <div className={styles.previewInner}>
+                      <CardPreviewStub icon={def.icon} title={def.name} variant={def.variant} />
+                    </div>
                   </div>
                   <div className={styles.cellInfo}>
                     <div className={styles.cellDesc}>{def.desc}</div>

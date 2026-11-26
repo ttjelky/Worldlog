@@ -1,0 +1,358 @@
+from django.contrib.auth.models import User
+from django.db import IntegrityError
+from django.db.models import Q
+from rest_framework import permissions, status, viewsets
+from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from ..models import Friendship, Membership, Notification, World, WorldAccessRequest
+from ..permissions import IsOwnerOrMember, IsWorldEditorOrAbove, IsWorldOwner
+from ..serializers import (
+    MembershipSerializer,
+    UserPublicSerializer,
+    WorldAccessRequestSerializer,
+    WorldSerializer,
+)
+from .mixins import RelatedViewSetMixin, annotate_user_counts, world_list_queryset
+
+
+class WorldViewSet(viewsets.ModelViewSet):
+    serializer_class = WorldSerializer
+    permission_classes = [permissions.IsAuthenticated, IsOwnerOrMember]
+    parser_classes = [JSONParser, MultiPartParser, FormParser]
+
+    def get_permissions(self):
+        if self.action in ('update', 'partial_update', 'destroy'):
+            return [permissions.IsAuthenticated(), IsWorldOwner()]
+        return [permissions.IsAuthenticated(), IsOwnerOrMember()]
+
+    def get_queryset(self):
+        return (
+            world_list_queryset(self.request.user)
+            .filter(
+                Q(owner=self.request.user)
+                | Q(
+                    memberships__user=self.request.user,
+                    memberships__status=Membership.Status.ACTIVE,
+                )
+            )
+            .distinct()
+        )
+
+    def perform_create(self, serializer):
+        serializer.save(owner=self.request.user)
+
+
+class MembershipViewSet(RelatedViewSetMixin, viewsets.ModelViewSet):
+    queryset = Membership.objects.select_related('user', 'user__profile').all()
+    serializer_class = MembershipSerializer
+
+    def get_permissions(self):
+        if self.action in ('list', 'retrieve'):
+            return [permissions.IsAuthenticated(), IsOwnerOrMember()]
+        if self.action in ('update', 'partial_update'):
+            return [permissions.IsAuthenticated(), IsWorldOwner()]
+        if self.action == 'create':
+            return [permissions.IsAuthenticated(), IsWorldEditorOrAbove()]
+        if self.action == 'destroy':
+            return [permissions.IsAuthenticated(), IsOwnerOrMember()]
+        return [permissions.IsAuthenticated()]
+
+    def perform_create(self, serializer):
+        world_id = self.kwargs['world_id']
+        world = World.objects.filter(pk=world_id).first()
+        if world is None:
+            raise NotFound('World not found.')
+        user_value = serializer.validated_data.get('user')
+        user = (
+            user_value
+            if hasattr(user_value, 'id')
+            else User.objects.filter(pk=user_value).first()
+        )
+        if user is None:
+            raise ValidationError({'user': 'Користувача не знайдено.'})
+        if world.owner_id == user.id:
+            raise PermissionDenied('Власник вже є учасником світу.')
+        role = serializer.validated_data.get('role', Membership.Role.VIEWER)
+        if role == Membership.Role.OWNER:
+            raise ValidationError({'role': 'Неможливо призначити роль owner.'})
+        if world.owner_id != self.request.user.id and role not in (
+            Membership.Role.VIEWER,
+            Membership.Role.EDITOR,
+        ):
+            raise ValidationError({'role': 'Недопустима роль.'})
+        membership, created = Membership.objects.get_or_create(
+            world_id=world_id,
+            user=user,
+            defaults={'role': role, 'status': Membership.Status.ACTIVE},
+        )
+        if not created:
+            if membership.status == Membership.Status.ACTIVE:
+                raise ValidationError('Цей користувач вже є учасником цього світу.')
+            membership.status = Membership.Status.ACTIVE
+            membership.role = role
+            membership.save(update_fields=['status', 'role'])
+        serializer.instance = membership
+
+    def destroy(self, request, *args, **kwargs):
+        instance = self.get_object()
+        world = instance.world
+        if instance.user_id == world.owner_id:
+            raise PermissionDenied('Неможливо видалити власника світу.')
+        is_owner = world.owner_id == request.user.id
+        is_self = instance.user_id == request.user.id
+        if not (is_owner or is_self):
+            raise PermissionDenied('Тільки власник або сам учасник може видалити доступ.')
+        return super().destroy(request, *args, **kwargs)
+
+    def perform_update(self, serializer):
+        if (
+            'user' in serializer.validated_data
+            and serializer.validated_data['user'] != serializer.instance.user
+        ):
+            raise ValidationError({'user': 'Неможливо змінити користувача членства.'})
+        if serializer.validated_data.get('role') == Membership.Role.OWNER:
+            raise ValidationError({'role': 'Неможливо призначити роль owner.'})
+        serializer.save()
+
+
+class ParticipantSearchView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = 'friend'
+
+    def get(self, request, world_id):
+        query = request.query_params.get('q', '').strip()
+        if len(query) < 2:
+            return Response([])
+
+        try:
+            world = World.objects.get(pk=world_id)
+        except World.DoesNotExist:
+            return Response(
+                {'detail': 'World not found.'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        if world.owner_id != request.user.id and not world.memberships.filter(
+            user=request.user, status=Membership.Status.ACTIVE
+        ).exists():
+            return Response(
+                {'detail': 'Доступ заборонено.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        existing_user_ids = set(world.memberships.values_list('user_id', flat=True))
+        existing_user_ids.add(world.owner_id)
+
+        users = list(
+            annotate_user_counts(
+                User.objects.filter(username__icontains=query).exclude(id__in=existing_user_ids)
+            )[:20]
+        )
+
+        user_ids = [u.id for u in users]
+        friendships = Friendship.objects.filter(
+            Q(user_a_id__in=user_ids, user_b=request.user)
+            | Q(user_b_id__in=user_ids, user_a=request.user),
+            status=Friendship.Status.ACCEPTED,
+        )
+        friend_ids = {
+            f.user_b_id if f.user_a_id == request.user.id else f.user_a_id
+            for f in friendships
+        }
+
+        results = []
+        for u in users:
+            data = UserPublicSerializer(u, context={'request': request}).data
+            data['is_friend'] = u.id in friend_ids
+            results.append(data)
+
+        return Response(results)
+
+
+class WorldSearchView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        query = request.query_params.get('q', '').strip()
+
+        base = (
+            world_list_queryset(request.user)
+            .filter(is_public=True)
+            .exclude(owner=request.user)
+            .exclude(
+                memberships__user=request.user,
+                memberships__status=Membership.Status.ACTIVE,
+            )
+        )
+        if len(query) < 2:
+            worlds = base.order_by('-created_at')[:20]
+        else:
+            worlds = base.filter(
+                Q(name__icontains=query) | Q(description__icontains=query)
+            )[:20]
+
+        serializer = WorldSerializer(worlds, many=True, context={'request': request})
+        return Response(serializer.data)
+
+
+class WorldAccessRequestViewSet(viewsets.ModelViewSet):
+    serializer_class = WorldAccessRequestSerializer
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = 'access_request'
+
+    def get_queryset(self):
+        world_id = self.kwargs.get('world_id')
+        if not world_id:
+            return WorldAccessRequest.objects.none()
+        world = World.objects.filter(pk=world_id).first()
+        if world is None or world.owner_id != self.request.user.id:
+            return WorldAccessRequest.objects.none()
+        return WorldAccessRequest.objects.filter(world_id=world_id).select_related(
+            'requester', 'requester__profile', 'world'
+        )
+
+    def perform_create(self, serializer):
+        world_id = self.kwargs['world_id']
+        world = World.objects.filter(pk=world_id).first()
+        if world is None or not world.is_public:
+            raise NotFound('World not found.')
+        user = self.request.user
+        if world.owner_id == user.id:
+            raise ValidationError('You already own this world.')
+        if Membership.objects.filter(
+            world=world, user=user, status=Membership.Status.ACTIVE
+        ).exists():
+            raise ValidationError('You already have access to this world.')
+        if WorldAccessRequest.objects.filter(
+            world=world, requester=user, status=WorldAccessRequest.Status.PENDING
+        ).exists():
+            raise ValidationError('Access request already pending.')
+        WorldAccessRequest.objects.filter(
+            world=world, requester=user, status=WorldAccessRequest.Status.REJECTED
+        ).delete()
+        stale = WorldAccessRequest.objects.filter(
+            world=world, requester=user, status=WorldAccessRequest.Status.ACCEPTED
+        ).first()
+        if stale is not None:
+            if not Membership.objects.filter(
+                world=world, user=user, status=Membership.Status.ACTIVE
+            ).exists():
+                stale.delete()
+            else:
+                raise ValidationError('Access request already exists.')
+        try:
+            instance = serializer.save(requester=user, world=world)
+        except IntegrityError:
+            raise ValidationError('Access request already exists.')
+        Notification.objects.create(
+            user=world.owner,
+            notification_type=Notification.Type.WORLD_ACCESS_REQUEST,
+            from_user=user,
+            message=f'«{user.username}» просить доступ до світу «{world.name}»',
+            access_request=instance,
+        )
+
+
+class MyAccessRequestsView(APIView):
+    """Вихідні pending-запити поточного користувача (requester=user)."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        qs = (
+            WorldAccessRequest.objects.filter(
+                requester=request.user, status=WorldAccessRequest.Status.PENDING
+            )
+            .select_related('world', 'world__owner', 'requester', 'requester__profile')
+            .order_by('-created_at')
+        )
+        serializer = WorldAccessRequestSerializer(qs, many=True, context={'request': request})
+        return Response(serializer.data)
+
+
+class AcceptWorldAccessRequestView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk):
+        try:
+            access_request = WorldAccessRequest.objects.get(pk=pk)
+        except WorldAccessRequest.DoesNotExist:
+            return Response({'detail': 'Request not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        world = access_request.world
+        if world.owner_id != request.user.id:
+            return Response(
+                {'detail': 'Only the world owner can accept requests.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        if access_request.status != WorldAccessRequest.Status.PENDING:
+            return Response(
+                {'detail': 'This request is no longer pending.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        access_request.status = WorldAccessRequest.Status.ACCEPTED
+        access_request.save()
+
+        membership, _ = Membership.objects.get_or_create(
+            world=world,
+            user=access_request.requester,
+            defaults={'role': Membership.Role.VIEWER, 'status': Membership.Status.ACTIVE},
+        )
+        if membership.status != Membership.Status.ACTIVE:
+            membership.status = Membership.Status.ACTIVE
+            membership.save(update_fields=['status'])
+
+        Notification.objects.create(
+            user=access_request.requester,
+            notification_type=Notification.Type.WORLD_ACCESS_ACCEPTED,
+            from_user=request.user,
+            message=f'Ваш запит на доступ до світу "{world.name}" прийнято',
+            access_request=access_request,
+        )
+
+        return Response(
+            WorldAccessRequestSerializer(access_request, context={'request': request}).data
+        )
+
+
+class RejectWorldAccessRequestView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk):
+        try:
+            access_request = WorldAccessRequest.objects.get(pk=pk)
+        except WorldAccessRequest.DoesNotExist:
+            return Response({'detail': 'Request not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        world = access_request.world
+        if world.owner_id != request.user.id:
+            return Response(
+                {'detail': 'Only the world owner can reject requests.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        if access_request.status != WorldAccessRequest.Status.PENDING:
+            return Response(
+                {'detail': 'This request is no longer pending.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        access_request.status = WorldAccessRequest.Status.REJECTED
+        access_request.save()
+
+        Notification.objects.create(
+            user=access_request.requester,
+            notification_type=Notification.Type.WORLD_ACCESS_REJECTED,
+            from_user=request.user,
+            message=f'Ваш запит на доступ до світу "{world.name}" відхилено',
+            access_request=access_request,
+        )
+
+        return Response(
+            WorldAccessRequestSerializer(access_request, context={'request': request}).data
+        )

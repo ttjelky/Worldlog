@@ -1,10 +1,14 @@
-import { useEffect } from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef, useState } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import CloseIcon from '@mui/icons-material/Close'
 import CheckIcon from '@mui/icons-material/Check'
 import NotificationsNoneIcon from '@mui/icons-material/NotificationsNone'
 import api from '../../../api'
+import { queryKeys } from '../../api/queryKeys'
+import { useNotifications } from '../../notifications/NotificationProvider'
+import { hasMuiModalOpen, isTopModal, popModal, pushModal } from '../../utils/modalStack'
+import { formatRelativeTime } from '../../utils/dates'
 import UserAvatar from '../UserAvatar/UserAvatar'
 import styles from './NotificationsPanel.module.css'
 
@@ -16,61 +20,69 @@ const TYPE_META = {
   world_access_rejected: { label: 'Доступ відхилено' },
 }
 
-function formatTime(dateStr) {
-  const d = new Date(dateStr)
-  const diff = Date.now() - d.getTime()
-  const min = Math.floor(diff / 60000)
-  if (min < 1) return 'щойно'
-  if (min < 60) return `${min} хв тому`
-  const h = Math.floor(min / 60)
-  if (h < 24) return `${h} год тому`
-  return d.toLocaleDateString('uk-UA')
-}
-
 export default function NotificationsPanel({ onClose }) {
   const navigate = useNavigate()
   const qc = useQueryClient()
+  const {
+    notifications = [],
+    unreadCount = 0,
+    isLoading = false,
+    markAsRead,
+    markAllAsRead,
+  } = useNotifications() || {}
+  const [markingAll, setMarkingAll] = useState(false)
 
-  const { data: notifications = [], isLoading } = useQuery({
-    queryKey: ['notifications'],
-    queryFn: () => api.get('/notifications/').then((r) => r.data),
-  })
-
-  const markRead = useMutation({
-    mutationFn: (id) => api.post(`/notifications/${id}/read/`),
-    onSuccess: () => qc.invalidateQueries(['notifications']),
-  })
-
-  const markAllRead = useMutation({
-    mutationFn: () => api.post('/notifications/read-all/'),
-    onSuccess: () => qc.invalidateQueries(['notifications']),
-  })
+  const handleMarkAll = async () => {
+    if (!markAllAsRead || markingAll) return
+    setMarkingAll(true)
+    try {
+      await markAllAsRead()
+    } finally {
+      setMarkingAll(false)
+    }
+  }
 
   const reviewAccess = (id, action) =>
     api.post(`/world-access-requests/${id}/${action}/`).then(() => {
-      qc.invalidateQueries(['notifications'])
-      qc.invalidateQueries(['access-requests'])
-      qc.invalidateQueries(['memberships'])
+      qc.invalidateQueries({ queryKey: queryKeys.notifications() })
+      qc.invalidateQueries({ queryKey: queryKeys.accessRequests() })
+      qc.invalidateQueries({ queryKey: queryKeys.memberships() })
     })
   const acceptAccess = useMutation({ mutationFn: (id) => reviewAccess(id, 'accept') })
   const rejectAccess = useMutation({ mutationFn: (id) => reviewAccess(id, 'reject') })
   const reviewBusy = acceptAccess.isPending || rejectAccess.isPending
 
+  const modalIdRef = useRef(null)
+  if (!modalIdRef.current) modalIdRef.current = Symbol('notifications-panel')
+
   useEffect(() => {
+    const modalId = modalIdRef.current
+    pushModal(modalId)
     const onKey = (e) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') {
+        if (e.defaultPrevented || !isTopModal(modalId) || hasMuiModalOpen()) return
+        e.preventDefault()
+        onClose()
+      }
     }
     document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      popModal(modalId)
+    }
   }, [onClose])
 
-  const unreadCount = notifications.filter((n) => !n.is_read).length
-
   const openItem = (n) => {
-    markRead.mutate(n.id)
+    markAsRead?.(n.id)
     onClose()
     if (n.notification_type === 'friend_request' || n.notification_type === 'friend_accepted') {
       navigate('/app/friends?tab=requests')
+    } else if (
+      (n.notification_type === 'world_access_accepted' ||
+        n.notification_type === 'world_access_request') &&
+      n.world_id
+    ) {
+      navigate(`/app/worlds/${n.world_id}`)
     } else if (n.notification_type.startsWith('world_access')) {
       navigate('/app/worlds')
     }
@@ -78,7 +90,7 @@ export default function NotificationsPanel({ onClose }) {
 
   const actAccess = (n, action) => {
     const fn = action === 'accept' ? acceptAccess.mutate : rejectAccess.mutate
-    fn(n.access_request, { onSuccess: () => markRead.mutate(n.id) })
+    fn(n.access_request, { onSuccess: () => markAsRead?.(n.id) })
   }
 
   return (
@@ -99,8 +111,8 @@ export default function NotificationsPanel({ onClose }) {
               <button
                 type="button"
                 className={styles.readAllBtn}
-                onClick={() => markAllRead.mutate()}
-                disabled={markAllRead.isPending}
+                onClick={handleMarkAll}
+                disabled={markingAll}
               >
                 Прочитати все
               </button>
@@ -125,8 +137,8 @@ export default function NotificationsPanel({ onClose }) {
             const meta = TYPE_META[n.notification_type] || { label: 'Сповіщення' }
             const canReview =
               n.notification_type === 'world_access_request' &&
-              !n.is_read &&
-              n.access_request != null
+              n.access_request != null &&
+              n.access_request_status === 'pending'
             return (
               <div
                 key={n.id}
@@ -151,7 +163,7 @@ export default function NotificationsPanel({ onClose }) {
                 <div className={styles.itemContent}>
                   <span className={styles.itemLabel}>{meta.label}</span>
                   <span className={styles.itemMessage}>{n.message}</span>
-                  <span className={styles.itemTime}>{formatTime(n.created_at)}</span>
+                  <span className={styles.itemTime}>{formatRelativeTime(n.created_at)}</span>
                 </div>
                 {canReview && (
                   <div className={styles.itemActions}>

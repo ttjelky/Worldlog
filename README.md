@@ -61,8 +61,8 @@ Big servers live for months, and a world's history gets lost in chats and screen
 
 | Layer | Technology |
 |---|---|
-| Backend | Python 3.12, Django 6, Django REST Framework, SimpleJWT, django-filter, Pillow |
-| Frontend | React 19, React Router 7, MUI 6, TanStack Query, Axios, D3, Vite |
+| Backend | Python 3.12, Django 6, Django REST Framework, SimpleJWT, Pillow |
+| Frontend | React 19, React Router 7, MUI 6, TanStack Query 5, Axios, d3-force, Vite |
 | Database | PostgreSQL in production, SQLite locally |
 | Images | Cloudinary or any S3-compatible storage (optional, via `CLOUDINARY_URL`) |
 | Deploy | Render (API + Postgres), Vercel / Netlify (frontend), Docker |
@@ -132,13 +132,14 @@ Auth: `Authorization: Bearer <access>`.
 
 ```
 worldlog/
+├── .github/workflows/ci.yml
 ├── backend/
-│   ├── api/          # models, serializers, views, permissions
+│   ├── api/          # models/, serializers/, views/, services/, tests/, signals.py, permissions.py
 │   └── config/       # Django settings
 ├── frontend/
 │   └── src/
-│       ├── features/ # landing, auth, dashboard, worlds, world sections, friends, search, profile
-│       └── shared/   # components, notifications, undo, styles
+│       ├── features/ # landing, auth, dashboard, myworlds, world (+14 sections), friends, search, profile
+│       └── shared/   # api/, hooks/, utils/, components/, notifications/, feedback/, undo/, styles/
 ├── docker-compose.yml
 ├── render.yaml
 └── LICENSE

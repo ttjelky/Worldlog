@@ -6,6 +6,7 @@ import SearchIcon from '@mui/icons-material/Search'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../../auth'
 import { useNotifications } from '../../notifications/NotificationProvider'
+import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import UserAvatar from '../UserAvatar/UserAvatar'
 import NotificationsPanel from '../NotificationsPanel/NotificationsPanel'
 import styles from './Navbar.module.css'
@@ -62,12 +63,13 @@ export default function Navbar({ activePage, onNavigate, logoSrc = '/worldlog-lo
     }
   }
 
+  const debouncedValue = useDebouncedValue(value, 300)
+
   useEffect(() => {
     if (!searchOpen) return
-    const timer = setTimeout(() => commitSearch(value), 300)
-    return () => clearTimeout(timer)
+    commitSearch(debouncedValue)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value, searchOpen])
+  }, [debouncedValue, searchOpen])
 
   const openSearch = () => {
     if (onSearchPage) {
@@ -79,11 +81,13 @@ export default function Navbar({ activePage, onNavigate, logoSrc = '/worldlog-lo
   }
 
   const handleNav = (id) => {
-    if (id === 'home') navigate('/app')
-    else if (id === 'worlds') navigate('/app/worlds')
+    if (id === 'home') {
+      if (location.pathname === '/app' && onNavigate) onNavigate('home')
+      else navigate('/app')
+    } else if (id === 'worlds') navigate('/app/worlds')
     else if (id === 'friends') navigate('/app/friends')
     else if (id === 'search') navigate('/app/search')
-    else onNavigate(id)
+    else onNavigate?.(id)
   }
 
   return (
@@ -93,7 +97,7 @@ export default function Navbar({ activePage, onNavigate, logoSrc = '/worldlog-lo
           src={logoSrc}
           alt="WorldLog"
           className={styles.logoImg}
-          onClick={() => onNavigate('home')}
+          onClick={() => (onNavigate ? onNavigate('home') : navigate('/app'))}
         />
 
         <div className={styles.navLinks} role="tablist" aria-label="Розділи">
@@ -172,7 +176,14 @@ export default function Navbar({ activePage, onNavigate, logoSrc = '/worldlog-lo
           >
             Профіль
           </MenuItem>
-          <MenuItem onClick={() => setAnchorEl(null)}>Налаштування</MenuItem>
+          <MenuItem
+            onClick={() => {
+              setAnchorEl(null)
+              navigate('/app/profile#account')
+            }}
+          >
+            Налаштування
+          </MenuItem>
           <MenuItem
             onClick={async () => {
               setAnchorEl(null)

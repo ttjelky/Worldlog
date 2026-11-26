@@ -7,6 +7,9 @@ import MailIcon from '@mui/icons-material/Mail'
 import SearchIcon from '@mui/icons-material/Search'
 import api from '../../api'
 import { useAuth } from '../../auth'
+import { queryKeys } from '../../shared/api/queryKeys'
+import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue'
+import { getFriendshipAction } from '../../shared/utils/friendship'
 import Navbar from '../../shared/components/Navbar/Navbar'
 import { goSection } from '../../shared/utils/navigation'
 import { useFeedback } from '../../shared/feedback/FeedbackProvider'
@@ -24,23 +27,18 @@ export default function FriendsPage() {
   const [tab, setTab] = useState(searchParams.get('tab') === 'requests' ? 1 : 0)
   const { notify } = useFeedback()
   const [userSearch, setUserSearch] = useState('')
-  const [debouncedSearch, setDebouncedSearch] = useState('')
-
-  useEffect(() => {
-    const t = setTimeout(() => setDebouncedSearch(userSearch.trim()), 300)
-    return () => clearTimeout(t)
-  }, [userSearch])
+  const debouncedSearch = useDebouncedValue(userSearch.trim(), 300)
 
   const { data: searchUsers = [] } = useQuery({
-    queryKey: ['userSearch', debouncedSearch],
+    queryKey: queryKeys.userSearch(debouncedSearch),
     queryFn: () => api.get('/users/search/', { params: { q: debouncedSearch } }).then((r) => r.data),
     enabled: debouncedSearch.length >= 2,
     staleTime: 5000,
   })
 
   const refresh = () => {
-    qc.invalidateQueries(['friends'])
-    qc.invalidateQueries(['userSearch'])
+    qc.invalidateQueries({ queryKey: queryKeys.friends() })
+    qc.invalidateQueries({ queryKey: queryKeys.userSearch() })
   }
 
   const sendRequest = useMutation({
@@ -82,7 +80,7 @@ export default function FriendsPage() {
     data: friendships = [],
     isLoading,
   } = useQuery({
-    queryKey: ['friends'],
+    queryKey: queryKeys.friends(),
     queryFn: () => api.get('/friends/').then((r) => r.data),
   })
 
@@ -130,17 +128,7 @@ export default function FriendsPage() {
   )
 
   // Стан кнопки в результатах пошуку за наявною дружбою
-  const searchAction = (u) => {
-    const f = u.friendship
-    if (!f) return { kind: 'add' }
-    if (f.status === 'accepted') return { kind: 'friends' }
-    if (f.status === 'pending') {
-      return (f.sender ?? f.user_a) === currentUser?.id
-        ? { kind: 'cancel', id: f.id }
-        : { kind: 'accept', id: f.id }
-    }
-    return { kind: 'none' }
-  }
+  const searchAction = (u) => getFriendshipAction(u.friendship, currentUser?.id)
 
   const searchBusy = sendRequest.isPending || cancelRequest.isPending
 

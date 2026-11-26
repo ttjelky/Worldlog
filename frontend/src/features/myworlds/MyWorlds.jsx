@@ -14,6 +14,8 @@ import ClearIcon from '@mui/icons-material/Clear'
 import SearchIcon from '@mui/icons-material/Search'
 import api from '../../api'
 import { useAuth } from '../../auth'
+import { queryKeys } from '../../shared/api/queryKeys'
+import { plural } from '../../shared/utils/plural'
 import Navbar from '../../shared/components/Navbar/Navbar'
 import { goSection } from '../../shared/utils/navigation'
 import { useFeedback } from '../../shared/feedback/FeedbackProvider'
@@ -51,18 +53,24 @@ export default function MyWorlds() {
     isError,
     refetch,
   } = useQuery({
-    queryKey: ['worlds'],
+    queryKey: queryKeys.worlds(),
     queryFn: () => api.get('/worlds/').then((r) => r.data),
   })
   const createWorld = useMutation({
     mutationFn: (data) =>
       api.post('/worlds/', data, { headers: { 'Content-Type': 'multipart/form-data' } }),
     onSuccess: () => {
-      qc.invalidateQueries(['worlds'])
+      qc.invalidateQueries({ queryKey: queryKeys.worlds() })
       notify('Світ створено')
     },
     onError: (err) => {
-      notify(err.response?.data?.detail || 'Не вдалося створити світ')
+      const data = err.response?.data
+      const msg =
+        (Array.isArray(data?.name) && data.name[0]) ||
+        (Array.isArray(data?.cover_image) && data.cover_image[0]) ||
+        data?.detail ||
+        'Не вдалося створити світ'
+      notify(msg)
     },
   })
 
@@ -186,8 +194,7 @@ export default function MyWorlds() {
 
         <div className={styles.statsBar}>
           <span className={styles.statsText}>
-            {filtered.length}{' '}
-            {filtered.length === 1 ? 'світ' : filtered.length < 5 ? 'світи' : 'світів'}
+            {filtered.length} {plural(filtered.length, ['світ', 'світи', 'світів'])}
           </span>
           <div className={styles.statsRight}>
             <span className={styles.statsText}>{totalProgress}% задач виконано</span>

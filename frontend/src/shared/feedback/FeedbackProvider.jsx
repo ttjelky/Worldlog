@@ -48,7 +48,8 @@ export default function FeedbackProvider({ children }) {
         autoHideDuration={3000}
         onClose={close}
         message={snack.message}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        sx={{ bottom: { xs: 84, sm: 24 } }}
         slotProps={{
           content: {
             sx: {

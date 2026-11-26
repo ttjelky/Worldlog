@@ -1,25 +1,36 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import api, { auth } from './api'
 
 const AuthContext = createContext(null)
 
+const PUBLIC_PATHS = ['/login', '/register', '/forgot-password', '/reset-password', '/verify-email']
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [hydrating, setHydrating] = useState(true)
   const qc = useQueryClient()
+  const navigate = useNavigate()
+  const location = useLocation()
 
-  // Примусовий вихід з api.js (refresh відхилено сервером):
-  // гасимо юзера і кеш — редирект на /login робить сам forceLogout.
+  // Примусовий вихід з api.js (refresh відхилено сервером 400/401):
+  // гасимо юзера і кеш та перенаправляємо на /login через SPA-роутер.
   useEffect(() => {
     const onForceLogout = () => {
       auth.clearAuth()
       setUser(null)
       qc.clear()
+      const path = location.pathname || '/'
+      const isPublic =
+        path === '/' || PUBLIC_PATHS.some((p) => path === p || path.startsWith(p + '/'))
+      if (!isPublic) {
+        navigate('/login', { state: { from: location }, replace: true })
+      }
     }
     window.addEventListener('worldlog:force-logout', onForceLogout)
     return () => window.removeEventListener('worldlog:force-logout', onForceLogout)
-  }, [qc])
+  }, [qc, navigate, location])
 
   useEffect(() => {
     if (!auth.isAuthenticated()) {
@@ -43,8 +54,12 @@ export function AuthProvider({ children }) {
           friends_count: res.data.friends_count || 0,
         })
       })
-      .catch(() => {
-        auth.clearAuth()
+      .catch((err) => {
+        const status = err?.response?.status
+        if (status === 401 || status === 403) {
+          auth.clearAuth()
+          setUser(null)
+        }
       })
       .finally(() => setHydrating(false))
   }, [])

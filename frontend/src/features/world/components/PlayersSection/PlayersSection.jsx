@@ -6,7 +6,8 @@ import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import SearchIcon from '@mui/icons-material/Search'
 import api from '../../../../api'
-import ExpandableCard, { useExpandableCard } from '../shared/ExpandableCard'
+import { queryKeys } from '../../../../shared/api/queryKeys'
+import ExpandableCard, { AutoOpen, useExpandableCard } from '../shared/ExpandableCard'
 import sharedStyles from '../shared/section.module.css'
 import RelationshipButton from '../shared/RelationshipButton'
 import { useUndo } from '../../../../shared/undo/UndoProvider'
@@ -86,6 +87,7 @@ function PlayerDetails({ player, worldId, locations, accent, canEdit, onEdit, on
             sourceId={player.id}
             name={player.nickname}
             accent={accent}
+            canEdit={canEdit}
             className={styles.actionBtn}
           />
           {canEdit && (
@@ -245,16 +247,6 @@ function PlayerEditor({
   )
 }
 
-// Відкриває власну модалку одразу після монтування —
-// чернетка нового гравця масштабується з місця у списку.
-function AutoOpen() {
-  const { open } = useExpandableCard()
-  useEffect(() => {
-    open()
-  }, [open])
-  return null
-}
-
 // Згорнутий рядок гравця. Редагування відкриває модалку
 // цього ж гравця одразу в режимі редагування.
 function PlayerRow({ player: p, worldId, locations, accent, canEdit, onEdit, onDelete }) {
@@ -286,6 +278,7 @@ function PlayerRow({ player: p, worldId, locations, accent, canEdit, onEdit, onD
           sourceId={p.id}
           name={p.nickname}
           accent={accent}
+          canEdit={canEdit}
         />
         {canEdit && (
           <>
@@ -417,7 +410,7 @@ export default function PlayersSection({ worldId, accent, userRole }) {
   const canEdit = userRole && userRole !== 'viewer'
 
   const { data: players = [] } = useQuery({
-    queryKey: ['players', String(worldId)],
+    queryKey: queryKeys.players(worldId),
     queryFn: () => api.get(`/worlds/${worldId}/players/`).then((r) => r.data),
   })
   const { data: locations = [] } = useLocations(worldId)
@@ -446,8 +439,8 @@ export default function PlayersSection({ worldId, accent, userRole }) {
         ? api.patch(`/worlds/${worldId}/players/${id}/`, payload)
         : api.post(`/worlds/${worldId}/players/`, payload),
     onSuccess: () => {
-      qc.invalidateQueries(['players', String(worldId)])
-      qc.invalidateQueries(['world', String(worldId)])
+      qc.invalidateQueries({ queryKey: queryKeys.players(worldId) })
+      qc.invalidateQueries({ queryKey: queryKeys.world(worldId) })
     },
   })
 
@@ -456,10 +449,7 @@ export default function PlayersSection({ worldId, accent, userRole }) {
     undo.deleteItem({
       id: p.id,
       url: `/worlds/${worldId}/players/${p.id}/`,
-      queryKeys: [
-        ['players', String(worldId)],
-        ['world', String(worldId)],
-      ],
+      queryKeys: [queryKeys.players(worldId), queryKeys.world(worldId)],
       message: `Гравця «${p.nickname}» видалено`,
       nouns: ['гравець', 'гравці', 'гравців'],
     })
