@@ -8,11 +8,24 @@ import { queryKeys } from '../../shared/api/queryKeys'
 import { useUndo } from '../../shared/undo/UndoProvider'
 import { useFeedback } from '../../shared/feedback/FeedbackProvider'
 import ThemeSelector from '../../shared/components/ThemeSelector/ThemeSelector'
+import { CardsPanel } from './components/CardsMenu/CardsMenu'
 import sharedStyles from './components/shared/section.module.css'
 import styles from './WorldDetail.module.css'
 import { DEFAULT_THEME_ID, themeDialogStyle } from './themes'
 
-export default function WorldEditDialog({ open, onClose, world, worldId }) {
+export default function WorldEditDialog({
+  open,
+  onClose,
+  world,
+  worldId,
+  layout,
+  onToggleCard,
+  editMode,
+  onToggleEditMode,
+  onResetLayout,
+  accentRed,
+  accentGreen,
+}) {
   const qc = useQueryClient()
   const navigate = useNavigate()
   const { notify } = useFeedback()
@@ -75,7 +88,7 @@ export default function WorldEditDialog({ open, onClose, world, worldId }) {
     <Dialog
       open={open}
       onClose={onClose}
-      maxWidth="sm"
+      maxWidth={tab === 'cards' ? 'md' : 'sm'}
       fullWidth
       slotProps={{ paper: { className: sharedStyles.dialogPaper, style: paperStyle } }}
     >
@@ -101,6 +114,17 @@ export default function WorldEditDialog({ open, onClose, world, worldId }) {
             >
               Тема
             </button>
+            {layout && onToggleCard && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === 'cards'}
+                className={`${styles.settingsTab} ${tab === 'cards' ? styles.settingsTabActive : ''}`}
+                onClick={() => setTab('cards')}
+              >
+                Сітка й картки
+              </button>
+            )}
           </div>
 
           {tab === 'general' ? (
@@ -152,37 +176,62 @@ export default function WorldEditDialog({ open, onClose, world, worldId }) {
                 Публічний світ (відкритий для перегляду в пошуку)
               </label>
             </div>
-          ) : (
+          ) : tab === 'theme' ? (
             <ThemeSelector
               value={form.theme}
               onChange={(theme) => setForm((f) => ({ ...f, theme }))}
             />
+          ) : (
+            <CardsPanel
+              layout={layout}
+              onToggle={onToggleCard}
+              editMode={editMode}
+              onToggleEditMode={
+                onToggleEditMode
+                  ? () => {
+                      onToggleEditMode()
+                      onClose()
+                    }
+                  : undefined
+              }
+              onResetLayout={onResetLayout}
+              accentRed={accentRed}
+              accentGreen={accentGreen}
+            />
           )}
         </DialogContent>
         <DialogActions className={sharedStyles.dialogActions}>
-          <Button
-            onClick={() => setConfirmDelete(true)}
-            startIcon={<DeleteOutlinedIcon />}
-            className={sharedStyles.dialogBtnCancel}
-            disabled={updateMutation.isPending}
-          >
-            Видалити світ
-          </Button>
-          <div style={{ flex: 1 }} />
-          <Button
-            onClick={onClose}
-            className={sharedStyles.dialogBtnCancel}
-            disabled={updateMutation.isPending}
-          >
-            Скасувати
-          </Button>
-          <Button
-            type="submit"
-            className={sharedStyles.dialogBtnSubmit}
-            disabled={updateMutation.isPending}
-          >
-            {updateMutation.isPending ? 'Збереження…' : 'Зберегти'}
-          </Button>
+          {tab === 'cards' ? (
+            <Button onClick={onClose} className={sharedStyles.dialogBtnSubmit}>
+              Готово
+            </Button>
+          ) : (
+            <>
+              <Button
+                onClick={() => setConfirmDelete(true)}
+                startIcon={<DeleteOutlinedIcon />}
+                className={sharedStyles.dialogBtnCancel}
+                disabled={updateMutation.isPending}
+              >
+                Видалити світ
+              </Button>
+              <div style={{ flex: 1 }} />
+              <Button
+                onClick={onClose}
+                className={sharedStyles.dialogBtnCancel}
+                disabled={updateMutation.isPending}
+              >
+                Скасувати
+              </Button>
+              <Button
+                type="submit"
+                className={sharedStyles.dialogBtnSubmit}
+                disabled={updateMutation.isPending}
+              >
+                {updateMutation.isPending ? 'Збереження…' : 'Зберегти'}
+              </Button>
+            </>
+          )}
         </DialogActions>
       </form>
     </Dialog>

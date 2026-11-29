@@ -1,8 +1,12 @@
 import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, LinearProgress } from '@mui/material'
+import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded'
+import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
+import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined'
+import NorthEastRoundedIcon from '@mui/icons-material/NorthEastRounded'
 import PhotoCameraOutlinedIcon from '@mui/icons-material/PhotoCameraOutlined'
 import api from '../../api'
 import { queryKeys } from '../../shared/api/queryKeys'
@@ -12,7 +16,7 @@ import { WorldAccessList } from './components/ParticipantsSection/ParticipantsSe
 import sharedStyles from './components/shared/section.module.css'
 import styles from './WorldDetail.module.css'
 
-export default function InfoCard({ world, worldId, userRole, accent }) {
+export default function InfoCard({ world, worldId, userRole, accent, onJumpToSection }) {
   const qc = useQueryClient()
   const inputRef = useRef(null)
   const { notify } = useFeedback()
@@ -58,10 +62,10 @@ export default function InfoCard({ world, worldId, userRole, accent }) {
   }
 
   const primaryStats = [
-    ['Персонажі', world.players_count ?? 0],
-    ['Локації', world.locations_count ?? 0],
-    ['Задачі', `${world.todos_done ?? 0}/${world.todos_count ?? 0}`],
-    ['Події', world.history_count ?? 0],
+    ['players', 'Персонажі', world.players_count ?? 0],
+    ['locations', 'Локації', world.locations_count ?? 0],
+    ['todos', 'Задачі', `${world.todos_done ?? 0}/${world.todos_count ?? 0}`],
+    ['history', 'Події', world.history_count ?? 0],
   ]
 
   // Той самий ключ, що й у WorldAccessList, — дані беруться з кешу без дубля запиту
@@ -86,8 +90,7 @@ export default function InfoCard({ world, worldId, userRole, accent }) {
             {world.seed && (
               <button
                 type="button"
-                className={styles.metaChip}
-                style={{ border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}
+                className={`${styles.metaChip} ${styles.metaChipBtn}`}
                 title="Натисни, щоб скопіювати сід"
                 onClick={(e) => {
                   e.stopPropagation()
@@ -96,15 +99,15 @@ export default function InfoCard({ world, worldId, userRole, accent }) {
                   }).catch(() => {})
                 }}
               >
-                Сід: {world.seed}
+                <span className={styles.metaMono}>Сід: {world.seed}</span>
+                <ContentCopyRoundedIcon className={styles.metaChipIcon} aria-hidden="true" />
               </button>
             )}
             {world.game_version && <span className={styles.metaChip}>Версія: {world.game_version}</span>}
             {world.server_address && (
               <button
                 type="button"
-                className={styles.metaChip}
-                style={{ border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}
+                className={`${styles.metaChip} ${styles.metaChipBtn}`}
                 title="Натисни, щоб скопіювати адресу сервера"
                 onClick={(e) => {
                   e.stopPropagation()
@@ -113,27 +116,38 @@ export default function InfoCard({ world, worldId, userRole, accent }) {
                   }).catch(() => {})
                 }}
               >
-                Сервер: {world.server_address}
+                <span className={styles.metaMono}>Сервер: {world.server_address}</span>
+                <ContentCopyRoundedIcon className={styles.metaChipIcon} aria-hidden="true" />
               </button>
             )}
             {world.start_date && <span className={styles.metaChip}>Початок: {world.start_date}</span>}
             <span className={styles.metaChip}>Власник: {world.owner_username}</span>
             <button
               type="button"
-              className={styles.metaChip}
-              style={{ border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}
+              className={`${styles.metaChip} ${styles.metaChipAction}`}
               title="Переглянути команду та доступи"
               onClick={() => setTeamOpen(true)}
             >
-              Команда: {members.length + 1}
+              <GroupOutlinedIcon className={styles.metaChipIcon} aria-hidden="true" />
+              <span>Команда: {members.length + 1}</span>
+              <ChevronRightRoundedIcon className={styles.metaChipChevron} aria-hidden="true" />
             </button>
           </div>
           <div className={styles.statsMini}>
-            {primaryStats.map(([label, value]) => (
-              <div key={label} className={styles.statTile}>
+            {primaryStats.map(([sectionId, label, value]) => (
+              <button
+                key={sectionId}
+                type="button"
+                className={styles.statTile}
+                onClick={() => onJumpToSection?.(sectionId)}
+                aria-label={`Перейти до секції ${label}: ${value}`}
+              >
                 <span className={styles.statValue}>{value}</span>
-                <span className={styles.statLabel}>{label}</span>
-              </div>
+                <span className={styles.statLabelRow}>
+                  <span className={styles.statLabel}>{label}</span>
+                  <NorthEastRoundedIcon className={styles.statArrow} aria-hidden="true" />
+                </span>
+              </button>
             ))}
           </div>
         </div>

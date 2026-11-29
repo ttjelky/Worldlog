@@ -148,6 +148,89 @@ function buildCardDefs(accents) {
   ]
 }
 
+export function CardsPanel({
+  layout,
+  onToggle,
+  editMode = false,
+  onToggleEditMode,
+  onResetLayout,
+  accentRed,
+  accentGreen,
+  showToolbar = true,
+}) {
+  const cards = layout?.cards || []
+  const CARD_DEFS = buildCardDefs({ red: accentRed, green: accentGreen })
+
+  const getHidden = (id) => {
+    const card = cards.find((c) => c.id === id)
+    return card?.hidden ?? false
+  }
+
+  return (
+    <div className={styles.embeddedWrap}>
+      {showToolbar && (onToggleEditMode || onResetLayout) && (
+        <div className={styles.embeddedToolbar}>
+          {onToggleEditMode && (
+            <Button
+              type="button"
+              className={`${styles.gridActionBtn} ${styles.gridEditBtn} ${editMode ? styles.gridActionBtnActive : ''}`}
+              startIcon={<TuneIcon fontSize="small" />}
+              onClick={onToggleEditMode}
+            >
+              {editMode ? 'Завершити сітку' : 'Редагувати сітку'}
+            </Button>
+          )}
+          {onResetLayout && (
+            <Button
+              type="button"
+              className={styles.gridActionBtn}
+              startIcon={<RestartAltIcon fontSize="small" />}
+              onClick={onResetLayout}
+            >
+              Скинути
+            </Button>
+          )}
+        </div>
+      )}
+      <div className={styles.grid}>
+        {CARD_DEFS.map((def) => {
+          const hidden = getHidden(def.id)
+          return (
+            <div key={def.id} className={styles.cell + (!hidden ? ' ' + styles.cellAdded : '')}>
+              <div className={styles.preview} style={{ '--accent': def.accent || accentRed }}>
+                <div className={styles.previewInner}>
+                  <CardPreviewStub icon={def.icon} title={def.name} variant={def.variant} />
+                </div>
+              </div>
+              <div className={styles.cellInfo}>
+                <div className={styles.cellDesc}>{def.desc}</div>
+                {def.locked ? (
+                  <div className={styles.cellLockedBadge}>Завжди увімкнена</div>
+                ) : (
+                  <button
+                    type="button"
+                    className={styles.addBtn + (!hidden ? ' ' + styles.addBtnActive : '')}
+                    onClick={() => onToggle(def.id)}
+                  >
+                    {!hidden ? (
+                      'Прибрати картку'
+                    ) : (
+                      <>
+                        <AddIcon sx={{ fontSize: 16 }} />
+                        Додати картку
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 export default function CardsMenu({
   open,
   onClose,
@@ -160,14 +243,6 @@ export default function CardsMenu({
   accentGreen,
   paperStyle,
 }) {
-  const { cards } = layout
-  const CARD_DEFS = buildCardDefs({ red: accentRed, green: accentGreen })
-
-  const getHidden = (id) => {
-    const card = cards.find((c) => c.id === id)
-    return card?.hidden ?? false
-  }
-
   return (
     <Dialog
       open={open}
@@ -208,40 +283,14 @@ export default function CardsMenu({
         </div>
       </div>
       <DialogContent className={styles.content}>
-        <div className={styles.grid}>
-          {CARD_DEFS.map((def) => {
-              const hidden = getHidden(def.id)
-              return (
-                <div key={def.id} className={styles.cell + (!hidden ? ' ' + styles.cellAdded : '')}>
-                  <div className={styles.preview} style={{ '--accent': def.accent || accentRed }}>
-                    <div className={styles.previewInner}>
-                      <CardPreviewStub icon={def.icon} title={def.name} variant={def.variant} />
-                    </div>
-                  </div>
-                  <div className={styles.cellInfo}>
-                    <div className={styles.cellDesc}>{def.desc}</div>
-                    {def.locked ? (
-                      <div className={styles.cellLockedBadge}>Завжди увімкнена</div>
-                    ) : (
-                      <button
-                        className={styles.addBtn + (!hidden ? ' ' + styles.addBtnActive : '')}
-                        onClick={() => onToggle(def.id)}
-                      >
-                        {!hidden ? (
-                          'Прибрати картку'
-                        ) : (
-                          <>
-                            <AddIcon sx={{ fontSize: 16 }} />
-                            Додати картку
-                          </>
-                        )}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )
-            })}
-        </div>
+        <CardsPanel
+          layout={layout}
+          onToggle={onToggle}
+          editMode={editMode}
+          accentRed={accentRed}
+          accentGreen={accentGreen}
+          showToolbar={false}
+        />
       </DialogContent>
     </Dialog>
   )

@@ -510,7 +510,7 @@ export default function PlayersSection({ worldId, accent, userRole }) {
             startIcon={<AddIcon />}
             onClick={openNew}
           >
-            Додати
+            Новий персонаж
           </Button>
         )}
       </div>
@@ -522,10 +522,10 @@ export default function PlayersSection({ worldId, accent, userRole }) {
             <input
               type="search"
               className={sharedStyles.wideSearch}
-              placeholder="Знайти гравця…"
+              placeholder="Знайти персонажа…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              aria-label="Пошук гравця"
+              aria-label="Пошук персонажа"
             />
           </div>
           <div className={styles.statusChips} role="group" aria-label="Фільтр за статусом">
@@ -585,7 +585,7 @@ export default function PlayersSection({ worldId, accent, userRole }) {
         {visiblePlayers.length === 0 && !creating && (
           <p className={sharedStyles.emptyMsg}>
             {players.length === 0
-              ? 'Тут поки нікого немає. Додай першого гравця світу.'
+              ? 'Тут поки нікого немає. Додай першого персонажа світу.'
               : 'Нічого не знайдено.'}
           </p>
         )}

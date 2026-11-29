@@ -1,7 +1,6 @@
 import { Button, IconButton, Tooltip } from '@mui/material'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded'
-import DashboardCustomizeOutlinedIcon from '@mui/icons-material/DashboardCustomizeOutlined'
 import RestartAltIcon from '@mui/icons-material/RestartAlt'
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined'
 import ShareOutlinedIcon from '@mui/icons-material/ShareOutlined'
@@ -13,7 +12,6 @@ export default function WorldTopBar({
   onBack,
   onShare,
   onResetLayout,
-  onOpenCardsMenu,
   onOpenSettings,
   onToggleEditMode,
 }) {
@@ -54,15 +52,6 @@ export default function WorldTopBar({
             aria-label="Поділитися"
           >
             <ShareOutlinedIcon fontSize="small" />
-          </IconButton>
-        </Tooltip>
-        <Tooltip title="Сітка та картки">
-          <IconButton
-            className={styles.topIconBtn}
-            onClick={onOpenCardsMenu}
-            aria-label="Сітка та картки"
-          >
-            <DashboardCustomizeOutlinedIcon fontSize="small" />
           </IconButton>
         </Tooltip>
         {userRole === 'owner' && (

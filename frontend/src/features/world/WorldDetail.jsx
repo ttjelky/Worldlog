@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, ButtonGroup, LinearProgress } from '@mui/material'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
@@ -23,16 +23,21 @@ import BookmarksSection from './components/BookmarksSection/BookmarksSection'
 import IdeasSection from './components/IdeasSection/IdeasSection'
 import WikiSection from './components/WikiSection/WikiSection'
 import RelationshipsSection from './components/RelationshipsSection/RelationshipsSection'
-import CardsMenu from './components/CardsMenu/CardsMenu'
 import ExpandableCard from './components/shared/ExpandableCard'
 import LocationViewerProvider from './components/shared/LocationViewer'
-import { getWorldTheme, themeDialogStyle } from './themes'
+import { getWorldTheme } from './themes'
 import styles from './WorldDetail.module.css'
 
-function buildCardContent({ world, worldId, red, green, userRole }) {
+function buildCardContent({ world, worldId, red, green, userRole, onJumpToSection }) {
   return {
     info: () => (
-      <InfoCard world={world} worldId={worldId} userRole={userRole} accent={red} />
+      <InfoCard
+        world={world}
+        worldId={worldId}
+        userRole={userRole}
+        accent={red}
+        onJumpToSection={onJumpToSection}
+      />
     ),
     players: () => (
       <ExpandableCard>
@@ -170,7 +175,23 @@ export default function WorldDetail({ onBack }) {
 
   const [editMode, setEditMode] = useState(false)
   const [editDialogOpen, setEditDialogOpen] = useState(false)
-  const [cardsMenuOpen, setCardsMenuOpen] = useState(false)
+  const [highlightedSlot, setHighlightedSlot] = useState(null)
+  const highlightTimerRef = useRef(null)
+
+  useEffect(() => () => {
+    if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current)
+  }, [])
+
+  const jumpToSection = useCallback((sectionId) => {
+    const target = document.getElementById(`slot-${sectionId}`)
+    if (!target) return
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    setHighlightedSlot(sectionId)
+    if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current)
+    highlightTimerRef.current = setTimeout(() => {
+      setHighlightedSlot(null)
+    }, 1400)
+  }, [])
 
   const {
     boardRef,
@@ -234,7 +255,14 @@ export default function WorldDetail({ onBack }) {
   const red = theme.accentRed
   const green = theme.accentGreen
   const userRole = world.current_user_role
-  const cardContent = buildCardContent({ world, worldId, red, green, userRole })
+  const cardContent = buildCardContent({
+    world,
+    worldId,
+    red,
+    green,
+    userRole,
+    onJumpToSection: jumpToSection,
+  })
   const { flexes } = layout
 
   const renderCard = (cardId, isSingle) => {
@@ -244,13 +272,14 @@ export default function WorldDetail({ onBack }) {
     const isOver = drag?.over === cardId
     const slotClass = CARD_META[cardId]?.slotClass || ''
     const isLocked = editMode && LOCKED_CARDS.includes(cardId)
+    const isHighlighted = highlightedSlot === cardId
 
     return (
       <div
         key={cardId}
         id={`slot-${cardId}`}
         data-slot-id={cardId}
-        className={`${styles.slot} ${styles[slotClass]} ${isSingle ? styles.slotSingle : ''} ${isDragging ? styles.dragging : ''} ${isOver ? styles.dragOver : ''} ${isLocked ? styles.locked : ''}`}
+        className={`${styles.slot} ${styles[slotClass]} ${isSingle ? styles.slotSingle : ''} ${isDragging ? styles.dragging : ''} ${isOver ? styles.dragOver : ''} ${isLocked ? styles.locked : ''} ${isHighlighted ? styles.slotHighlighted : ''}`}
         draggable={editMode && !isLocked}
         onDragStart={isLocked ? undefined : (e) => onDragStart(e, cardId)}
         onDragOver={isLocked ? undefined : (e) => onDragOver(e, cardId)}
@@ -321,7 +350,6 @@ export default function WorldDetail({ onBack }) {
           onBack={handleBack}
           onShare={handleShare}
           onResetLayout={resetLayout}
-          onOpenCardsMenu={() => setCardsMenuOpen(true)}
           onOpenSettings={() => setEditDialogOpen(true)}
           onToggleEditMode={() => setEditMode((v) => !v)}
         />
@@ -386,18 +414,13 @@ export default function WorldDetail({ onBack }) {
           onClose={() => setEditDialogOpen(false)}
           world={world}
           worldId={worldId}
-        />
-        <CardsMenu
-          open={cardsMenuOpen}
-          onClose={() => setCardsMenuOpen(false)}
           layout={layout}
-          onToggle={onToggleCard}
+          onToggleCard={onToggleCard}
           editMode={editMode}
           onToggleEditMode={() => setEditMode((v) => !v)}
           onResetLayout={resetLayout}
           accentRed={red}
           accentGreen={green}
-          paperStyle={themeDialogStyle(world?.theme)}
         />
       </div>
     </LocationViewerProvider>

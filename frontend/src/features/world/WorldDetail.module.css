@@ -53,12 +53,16 @@
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   box-shadow: none !important;
-  transition: background 0.2s ease !important;
+  transition: background 0.2s ease, scale 0.15s ease !important;
 }
 
 .topBackBtn:hover {
   color: #ffffff !important;
   background: rgba(255, 255, 255, 0.26) !important;
+}
+
+.topBackBtn:active {
+  scale: 0.96;
 }
 
 .topActions {
@@ -78,7 +82,7 @@
   -webkit-backdrop-filter: blur(12px);
   color: #ffffff !important;
   box-shadow: none !important;
-  transition: background 0.2s ease, transform 0.15s ease !important;
+  transition: background 0.2s ease, scale 0.15s ease !important;
 }
 
 .topIconBtn:hover {
@@ -124,7 +128,7 @@
 }
 
 .topIconBtn:active {
-  transform: scale(0.94);
+  scale: 0.94;
 }
 
 .topIconBtnActive {
@@ -282,7 +286,8 @@
 }
 
 .rowTop {
-  height: 380px;
+  min-height: 400px;
+  height: auto;
   margin-left: calc(var(--page-px) * -1);
   margin-right: calc(var(--page-px) * -1);
 }
@@ -314,7 +319,7 @@
   min-height: 0;
 }
 
-.slotTypeInfo      { flex: 2; }
+.slotTypeInfo      { flex: 2; max-height: none; }
 .slotTypeCover     { flex: 3; }
 .slotTypePlayers     { flex: 1; }
 .slotTypeLocations   { flex: 2; }
@@ -397,6 +402,23 @@
   outline-offset: 4px;
 }
 
+.slotHighlighted {
+  border-radius: 28px;
+  animation: slotHighlightRing 1.3s ease-out;
+}
+
+@keyframes slotHighlightRing {
+  0% {
+    box-shadow: 0 0 0 0 var(--page-dragover, rgba(29, 26, 34, 0.45));
+  }
+  25% {
+    box-shadow: 0 0 0 5px var(--page-dragover, rgba(29, 26, 34, 0.35));
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
 /* ---------- Drag handle ---------- */
 
 .dragHandle {
@@ -468,10 +490,10 @@
 
 .heroGrid {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(280px, 1fr);
+  grid-template-columns: minmax(0, 1.15fr) minmax(300px, 1fr);
   gap: 0;
   align-items: stretch;
-  height: 100%;
+  min-height: 400px;
 }
 
 .heroGridSingle {
@@ -479,19 +501,47 @@
 }
 
 .heroMain {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 76px var(--hero-px) 28px var(--hero-px);
+  padding: 82px var(--hero-px) 32px var(--hero-px);
 }
 
 .heroCoverWrap {
   position: relative;
   border-radius: 0;
   overflow: hidden;
-  min-height: 220px;
+  min-height: 280px;
   height: 100%;
   background: rgba(255, 255, 255, 0.08);
+}
+
+/* Мʼяке градієнтне злиття обкладинки з біомним фоном Hero — без різкого шва */
+.heroCoverWrap::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    var(--accent) 0%,
+    color-mix(in srgb, var(--accent) 74%, transparent) 24%,
+    color-mix(in srgb, var(--accent) 18%, transparent) 54%,
+    transparent 100%
+  );
+}
+
+.heroCoverWrap .coverOverlay {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(0, 0, 0, 0.22) 28%,
+    rgba(0, 0, 0, 0.42) 60%,
+    rgba(0, 0, 0, 0.42) 100%
+  );
 }
 
 .heroCoverWrap:hover .coverOverlay,
@@ -518,15 +568,39 @@
   .heroGrid {
     grid-template-columns: 1fr;
     gap: 0;
+    min-height: 0;
   }
 
   .heroMain {
-    padding: 112px var(--hero-px) 20px;
+    padding: 80px var(--hero-px) 24px;
   }
 
   .heroCoverWrap {
-    height: 220px;
-    min-height: 220px;
+    height: 240px;
+    min-height: 240px;
+  }
+
+  .heroCoverWrap::before {
+    background: linear-gradient(
+      180deg,
+      var(--accent) 0%,
+      color-mix(in srgb, var(--accent) 55%, transparent) 30%,
+      transparent 72%
+    );
+  }
+
+  .heroCoverWrap .coverOverlay {
+    background: linear-gradient(
+      180deg,
+      transparent 0%,
+      rgba(0, 0, 0, 0.24) 30%,
+      rgba(0, 0, 0, 0.42) 65%,
+      rgba(0, 0, 0, 0.42) 100%
+    );
+  }
+
+  .infoCard.infoCard {
+    border-radius: 0 0 24px 24px;
   }
 
   .statsSecondary {
@@ -538,8 +612,9 @@
   height: 100%;
   overflow: hidden;
   position: relative;
-  border-radius: 0;
-  box-shadow: none;
+  border-radius: 0 0 32px 32px;
+  background: var(--accent);
+  box-shadow: 0 12px 30px rgba(13, 13, 15, 0.1);
   padding: 0;
 }
 
@@ -574,6 +649,7 @@
 .coverOverlay {
   position: absolute;
   inset: 0;
+  z-index: 2;
   background: rgba(0, 0, 0, 0.4);
   display: flex;
   align-items: center;
@@ -646,35 +722,91 @@
 .infoTitle {
   font-family: inherit;
   font-weight: 500;
-  font-size: clamp(32px, 5vw, 52px);
+  font-size: clamp(36px, 4.8vw, 58px);
   letter-spacing: -0.04em;
-  line-height: 1.1;
+  line-height: 1.07;
   color: #ffffff;
   margin: 0;
   overflow-wrap: break-word;
 }
 
 .infoDesc {
-  font-size: 16px;
-  color: rgba(255, 255, 255, 0.85);
-  margin-top: 8px;
+  font-size: clamp(16px, 1.35vw, 18px);
+  color: rgba(255, 255, 255, 0.86);
+  margin: 10px 0 0;
   line-height: 1.45;
 }
 
 .metaRow {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
-  margin-top: 18px;
+  margin-top: 20px;
 }
 
 .metaChip {
-  padding: 6px 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
-  font-size: 14px;
+  background: rgba(255, 255, 255, 0.14);
+  border: none;
+  font-family: inherit;
+  font-size: 13.5px;
   font-weight: 500;
+  line-height: 1.25;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.metaMono {
+  font-variant-numeric: tabular-nums;
+}
+
+.metaChipBtn,
+.metaChipAction {
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.18);
   color: #ffffff;
+  transition: background 0.16s ease, scale 0.14s ease;
+}
+
+.metaChipAction {
+  background: rgba(255, 255, 255, 0.22);
+  font-weight: 600;
+}
+
+.metaChipBtn:hover,
+.metaChipAction:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.metaChipBtn:active,
+.metaChipAction:active {
+  scale: 0.96;
+}
+
+.metaChipBtn:focus-visible,
+.metaChipAction:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.metaChipIcon {
+  font-size: 14px !important;
+  opacity: 0.85;
+}
+
+.metaChipChevron {
+  font-size: 16px !important;
+  margin-left: -2px;
+  opacity: 0.85;
+  transition: transform 0.16s ease;
+}
+
+.metaChipAction:hover .metaChipChevron {
+  transform: translateX(2px);
 }
 
 .statsMini {
@@ -682,7 +814,7 @@
   grid-template-columns: repeat(4, 1fr);
   gap: 10px;
   margin-top: auto;
-  padding-top: 22px;
+  padding-top: 24px;
 }
 
 @media (max-width: 560px) {
@@ -692,28 +824,72 @@
 }
 
 .statTile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  font-family: inherit;
   background: rgba(255, 255, 255, 0.14);
-  border-radius: 16px;
-  padding: 14px 16px;
+  border: none;
+  border-radius: 18px;
+  padding: 15px 18px;
+  cursor: pointer;
+  transition: background 0.18s ease, scale 0.14s ease;
+}
+
+.statTile:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.statTile:active {
+  scale: 0.97;
+}
+
+.statTile:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
 }
 
 .statValue {
   display: block;
   font-family: inherit;
   font-weight: 500;
-  font-size: 32px;
+  font-size: clamp(30px, 2.6vw, 36px);
   letter-spacing: -0.03em;
-  line-height: 1.1;
+  line-height: 1.08;
+  font-variant-numeric: tabular-nums;
   color: #ffffff;
+}
+
+.statLabelRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 6px;
+  margin-top: 5px;
 }
 
 .statLabel {
   display: block;
   font-weight: 500;
-  font-size: 16px;
-  letter-spacing: -0.04em;
-  color: rgba(255, 255, 255, 0.75);
-  margin-top: 3px;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.statArrow {
+  font-size: 14px !important;
+  color: rgba(255, 255, 255, 0.55);
+  opacity: 0;
+  transform: translate(-2px, 2px);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.statTile:hover .statArrow,
+.statTile:focus-visible .statArrow {
+  opacity: 1;
+  transform: translate(0, 0);
 }
 
 /* ---------- «Показати більше» (коли контент не влазить) ---------- */
@@ -763,7 +939,12 @@
 
 @media (max-width: 1100px) {
   .rowTop {
-    height: 340px;
+    min-height: 350px;
+    height: auto;
+  }
+
+  .heroGrid {
+    min-height: 350px;
   }
 
   .slot {
@@ -825,5 +1006,21 @@
 
   .slotTypeInfo {
     max-height: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slotHighlighted {
+    animation: none;
+    outline: 3px solid var(--page-dragover, #1d1a22);
+    outline-offset: 3px;
+  }
+
+  .topBackBtn,
+  .topIconBtn,
+  .metaChipBtn,
+  .metaChipAction,
+  .statTile {
+    transition: none !important;
   }
 }

@@ -83,7 +83,7 @@ describe('PlayersSection', () => {
     setup()
     const dialog = await openFullscreen()
     api.post.mockResolvedValue({ data: { id: 3 } })
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Додати' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Новий персонаж' }))
     // Чернетка відкрилась в редакторі — окремим (другим) порталом поверх секції
     const titleEl = await screen.findByLabelText('Нікнейм гравця')
     // Нікнейм — contenteditable, друкуємо через input-події редактора

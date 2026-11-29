@@ -2,17 +2,24 @@
 
 .card {
   --accent: #A63C39;
-  background: var(--accent);
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--accent) 92%, #ffffff) 0%,
+    var(--accent) 52%,
+    color-mix(in srgb, var(--accent) 93%, #000000) 100%
+  );
   color: #ffffff;
   border-radius: 28px;
   /* Без нижнього відступу: контент може сягати самого низу картки */
-  padding: 26px 26px 0;
+  padding: 24px 24px 0;
   font-family: inherit;
   display: flex;
   flex-direction: column;
   min-width: 0;
   height: 100%;
-  box-shadow: 0 1px 3px rgba(13, 13, 15, 0.08), 0 14px 30px rgba(13, 13, 15, 0.12);
+  box-shadow:
+    0 2px 10px rgba(13, 13, 15, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 /* Повноекранна модалка: нижні кути контентної картки — прямі */
@@ -24,28 +31,31 @@
 .sectionHeader {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
   gap: 12px;
-  margin-bottom: 18px;
+  margin-bottom: 16px;
   flex-wrap: wrap;
 }
 
 .sectionTitle {
   font-weight: 500;
-  font-size: 32px;
+  font-size: clamp(22px, 2.2vw, 28px);
   letter-spacing: -0.03em;
   line-height: 1.15;
   color: #ffffff;
   margin: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 .emptyMsg {
+  grid-column: 1 / -1;
   font-size: 14px;
   font-weight: 500;
   color: rgba(255, 255, 255, 0.88);
   background: rgba(255, 255, 255, 0.08);
+  border: 1px dashed rgba(255, 255, 255, 0.22);
   border-radius: var(--r-md, 16px);
-  padding: 16px 14px;
+  padding: 18px 16px;
   text-align: center;
   margin: 4px 0;
 }
@@ -140,16 +150,20 @@
   font-family: inherit;
   font-weight: 600 !important;
   font-size: 14px !important;
-  letter-spacing: -0.03em !important;
+  letter-spacing: -0.02em !important;
   text-transform: none !important;
-  padding: 8px 16px !important;
+  padding: 7px 15px !important;
   box-shadow: none !important;
-  transition: transform 0.15s ease, background 0.15s ease !important;
+  transition: scale 0.15s ease, background 0.15s ease !important;
 }
 
 .sectionHeader :global(.MuiButton-contained:hover) {
-  background: #cdcdcd !important;
+  background: color-mix(in srgb, #ffffff 88%, var(--accent)) !important;
   box-shadow: none !important;
+}
+
+.sectionHeader :global(.MuiButton-contained:active) {
+  scale: 0.96;
 }
 
 @media (max-width: 900px) {

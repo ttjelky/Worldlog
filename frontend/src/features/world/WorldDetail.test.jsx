@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, waitFor, cleanup } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, cleanup } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import api from '../../api'
@@ -170,5 +170,19 @@ describe('WorldDetail RBAC & layout isolation', () => {
     expect(screen.getByText('Bookmarks')).not.toBeNull()
     expect(screen.getByText('Wiki')).not.toBeNull()
     expect(screen.getByText('Relationships')).not.toBeNull()
+  })
+
+  it('jumps to section on Hero stat click', async () => {
+    const scrollSpy = vi.fn()
+    Element.prototype.scrollIntoView = scrollSpy
+
+    renderWorld('/app/worlds/4', { 4: 'owner' })
+    await waitFor(() => {
+      expect(screen.getByText('Світ #4')).not.toBeNull()
+    })
+
+    const locStatBtn = screen.getByRole('button', { name: /Перейти до секції Локації/ })
+    fireEvent.click(locStatBtn)
+    expect(scrollSpy).toHaveBeenCalledTimes(1)
   })
 })
