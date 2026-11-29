@@ -7,7 +7,7 @@ import { glyphToPath } from './PixelIcon'
 import * as icons from './icons'
 
 describe('pixel glyphs', () => {
-  it('every glyph is a strict 12×12 grid of "#" and "."', () => {
+  it('every glyph is a strict 16×16 grid of "#" and "."', () => {
     for (const [name, rows] of Object.entries(GLYPHS)) {
       expect(rows.length, `${name}: rows`).toBe(GRID)
       rows.forEach((row, i) => {

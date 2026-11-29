@@ -1,5 +1,9 @@
 import { Button, IconButton, Tooltip } from '@mui/material'
-import { ArrowBack as ArrowBackIcon, CheckRounded as CheckRoundedIcon, RestartAlt as RestartAltIcon, SettingsOutlined as SettingsOutlinedIcon, ShareOutlined as ShareOutlinedIcon } from '../../shared/components/PixelIcon/icons'
+import ArrowBackIcon from '@mui/icons-material/ArrowBack'
+import CheckRoundedIcon from '@mui/icons-material/CheckRounded'
+import RestartAltIcon from '@mui/icons-material/RestartAlt'
+import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined'
+import ShareOutlinedIcon from '@mui/icons-material/ShareOutlined'
 import styles from './WorldDetail.module.css'
 
 export default function WorldTopBar({
