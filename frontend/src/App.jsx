@@ -105,6 +105,18 @@ function WorldDetailRoute({ onBack }) {
   return <WorldDetail key={worldId} onBack={onBack} />
 }
 
+function PublicWorldRoute() {
+  const { worldId } = useParams()
+  const navigate = useNavigate()
+  return (
+    <FeedbackProvider>
+      <UndoProvider>
+        <WorldDetail key={worldId} onBack={() => navigate('/')} />
+      </UndoProvider>
+    </FeedbackProvider>
+  )
+}
+
 function AppRoutes({ start, back }) {
   return (
     <>
@@ -115,6 +127,7 @@ function AppRoutes({ start, back }) {
       <Suspense fallback={<RouteFallback />}>
       <Routes>
         <Route path="/" element={<Landing onStart={start} />} />
+        <Route path="/worlds/:worldId" element={<PublicWorldRoute />} />
         <Route path="/login" element={<PublicRoute><Auth /></PublicRoute>} />
         <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
         <Route

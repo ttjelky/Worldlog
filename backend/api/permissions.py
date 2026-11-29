@@ -34,6 +34,8 @@ class IsOwnerOrMember(BasePermission):
             return False
         if request.method in SAFE_METHODS and world.is_public:
             return True
+        if not request.user or not request.user.is_authenticated:
+            return False
         if world.owner_id == request.user.id:
             return True
         return world.memberships.filter(
@@ -41,20 +43,24 @@ class IsOwnerOrMember(BasePermission):
         ).exists()
 
     def has_permission(self, request, view):
-        if not request.user.is_authenticated:
-            return False
         world_id = getattr(view, 'kwargs', {}).get('world_id')
         if not world_id:
+            # Анонімний перегляд публічного світу через WorldViewSet.retrieve
+            if request.method in SAFE_METHODS and getattr(view, 'action', None) == 'retrieve':
+                return True
+            if not request.user or not request.user.is_authenticated:
+                return False
             # Поза контекстом світу (список світів, друзі, пошук) —
             # фільтрація за доступом відбувається в queryset в'ю.
             return True
         world = _get_world_from_view(view)
         if world is None:
-            # Світу з таким id нема — queryset і так буде порожнім,
-            # а create поверне 404. Витоку тут бути не може.
-            return True
+            # Світу з таким id нема — для аноніма без доступу, для юзера queryset порожній.
+            return bool(request.user and request.user.is_authenticated)
         if request.method in SAFE_METHODS and world.is_public:
             return True
+        if not request.user or not request.user.is_authenticated:
+            return False
         if world.owner_id == request.user.id:
             return True
         return world.memberships.filter(

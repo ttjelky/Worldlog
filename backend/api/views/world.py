@@ -25,12 +25,18 @@ class WorldViewSet(viewsets.ModelViewSet):
     parser_classes = [JSONParser, MultiPartParser, FormParser]
 
     def get_permissions(self):
+        if self.action == 'retrieve':
+            return [IsOwnerOrMember()]
         if self.action in ('update', 'partial_update', 'destroy'):
             return [permissions.IsAuthenticated(), IsWorldOwner()]
         return [permissions.IsAuthenticated(), IsOwnerOrMember()]
 
     def get_queryset(self):
         qs = world_list_queryset(self.request.user)
+        if not self.request.user.is_authenticated:
+            if self.action == 'retrieve':
+                return qs.filter(is_public=True).distinct()
+            return qs.none()
         membership_filter = Q(owner=self.request.user) | Q(
             memberships__user=self.request.user,
             memberships__status=Membership.Status.ACTIVE,
@@ -49,7 +55,7 @@ class MembershipViewSet(RelatedViewSetMixin, viewsets.ModelViewSet):
 
     def get_permissions(self):
         if self.action in ('list', 'retrieve'):
-            return [permissions.IsAuthenticated(), IsOwnerOrMember()]
+            return [IsOwnerOrMember()]
         if self.action in ('update', 'partial_update'):
             return [permissions.IsAuthenticated(), IsWorldOwner()]
         if self.action == 'create':

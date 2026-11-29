@@ -157,6 +157,45 @@ class SecurityHardeningTests(APITestCaseBase):
         self.assertEqual(resp_search.status_code, status.HTTP_200_OK)
         self.assertIn(alice_world.pk, [w['id'] for w in resp_search.data])
 
+    def test_anonymous_guest_can_view_public_world_readonly_and_blocked_from_private(self):
+        """D1: анонімний гість бачить публічний світ у read-only, але приватний і мутації заблоковано."""
+        owner = User.objects.create_user(
+            username='d1owner', email='d1owner@test.com', password='Str0ng!Pass1'
+        )
+        pub_world = owner.worlds.create(name='Публічна вітрина', is_public=True)
+        priv_world = owner.worlds.create(name='Приватний світ', is_public=False)
+        Location.objects.create(world=pub_world, name='Спавн', x=0, y=64, z=0)
+
+        self.client.force_authenticate(user=None)
+        # Публічний світ + контент доступні на читання
+        self.assertEqual(
+            self.client.get(f'/api/worlds/{pub_world.pk}/').status_code, status.HTTP_200_OK
+        )
+        self.assertEqual(
+            self.client.get(f'/api/worlds/{pub_world.pk}/locations/').status_code,
+            status.HTTP_200_OK,
+        )
+        self.assertEqual(
+            self.client.get(f'/api/worlds/{pub_world.pk}/wiki/graph/').status_code,
+            status.HTTP_200_OK,
+        )
+        # Мутація на публічному світі заблокована
+        self.assertIn(
+            self.client.post(
+                f'/api/worlds/{pub_world.pk}/notes/', {'title': 'Спам'}, format='json'
+            ).status_code,
+            (status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN),
+        )
+        # Приватний світ та його контент недоступні
+        self.assertIn(
+            self.client.get(f'/api/worlds/{priv_world.pk}/').status_code,
+            (status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN, status.HTTP_404_NOT_FOUND),
+        )
+        self.assertIn(
+            self.client.get(f'/api/worlds/{priv_world.pk}/locations/').status_code,
+            (status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN),
+        )
+
     def test_location_screenshot_cross_world_idor_blocked(self):
         """A1: редактор Світу A не може завантажити фото в локацію чужого Світу B."""
         attacker = User.objects.create_user(

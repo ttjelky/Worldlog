@@ -7,6 +7,7 @@ import { useAuth } from '../../auth'
 import { queryKeys } from '../../shared/api/queryKeys'
 import Navbar from '../../shared/components/Navbar/Navbar'
 import { goSection } from '../../shared/utils/navigation'
+import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle'
 import { useFeedback } from '../../shared/feedback/FeedbackProvider'
 import ProfileHeader from './components/ProfileHeader'
 import ProfileStats from './components/ProfileStats'
@@ -80,6 +81,7 @@ export default function ProfilePage() {
   })
 
   const profileName = isOwnProfile ? currentUser?.username : username
+  useDocumentTitle(profileName ? `Профіль @${profileName}` : 'Профіль')
   const { data: profileWorlds = [] } = useQuery({
     queryKey: queryKeys.userWorlds(profileName),
     queryFn: () => api.get(`/users/${profileName}/worlds/`).then((r) => r.data),

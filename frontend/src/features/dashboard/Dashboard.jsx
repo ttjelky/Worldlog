@@ -18,6 +18,7 @@ import api from '../../api'
 import { queryKeys } from '../../shared/api/queryKeys'
 import Navbar from '../../shared/components/Navbar/Navbar'
 import { goSection } from '../../shared/utils/navigation'
+import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle'
 import { useFeedback } from '../../shared/feedback/FeedbackProvider'
 import { HomeWorldSection } from './components/HomeWorldSection'
 import { HomeInvitesSection } from './components/HomeInvitesSection'
@@ -225,6 +226,7 @@ export function WorldForm({ open, onClose, initial, onSubmit, submitting = false
 }
 
 export default function Dashboard() {
+  useDocumentTitle('Головна')
   const qc = useQueryClient()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)

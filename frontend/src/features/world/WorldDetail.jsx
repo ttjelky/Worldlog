@@ -1,11 +1,13 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, ButtonGroup, LinearProgress } from '@mui/material'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import api from '../../api'
+import { useAuth } from '../../auth'
 import { queryKeys } from '../../shared/api/queryKeys'
+import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle'
 import { useFeedback } from '../../shared/feedback/FeedbackProvider'
 import InfoCard from './InfoCard'
 import WorldEditDialog from './WorldEditDialog'
@@ -91,13 +93,17 @@ function buildCardContent({ world, worldId, red, green, userRole }) {
 export default function WorldDetail({ onBack }) {
   const { worldId } = useParams()
   const navigate = useNavigate()
+  const location = useLocation()
+  const [searchParams] = useSearchParams()
   const qc = useQueryClient()
+  const { user } = useAuth()
+  const isAuthenticated = Boolean(user)
   const { notify } = useFeedback()
   const handleBack = useCallback(() => {
     if (window.history.state && window.history.state.idx > 0) navigate(-1)
     else if (onBack) onBack()
-    else navigate('/app')
-  }, [navigate, onBack])
+    else navigate(isAuthenticated ? '/app' : '/')
+  }, [navigate, onBack, isAuthenticated])
 
   const {
     data: world,
@@ -111,11 +117,41 @@ export default function WorldDetail({ onBack }) {
     retry: 1,
   })
 
+  useDocumentTitle(world?.name || 'Світ')
+
+  const sectionParam = searchParams.get('section')
+  useEffect(() => {
+    if (!world || !sectionParam) return
+    const target = document.getElementById(`slot-${sectionParam}`)
+    if (target) {
+      requestAnimationFrame(() => {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      })
+    }
+  }, [world, sectionParam])
+
+  const handleShare = useCallback(() => {
+    const path = world?.is_public ? `/worlds/${worldId}` : `/app/worlds/${worldId}`
+    const url = `${window.location.origin}${path}`
+    navigator.clipboard
+      ?.writeText(url)
+      .then(() => {
+        notify(
+          world?.is_public
+            ? 'Публічне посилання на світ скопійовано'
+            : 'Посилання на світ скопійовано',
+        )
+      })
+      .catch(() => {
+        notify('Не вдалося скопіювати посилання')
+      })
+  }, [world?.is_public, worldId, notify])
+
   const isPublicGuest = !!world && world.is_public && !world.current_user_role
   const { data: myAccessRequests = [] } = useQuery({
     queryKey: queryKeys.myAccessRequests(),
     queryFn: () => api.get('/world-access-requests/mine/').then((r) => r.data),
-    enabled: isPublicGuest,
+    enabled: isPublicGuest && isAuthenticated,
   })
   const hasPendingRequest = myAccessRequests.some(
     (r) => String(r.world) === String(worldId) && r.status === 'pending',
@@ -287,6 +323,7 @@ export default function WorldDetail({ onBack }) {
           userRole={userRole}
           editMode={editMode}
           onBack={handleBack}
+          onShare={handleShare}
           onResetLayout={resetLayout}
           onOpenCardsMenu={() => setCardsMenuOpen(true)}
           onOpenEdit={() => setEditDialogOpen(true)}
@@ -297,18 +334,28 @@ export default function WorldDetail({ onBack }) {
         {isPublicGuest && (
           <div className={styles.publicBanner} role="status">
             <span>Публічний світ — режим перегляду</span>
-            <Button
-              size="small"
-              className={styles.worldEditBtn}
-              disabled={hasPendingRequest || requestAccessMutation.isPending}
-              onClick={() => requestAccessMutation.mutate()}
-            >
-              {hasPendingRequest
-                ? 'Запит надіслано'
-                : requestAccessMutation.isPending
-                  ? 'Надсилаємо…'
-                  : 'Запросити доступ'}
-            </Button>
+            {isAuthenticated ? (
+              <Button
+                size="small"
+                className={styles.worldEditBtn}
+                disabled={hasPendingRequest || requestAccessMutation.isPending}
+                onClick={() => requestAccessMutation.mutate()}
+              >
+                {hasPendingRequest
+                  ? 'Запит надіслано'
+                  : requestAccessMutation.isPending
+                    ? 'Надсилаємо…'
+                    : 'Запросити доступ'}
+              </Button>
+            ) : (
+              <Button
+                size="small"
+                className={styles.worldEditBtn}
+                onClick={() => navigate('/login', { state: { from: location } })}
+              >
+                Увійти, щоб долучитися
+              </Button>
+            )}
           </div>
         )}
 

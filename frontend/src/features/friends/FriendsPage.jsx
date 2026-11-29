@@ -20,6 +20,7 @@ import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue'
 import { getFriendshipAction } from '../../shared/utils/friendship'
 import Navbar from '../../shared/components/Navbar/Navbar'
 import { goSection } from '../../shared/utils/navigation'
+import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle'
 import { useFeedback } from '../../shared/feedback/FeedbackProvider'
 import UserAvatar from '../../shared/components/UserAvatar/UserAvatar'
 import FriendsList from './components/FriendsList'
@@ -28,6 +29,7 @@ import FriendsSkeleton from './components/FriendsSkeleton'
 import styles from './FriendsPage.module.css'
 
 export default function FriendsPage() {
+  useDocumentTitle('Друзі')
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const qc = useQueryClient()

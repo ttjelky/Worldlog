@@ -18,6 +18,7 @@ import { queryKeys } from '../../shared/api/queryKeys'
 import { plural } from '../../shared/utils/plural'
 import Navbar from '../../shared/components/Navbar/Navbar'
 import { goSection } from '../../shared/utils/navigation'
+import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle'
 import { useFeedback } from '../../shared/feedback/FeedbackProvider'
 import WorldCard, { getCompletionPercent } from '../../shared/components/WorldCard/WorldCard'
 import { WorldForm, emptyWorld } from '../dashboard/Dashboard'
@@ -38,6 +39,7 @@ const FILTER_OPTIONS = [
 ]
 
 export default function MyWorlds() {
+  useDocumentTitle('Мої світи')
   const qc = useQueryClient()
   const navigate = useNavigate()
   const { user: currentUser } = useAuth()

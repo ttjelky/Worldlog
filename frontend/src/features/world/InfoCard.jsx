@@ -104,9 +104,39 @@ export default function InfoCard({ world, worldId, userRole, accent }) {
           <h2 className={styles.infoTitle}>{world.name}</h2>
           <p className={styles.infoDesc}>{world.description || 'Немає опису'}</p>
           <div className={styles.metaRow}>
-            {world.seed && <span className={styles.metaChip}>Сід: {world.seed}</span>}
+            {world.seed && (
+              <button
+                type="button"
+                className={styles.metaChip}
+                style={{ border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}
+                title="Натисни, щоб скопіювати сід"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  navigator.clipboard?.writeText(String(world.seed)).then(() => {
+                    notify('Сід скопійовано')
+                  }).catch(() => {})
+                }}
+              >
+                Сід: {world.seed}
+              </button>
+            )}
             {world.game_version && <span className={styles.metaChip}>Версія: {world.game_version}</span>}
-            {world.server_address && <span className={styles.metaChip}>Сервер: {world.server_address}</span>}
+            {world.server_address && (
+              <button
+                type="button"
+                className={styles.metaChip}
+                style={{ border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}
+                title="Натисни, щоб скопіювати адресу сервера"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  navigator.clipboard?.writeText(String(world.server_address)).then(() => {
+                    notify('Адресу сервера скопійовано')
+                  }).catch(() => {})
+                }}
+              >
+                Сервер: {world.server_address}
+              </button>
+            )}
             {world.start_date && <span className={styles.metaChip}>Початок: {world.start_date}</span>}
             <span className={styles.metaChip}>Власник: {world.owner_username}</span>
             <span className={styles.metaChip}>Команда: {members.length + 1}</span>

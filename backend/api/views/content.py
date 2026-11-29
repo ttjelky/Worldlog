@@ -419,6 +419,11 @@ class WikiPageViewSet(RelatedViewSetMixin, viewsets.ModelViewSet):
     queryset = WikiPage.objects.all()
     serializer_class = WikiPageSerializer
 
+    def get_permissions(self):
+        if self.action == 'graph':
+            return [IsOwnerOrMember()]
+        return super().get_permissions()
+
     @action(detail=False, methods=['get'], url_path='graph')
     def graph(self, request, world_id=None):
         """Граф зв'язків вікі та елементів світу."""
@@ -484,18 +489,21 @@ class RelationshipViewSet(RelatedViewSetMixin, viewsets.ModelViewSet):
 class WorldEntitiesView(APIView):
     """Список сутностей світу для пікера зв'язків у картках."""
 
-    permission_classes = [permissions.IsAuthenticated, IsOwnerOrMember]
+    permission_classes = [IsOwnerOrMember]
 
     def get(self, request, world_id):
         world = World.objects.filter(pk=world_id).first()
         if world is None:
             return Response({'detail': 'Світ не знайдено.'}, status=status.HTTP_404_NOT_FOUND)
-        if (
-            not world.is_public
-            and world.owner_id != request.user.id
-            and not world.memberships.filter(user=request.user, status='active').exists()
-        ):
-            return Response({'detail': 'Доступ заборонено.'}, status=status.HTTP_403_FORBIDDEN)
+        if not world.is_public:
+            if (
+                not request.user.is_authenticated
+                or (
+                    world.owner_id != request.user.id
+                    and not world.memberships.filter(user=request.user, status='active').exists()
+                )
+            ):
+                return Response({'detail': 'Доступ заборонено.'}, status=status.HTTP_403_FORBIDDEN)
 
         q = request.query_params.get('q', '').strip()
         entity_type = request.query_params.get('type')

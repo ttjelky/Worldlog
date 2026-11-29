@@ -3,9 +3,12 @@ import { Button, IconButton } from '@mui/material'
 import AddPhotoAlternateOutlinedIcon from '@mui/icons-material/AddPhotoAlternateOutlined'
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft'
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
+import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import { STOCK_LOCATION_IMAGES } from '../../../../shared/stockImages'
+import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
+import { formatTpCommand, toNetherCoords } from '../../../../shared/utils/minecraft'
 import { categoryLabel } from '../shared/locationData'
 import sharedStyles from '../shared/section.module.css'
 import RelationshipList from '../shared/RelationshipList'
@@ -31,11 +34,20 @@ export default function LocationDetails({
   onDeleteShot,
   canEdit,
 }) {
+  const { notify } = useFeedback()
   const [isUploading, setIsUploading] = useState(false)
   const [activeIdx, setActiveIdx] = useState(0)
   const fileInputRef = useRef(null)
   const shots = location.screenshots || []
   const maxShots = 8
+  const nether = toNetherCoords(location.x, location.y, location.z)
+
+  const copyTp = (x, y, z, label) => {
+    const cmd = formatTpCommand(x, y, z)
+    navigator.clipboard?.writeText(cmd).then(() => {
+      notify(`${label}: ${cmd}`)
+    }).catch(() => {})
+  }
 
   useEffect(() => {
     setActiveIdx(0)
@@ -78,9 +90,50 @@ export default function LocationDetails({
         <h3 className={styles.detailsName}>{location.name}</h3>
         <div className={styles.detailsMeta}>
           <span className={`${styles.catPill} ${styles.detailsPill}`}>{category}</span>
-          <span className={styles.detailsCoords}>
-            {location.x} {location.y} {location.z}
-          </span>
+          <button
+            type="button"
+            className={styles.detailsCoords}
+            style={{
+              border: 'none',
+              background: 'rgba(255, 255, 255, 0.14)',
+              borderRadius: 999,
+              padding: '4px 10px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 5,
+              cursor: 'pointer',
+              fontFamily: 'inherit',
+            }}
+            title="Скопіювати команду /tp для Звичайного світу"
+            onClick={() => copyTp(location.x, location.y, location.z, 'Скопійовано')}
+          >
+            <span>
+              {location.x} {location.y} {location.z}
+            </span>
+            <ContentCopyIcon sx={{ fontSize: 13 }} />
+          </button>
+          <button
+            type="button"
+            className={styles.detailsCoords}
+            style={{
+              border: 'none',
+              background: 'rgba(255, 255, 255, 0.1)',
+              borderRadius: 999,
+              padding: '4px 10px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 5,
+              cursor: 'pointer',
+              fontFamily: 'inherit',
+            }}
+            title="Координати порталу в Незері (÷8). Натисни, щоб скопіювати /tp"
+            onClick={() => copyTp(nether.x, nether.y, nether.z, 'Незер /tp')}
+          >
+            <span>
+              Незер: {nether.x} {nether.y} {nether.z}
+            </span>
+            <ContentCopyIcon sx={{ fontSize: 13 }} />
+          </button>
         </div>
       </div>
 

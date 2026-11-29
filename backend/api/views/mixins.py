@@ -36,12 +36,17 @@ def _world_count_subquery(model, **extra_filters):
 def world_list_queryset(user):
     """Світи з лічильниками через корельовані підзапити (без Cartesian JOIN),
     select_related для власника та prefetch лише своїх memberships."""
+    my_memberships_qs = (
+        Membership.objects.filter(user=user)
+        if getattr(user, 'is_authenticated', False)
+        else Membership.objects.none()
+    )
     return (
         World.objects.select_related('owner', 'owner__profile')
         .prefetch_related(
             Prefetch(
                 'memberships',
-                queryset=Membership.objects.filter(user=user),
+                queryset=my_memberships_qs,
                 to_attr='my_membership',
             )
         )
@@ -113,11 +118,11 @@ def annotate_user_counts(queryset):
 
 
 class RelatedViewSetMixin:
-    permission_classes = [permissions.IsAuthenticated, IsOwnerOrMember]
+    permission_classes = [IsOwnerOrMember]
 
     def get_permissions(self):
         if self.action in ('list', 'retrieve'):
-            return [permissions.IsAuthenticated(), IsOwnerOrMember()]
+            return [IsOwnerOrMember()]
         return [permissions.IsAuthenticated(), IsWorldEditorOrAbove()]
 
     def get_queryset(self):

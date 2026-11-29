@@ -2,6 +2,7 @@ import { Button } from '@mui/material'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import PaletteOutlinedIcon from '@mui/icons-material/PaletteOutlined'
+import ShareOutlinedIcon from '@mui/icons-material/ShareOutlined'
 import TuneIcon from '@mui/icons-material/Tune'
 import ViewListIcon from '@mui/icons-material/ViewList'
 import backBtnStyles from '../../shared/styles/backButton.module.css'
@@ -11,6 +12,7 @@ export default function WorldTopBar({
   userRole,
   editMode,
   onBack,
+  onShare,
   onResetLayout,
   onOpenCardsMenu,
   onOpenEdit,
@@ -29,6 +31,13 @@ export default function WorldTopBar({
             Скинути
           </Button>
         )}
+        <Button
+          className={styles.worldEditBtn}
+          onClick={onShare}
+          startIcon={<ShareOutlinedIcon />}
+        >
+          Поділитися
+        </Button>
         <Button
           className={styles.worldEditBtn}
           onClick={onOpenCardsMenu}
