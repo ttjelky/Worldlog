@@ -720,10 +720,10 @@
 /* ---------- Інфокартка світу ---------- */
 
 .infoTitle {
-  font-family: inherit;
-  font-weight: 500;
+  font-family: 'Minecraft Ten', 'Inter', sans-serif;
+  font-weight: 400;
   font-size: clamp(36px, 4.8vw, 58px);
-  letter-spacing: -0.04em;
+  letter-spacing: 0.02em;
   line-height: 1.07;
   color: #ffffff;
   margin: 0;
