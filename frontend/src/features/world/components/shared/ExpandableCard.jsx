@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo, useRef, useState, useCallback, useEffect } from 'react'
 import { createPortal } from 'react-dom'
-import { Close as CloseIcon, Fullscreen as FullscreenIcon, FullscreenExit as FullscreenExitIcon, OpenInFull as OpenInFullIcon } from '../../../../shared/components/PixelIcon/icons'
+import { Fullscreen as FullscreenIcon, OpenInFull as OpenInFullIcon } from '../../../../shared/components/PixelIcon/icons'
 import {
   hasMuiModalOpen,
   isTopModal,
@@ -320,32 +320,22 @@ export default function ExpandableCard({
                 onAnimationEnd={onModalAnimEnd}
                 onTransitionEnd={onModalTransitionEnd}
               >
-                <div className={styles.modalControls}>
-                  <button
-                    type="button"
-                    className={styles.fullBtn}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      toggleFull()
-                    }}
-                    aria-label={full ? 'Згорнути з повного екрана' : 'На весь екран'}
-                    title={full ? 'Згорнути з повного екрана' : 'На весь екран'}
-                  >
-                    {full ? <FullscreenExitIcon fontSize="small" /> : <FullscreenIcon fontSize="small" />}
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.closeBtn}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      close()
-                    }}
-                    aria-label="Закрити"
-                    title="Закрити"
-                  >
-                    <CloseIcon fontSize="small" />
-                  </button>
-                </div>
+                {!effectiveFull && (
+                  <div className={styles.modalControls}>
+                    <button
+                      type="button"
+                      className={styles.fullBtn}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        toggleFull()
+                      }}
+                      aria-label="На весь екран"
+                      title="На весь екран"
+                    >
+                      <FullscreenIcon fontSize="small" />
+                    </button>
+                  </div>
+                )}
                 <div className={`${styles.modalContent} ${effectiveFull ? 'wl-modal-full' : ''}`}>
                   {typeof expandedContent === 'function'
                     ? expandedContent({ close })

@@ -357,7 +357,7 @@ export default function WorldDetail({ onBack }) {
             <div key={rowIndex} className={styles.rowWrapper}>
               {editMode && rowIndex > 0 && (
                 <div className={styles.rowControls}>
-                  <span className={styles.rowLabel}>Ряд {rowIndex + 1}</span>
+                  <span className={styles.rowLabel}>Ряд {rowIndex}</span>
                   <ButtonGroup className={styles.cardsPerRowGroup}>
                     {[1, 2, 3].map((value) => (
                       <Button

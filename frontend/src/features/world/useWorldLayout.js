@@ -6,28 +6,28 @@ export const LOCKED_CARDS = ['info']
 export const CARD_META = {
   info:          { row: 0, slotClass: 'slotTypeInfo' },
   players:       { row: 1, slotClass: 'slotTypePlayers' },
-  locations:     { row: 1, slotClass: 'slotTypeLocations' },
-  todos:         { row: 2, slotClass: 'slotTypeTodos' },
+  notes:         { row: 1, slotClass: 'slotTypeNotes' },
+  todos:         { row: 1, slotClass: 'slotTypeTodos' },
   history:       { row: 2, slotClass: 'slotTypeHistory' },
-  notes:         { row: 3, slotClass: 'slotTypeNotes' },
+  locations:     { row: 2, slotClass: 'slotTypeLocations' },
   projects:      { row: 3, slotClass: 'slotTypeProjects' },
+  ideas:         { row: 3, slotClass: 'slotTypeIdeas' },
+  wiki:          { row: 4, slotClass: 'slotTypeWiki' },
   bookmarks:     { row: 4, slotClass: 'slotTypeBookmarks' },
-  ideas:         { row: 4, slotClass: 'slotTypeIdeas' },
-  wiki:          { row: 5, slotClass: 'slotTypeWiki' },
   relationships: { row: 5, slotClass: 'slotTypeRelationships' },
 }
 
 export const DEFAULT_CARDS = [
   { id: 'info', row: 0 },
   { id: 'players', row: 1 },
-  { id: 'locations', row: 1 },
-  { id: 'todos', row: 2 },
+  { id: 'notes', row: 1 },
+  { id: 'todos', row: 1 },
   { id: 'history', row: 2 },
-  { id: 'notes', row: 3 },
+  { id: 'locations', row: 2 },
   { id: 'projects', row: 3 },
+  { id: 'ideas', row: 3 },
+  { id: 'wiki', row: 4 },
   { id: 'bookmarks', row: 4 },
-  { id: 'ideas', row: 4 },
-  { id: 'wiki', row: 5 },
   { id: 'relationships', row: 5 },
 ]
 

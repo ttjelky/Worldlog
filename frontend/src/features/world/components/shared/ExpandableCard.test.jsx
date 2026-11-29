@@ -40,7 +40,7 @@ describe('ExpandableCard mobile close and filters (A2)', () => {
     )
   }
 
-  it('renders a close button inside expanded modal and enables full filters on mobile', () => {
+  it('renders only fullscreen button inside expanded modal and enables full filters on mobile', () => {
     const origMatchMedia = window.matchMedia
     window.matchMedia = (q) => ({
       matches: q.includes('768px'),
@@ -59,9 +59,10 @@ describe('ExpandableCard mobile close and filters (A2)', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Розгорнути картку' }))
       expect(screen.getByRole('dialog')).not.toBeNull()
       expect(screen.getByText('FILTERS_VISIBLE')).not.toBeNull()
+      expect(screen.queryByRole('button', { name: 'На весь екран' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Закрити' })).toBeNull()
 
-      const closeBtn = screen.getByRole('button', { name: 'Закрити' })
-      fireEvent.click(closeBtn)
+      fireEvent.keyDown(document, { key: 'Escape' })
       expect(screen.queryByRole('dialog')).toBeNull()
       expect(document.body.style.overflow).toBe('')
     } finally {
@@ -82,7 +83,7 @@ describe('ExpandableCard mobile close and filters (A2)', () => {
     expect(screen.getByRole('dialog')).not.toBeNull()
     expect(document.body.style.overflow).toBe('hidden')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Закрити' }))
+    fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(document.body.style.overflow).toBe('')
   })

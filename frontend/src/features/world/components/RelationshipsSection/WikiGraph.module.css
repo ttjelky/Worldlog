@@ -5,9 +5,35 @@
 }
 
 .empty {
-  text-align: center;
-  padding: 48px 24px;
-  color: var(--card-muted);
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  text-align: left;
+  padding: 40px 24px;
+  margin: auto 0;
+  font-family: 'Minecraft 1.1', 'Inter', sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.45;
+  color: var(--card-subtle);
+  background: transparent;
+  border: none;
+}
+
+.empty::before {
+  content: '';
+  display: block;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  flex-shrink: 0;
+  background-color: currentColor;
+  -webkit-mask: url('../../../../assets/icons/empty-chest.svg') center / contain no-repeat;
+  mask: url('../../../../assets/icons/empty-chest.svg') center / contain no-repeat;
+  opacity: 0.78;
 }
 
 /* ---------- Полотно графа ---------- */

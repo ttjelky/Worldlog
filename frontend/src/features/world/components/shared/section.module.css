@@ -117,15 +117,35 @@
 
 .emptyMsg {
   grid-column: 1 / -1;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--card-muted);
-  background: var(--card-tile);
-  border: 1px dashed var(--card-border-strong);
-  border-radius: var(--r-md, 16px);
-  padding: 18px 16px;
-  text-align: center;
-  margin: 4px 0;
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  font-family: 'Minecraft 1.1', 'Inter', sans-serif;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.45;
+  color: var(--card-subtle);
+  background: transparent;
+  border: none;
+  padding: 20px 16px;
+  text-align: left;
+  margin: auto 0;
+}
+
+.emptyMsg::before {
+  content: '';
+  display: block;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  flex-shrink: 0;
+  background-color: currentColor;
+  -webkit-mask: url('../../../../assets/icons/empty-chest.svg') center / contain no-repeat;
+  mask: url('../../../../assets/icons/empty-chest.svg') center / contain no-repeat;
+  opacity: 0.78;
 }
 
 /* Пошук для повноекранного режиму секцій (на тональній картці) */
