@@ -411,3 +411,50 @@ class MembershipCreateTests(APITestCaseBase):
         m = Membership.objects.get(world=self.world, user=self.invitee)
         self.assertEqual(m.status, Membership.Status.ACTIVE)
         self.assertEqual(m.role, Membership.Role.EDITOR)
+
+
+class WorldStockCoverTests(MediaTestMixin, APITestCaseBase):
+    """Вибір стокової обкладинки світу при створенні та взаємодія з кастомним cover_image."""
+
+    def setUp(self):
+        super().setUp()
+        self.owner = User.objects.create_user(
+            username='coverowner', email='cover@test.com', password='Str0ng!Pass1'
+        )
+        self.client.force_authenticate(self.owner)
+
+    def test_create_world_with_valid_stock_cover(self):
+        resp = self.client.post(
+            '/api/worlds/',
+            {'name': 'Крижаний світ', 'stock_cover': 'frozen-shipwreck'},
+            format='multipart',
+        )
+        self.assertEqual(resp.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(resp.data['stock_cover'], 'frozen-shipwreck')
+        self.assertIsNone(resp.data['cover_image_url'])
+
+    def test_create_world_with_invalid_stock_cover_returns_400(self):
+        resp = self.client.post(
+            '/api/worlds/',
+            {'name': 'Невалідний', 'stock_cover': 'not-a-real-cover'},
+            format='multipart',
+        )
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('stock_cover', resp.data)
+
+    def test_uploading_custom_cover_clears_stock_cover(self):
+        create_resp = self.client.post(
+            '/api/worlds/',
+            {'name': 'Світ зі стоком', 'stock_cover': 'birch-forest'},
+            format='multipart',
+        )
+        world_id = create_resp.data['id']
+        gif = SimpleUploadedFile('cover.gif', GIF_1PX, content_type='image/gif')
+        patch_resp = self.client.patch(
+            f'/api/worlds/{world_id}/',
+            {'cover_image': gif},
+            format='multipart',
+        )
+        self.assertEqual(patch_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(patch_resp.data['stock_cover'], '')
+        self.assertIsNotNone(patch_resp.data['cover_image_url'])

@@ -1,11 +1,10 @@
-import { Button } from '@mui/material'
+import { Button, IconButton, Tooltip } from '@mui/material'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import PaletteOutlinedIcon from '@mui/icons-material/PaletteOutlined'
+import CheckRoundedIcon from '@mui/icons-material/CheckRounded'
+import DashboardCustomizeOutlinedIcon from '@mui/icons-material/DashboardCustomizeOutlined'
+import RestartAltIcon from '@mui/icons-material/RestartAlt'
+import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined'
 import ShareOutlinedIcon from '@mui/icons-material/ShareOutlined'
-import TuneIcon from '@mui/icons-material/Tune'
-import ViewListIcon from '@mui/icons-material/ViewList'
-import backBtnStyles from '../../shared/styles/backButton.module.css'
 import styles from './WorldDetail.module.css'
 
 export default function WorldTopBar({
@@ -15,61 +14,68 @@ export default function WorldTopBar({
   onShare,
   onResetLayout,
   onOpenCardsMenu,
-  onOpenEdit,
-  onOpenTheme,
+  onOpenSettings,
   onToggleEditMode,
 }) {
+  if (editMode) {
+    return (
+      <div className={styles.topBar}>
+        <div className={styles.topActions}>
+          <Button
+            className={styles.topEditPillBtn}
+            onClick={onResetLayout}
+            startIcon={<RestartAltIcon fontSize="small" />}
+          >
+            Скинути
+          </Button>
+          <Button
+            className={styles.topEditDoneBtn}
+            onClick={onToggleEditMode}
+            startIcon={<CheckRoundedIcon fontSize="small" />}
+          >
+            Готово
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className={styles.topBar}>
-      <Button className={backBtnStyles.backBtn} onClick={onBack}>
+      <Button className={styles.topBackBtn} onClick={onBack}>
         <ArrowBackIcon fontSize="small" />
         Назад
       </Button>
       <div className={styles.topActions}>
-        {editMode && (
-          <Button className={styles.resetBtn} onClick={onResetLayout}>
-            Скинути
-          </Button>
-        )}
-        <Button
-          className={styles.worldEditBtn}
-          onClick={onShare}
-          startIcon={<ShareOutlinedIcon />}
-        >
-          Поділитися
-        </Button>
-        <Button
-          className={styles.worldEditBtn}
-          onClick={onOpenCardsMenu}
-          startIcon={<ViewListIcon />}
-        >
-          Картки
-        </Button>
-        {userRole === 'owner' && (
-          <Button
-            className={styles.worldEditBtn}
-            onClick={onOpenEdit}
-            startIcon={<EditOutlinedIcon />}
+        <Tooltip title="Поділитися">
+          <IconButton
+            className={styles.topIconBtn}
+            onClick={onShare}
+            aria-label="Поділитися"
           >
-            Світ
-          </Button>
-        )}
-        {userRole === 'owner' && (
-          <Button
-            className={styles.worldEditBtn}
-            onClick={onOpenTheme}
-            startIcon={<PaletteOutlinedIcon />}
+            <ShareOutlinedIcon fontSize="small" />
+          </IconButton>
+        </Tooltip>
+        <Tooltip title="Сітка та картки">
+          <IconButton
+            className={styles.topIconBtn}
+            onClick={onOpenCardsMenu}
+            aria-label="Сітка та картки"
           >
-            Тема
-          </Button>
+            <DashboardCustomizeOutlinedIcon fontSize="small" />
+          </IconButton>
+        </Tooltip>
+        {userRole === 'owner' && (
+          <Tooltip title="Налаштування світу">
+            <IconButton
+              className={styles.topIconBtn}
+              onClick={onOpenSettings}
+              aria-label="Налаштування світу"
+            >
+              <SettingsOutlinedIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
         )}
-        <Button
-          className={`${styles.editBtn} ${styles.gridToggleBtn} ${editMode ? styles.editBtnActive : ''}`}
-          onClick={onToggleEditMode}
-          startIcon={<TuneIcon />}
-        >
-          {editMode ? 'Готово' : 'Сітка'}
-        </Button>
       </div>
     </div>
   )

@@ -14,7 +14,7 @@ import Navbar from '../../shared/components/Navbar/Navbar'
 import { goSection } from '../../shared/utils/navigation'
 import { useFeedback } from '../../shared/feedback/FeedbackProvider'
 import UserAvatar from '../../shared/components/UserAvatar/UserAvatar'
-import { stockCoverFor } from '../../shared/stockImages'
+import { getWorldCoverUrl } from '../../shared/stockImages'
 import SearchSkeleton from './components/SearchSkeleton'
 import styles from './SearchPage.module.css'
 
@@ -408,7 +408,7 @@ function UserRow({ user, action, busy, onAdd, onCancel, onAccept, onNavigate }) 
 function WorldSearchResult({ world, index = 0, showAccess = true, accessSent, onRequestAccess, loading, onNavigate }) {
   const percent = world.todos_count ? Math.round((world.todos_done / world.todos_count) * 100) : 0
   const variant = index % 2 === 0 ? styles.cardSky : styles.cardSlate
-  const coverSrc = world.cover_image_url || stockCoverFor(world.id)
+  const coverSrc = getWorldCoverUrl(world)
 
   return (
     <article

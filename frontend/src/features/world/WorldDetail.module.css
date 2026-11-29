@@ -1,19 +1,64 @@
 .page {
+  --page-px: clamp(16px, 3vw, 20px);
+  --hero-px: clamp(20px, 3vw, 36px);
+  position: relative;
   min-height: 100vh;
   background: var(--page-bg, #F4FBC3);
   color: var(--page-ink, inherit);
-  padding: clamp(20px, 4vw, 40px) clamp(16px, 3vw, 20px) 80px;
+  padding: 0 var(--page-px) 80px;
   font-family: inherit;
+  overflow-x: clip;
 }
 
-/* ---------- Топ-бар ---------- */
+/* ---------- Топ-бар (скролиться зі сторінкою; у режимі сітки — фіксований) ---------- */
 
 .topBar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
+  padding: 16px var(--hero-px);
+  pointer-events: none;
+}
+
+.page.editMode .topBar {
+  position: fixed;
+}
+
+.topBar > * {
+  pointer-events: auto;
+}
+
+.topBackBtn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  font-family: inherit !important;
+  font-weight: 600 !important;
+  font-size: 14px !important;
+  line-height: 1 !important;
+  min-width: 0 !important;
+  padding: 10px 16px !important;
+  border-radius: 999px !important;
+  text-transform: none !important;
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.16) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: none !important;
+  transition: background 0.2s ease !important;
+}
+
+.topBackBtn:hover {
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.26) !important;
 }
 
 .topActions {
@@ -23,7 +68,112 @@
   gap: 8px;
 }
 
-.editBtn {
+.topIconBtn {
+  width: 40px !important;
+  height: 40px !important;
+  border-radius: 50% !important;
+  background: rgba(255, 255, 255, 0.16) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #ffffff !important;
+  box-shadow: none !important;
+  transition: background 0.2s ease, transform 0.15s ease !important;
+}
+
+.topIconBtn:hover {
+  background: rgba(255, 255, 255, 0.26) !important;
+}
+
+.topEditPillBtn {
+  font-family: inherit !important;
+  font-weight: 600 !important;
+  font-size: 14px !important;
+  border-radius: 999px !important;
+  text-transform: none !important;
+  padding: 8px 18px !important;
+  color: #ffffff !important;
+  background: rgba(14, 18, 26, 0.56) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18) !important;
+  transition: background 0.2s ease !important;
+}
+
+.topEditPillBtn:hover {
+  background: rgba(14, 18, 26, 0.72) !important;
+}
+
+.topEditDoneBtn {
+  font-family: inherit !important;
+  font-weight: 600 !important;
+  font-size: 14px !important;
+  border-radius: 999px !important;
+  text-transform: none !important;
+  padding: 8px 20px !important;
+  color: #1d1a22 !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(29, 26, 34, 0.12) !important;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18) !important;
+  transition: background 0.2s ease !important;
+}
+
+.topEditDoneBtn:hover {
+  background: #f2f2f2 !important;
+}
+
+.topIconBtn:active {
+  transform: scale(0.94);
+}
+
+.topIconBtnActive {
+  background: #ffffff !important;
+  border-color: #ffffff !important;
+  color: #1d1a22 !important;
+}
+
+.topIconBtnActive:hover {
+  background: rgba(255, 255, 255, 0.9) !important;
+}
+
+/* Вкладки у спільному діалозі налаштувань світу (Основне / Тема) */
+.settingsTabs {
+  display: inline-flex;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dialog-ink, #1d1a22) 8%, transparent);
+  margin-bottom: 18px;
+}
+
+.settingsTab {
+  border: none;
+  background: transparent;
+  color: var(--dialog-ink, #1d1a22);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 7px 18px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.settingsTab:hover {
+  background: color-mix(in srgb, var(--dialog-ink, #1d1a22) 8%, transparent);
+}
+
+.settingsTabActive {
+  background: var(--dialog-ink, #1d1a22);
+  color: var(--dialog-bg, #fbf8ff);
+}
+
+.settingsTabActive:hover {
+  background: var(--dialog-ink, #1d1a22);
+}
+
+.publicBannerBtn {
   font-family: inherit;
   font-weight: 600 !important;
   font-size: 14px !important;
@@ -36,44 +186,7 @@
   transition: background 0.2s ease !important;
 }
 
-.editBtn:hover {
-  background: var(--page-soft-hover, rgba(0, 0, 0, 0.1)) !important;
-}
-
-.editBtnActive {
-  background: var(--page-active-bg, #1d1a22) !important;
-  color: var(--page-active-ink, #ffffff) !important;
-}
-
-.editBtnActive:hover {
-  background: var(--page-active-bg-hover, #333333) !important;
-}
-
-.resetBtn {
-  font-family: inherit;
-  font-weight: 600 !important;
-  font-size: 14px !important;
-  border-radius: 999px !important;
-  text-transform: none !important;
-  padding: 8px 20px !important;
-  color: var(--page-ink, #1d1a22) !important;
-  box-shadow: none !important;
-}
-
-.worldEditBtn {
-  font-family: inherit;
-  font-weight: 600 !important;
-  font-size: 14px !important;
-  border-radius: 999px !important;
-  text-transform: none !important;
-  padding: 8px 20px !important;
-  background: var(--page-soft, rgba(0, 0, 0, 0.06)) !important;
-  color: var(--page-ink, #1d1a22) !important;
-  box-shadow: none !important;
-  transition: background 0.2s ease !important;
-}
-
-.worldEditBtn:hover {
+.publicBannerBtn:hover {
   background: var(--page-soft-hover, rgba(0, 0, 0, 0.1)) !important;
 }
 
@@ -159,7 +272,7 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
-  margin-top: 28px;
+  margin-top: 0;
 }
 
 .row {
@@ -169,7 +282,9 @@
 }
 
 .rowTop {
-  height: 320px;
+  height: 380px;
+  margin-left: calc(var(--page-px) * -1);
+  margin-right: calc(var(--page-px) * -1);
 }
 
 .rowBottom {
@@ -353,8 +468,8 @@
 
 .heroGrid {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(240px, 1fr);
-  gap: 24px;
+  grid-template-columns: minmax(0, 1.25fr) minmax(280px, 1fr);
+  gap: 0;
   align-items: stretch;
   height: 100%;
 }
@@ -367,14 +482,21 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+  padding: 76px var(--hero-px) 28px var(--hero-px);
 }
 
 .heroCoverWrap {
   position: relative;
-  border-radius: 20px;
+  border-radius: 0;
   overflow: hidden;
-  min-height: 200px;
+  min-height: 220px;
+  height: 100%;
   background: rgba(255, 255, 255, 0.08);
+}
+
+.heroCoverWrap:hover .coverOverlay,
+.heroCoverWrap:focus-within .coverOverlay {
+  opacity: 1;
 }
 
 .statsSecondary {
@@ -385,18 +507,26 @@
 }
 
 @media (max-width: 768px) {
+  .page {
+    --hero-px: var(--page-px);
+  }
+
   .gridToggleBtn {
     display: none !important;
   }
 
   .heroGrid {
     grid-template-columns: 1fr;
-    gap: 16px;
+    gap: 0;
+  }
+
+  .heroMain {
+    padding: 112px var(--hero-px) 20px;
   }
 
   .heroCoverWrap {
-    height: 190px;
-    min-height: 190px;
+    height: 220px;
+    min-height: 220px;
   }
 
   .statsSecondary {
@@ -404,22 +534,17 @@
   }
 }
 
-.infoCard {
+.infoCard.infoCard {
   height: 100%;
   overflow: hidden;
   position: relative;
-  /* Пусте місце після статистики, щоб останній елемент не був на межі */
-  padding-bottom: 24px;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
 }
 
-/* Версія картки всередині розгорнутої модалки: без фіксованої висоти й
-   обрізання — контенту є куди рости, а сама модалка скролиться, якщо не
-   влазить (див. .modalContent в ExpandableCard.module.css). */
-.infoCardExpanded {
-  height: auto;
-  min-height: 100%;
-  max-height: none;
-  overflow: visible;
+.infoCard .coverPlaceholder {
+  border-radius: 0;
 }
 
 /* ---------- Ряд 1: Обкладинка світу ---------- */
@@ -638,7 +763,7 @@
 
 @media (max-width: 1100px) {
   .rowTop {
-    height: 280px;
+    height: 340px;
   }
 
   .slot {
@@ -698,7 +823,7 @@
     flex: 1 1 100%;
   }
 
-  .slotInfo {
+  .slotTypeInfo {
     max-height: none;
   }
 }

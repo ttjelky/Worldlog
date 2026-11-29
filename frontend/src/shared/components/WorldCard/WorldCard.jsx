@@ -2,7 +2,7 @@ import { Button } from '@mui/material'
 import { useNavigate } from 'react-router-dom'
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
 import UserAvatar from '../UserAvatar/UserAvatar'
-import { stockCoverFor } from '../../stockImages'
+import { getWorldCoverUrl } from '../../stockImages'
 import styles from './WorldCard.module.css'
 
 export function getCompletionPercent(world) {
@@ -20,7 +20,7 @@ export default function WorldCard({ world, index = 0, tone = 'auto', ctaLabel = 
   const navigate = useNavigate()
   const percent = getCompletionPercent(world)
   const resolved = tone === 'auto' ? TONES[index % 5] : tone
-  const coverSrc = world.cover_image_url || stockCoverFor(world.id)
+  const coverSrc = getWorldCoverUrl(world)
   // Опційний CTA всередині картки (span, а не вкладений button:
   // корінь картки вже є кнопкою). Використовується тільки там,
   // де передано ctaLabel + onCta; решта місць без змін.

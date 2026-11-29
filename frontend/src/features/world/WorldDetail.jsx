@@ -11,7 +11,6 @@ import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle'
 import { useFeedback } from '../../shared/feedback/FeedbackProvider'
 import InfoCard from './InfoCard'
 import WorldEditDialog from './WorldEditDialog'
-import ThemeDialog from './ThemeDialog'
 import WorldTopBar from './WorldTopBar'
 import { CARD_META, LOCKED_CARDS, useWorldLayout } from './useWorldLayout'
 import PlayersSection from './components/PlayersSection/PlayersSection'
@@ -33,9 +32,7 @@ import styles from './WorldDetail.module.css'
 function buildCardContent({ world, worldId, red, green, userRole }) {
   return {
     info: () => (
-      <ExpandableCard wide>
-        <InfoCard world={world} worldId={worldId} userRole={userRole} accent={red} />
-      </ExpandableCard>
+      <InfoCard world={world} worldId={worldId} userRole={userRole} accent={red} />
     ),
     players: () => (
       <ExpandableCard>
@@ -173,7 +170,6 @@ export default function WorldDetail({ onBack }) {
 
   const [editMode, setEditMode] = useState(false)
   const [editDialogOpen, setEditDialogOpen] = useState(false)
-  const [themeDialogOpen, setThemeDialogOpen] = useState(false)
   const [cardsMenuOpen, setCardsMenuOpen] = useState(false)
 
   const {
@@ -221,10 +217,10 @@ export default function WorldDetail({ onBack }) {
               : 'Перевір адресу або спробуй ще раз.'}
           </p>
           <div className={styles.loadErrorActions}>
-            <Button className={styles.worldEditBtn} onClick={() => refetch()}>
+            <Button className={styles.publicBannerBtn} onClick={() => refetch()}>
               Спробувати ще
             </Button>
-            <Button className={styles.worldEditBtn} onClick={handleBack}>
+            <Button className={styles.publicBannerBtn} onClick={handleBack}>
               <ArrowBackIcon fontSize="small" />
               Назад
             </Button>
@@ -326,38 +322,9 @@ export default function WorldDetail({ onBack }) {
           onShare={handleShare}
           onResetLayout={resetLayout}
           onOpenCardsMenu={() => setCardsMenuOpen(true)}
-          onOpenEdit={() => setEditDialogOpen(true)}
-          onOpenTheme={() => setThemeDialogOpen(true)}
+          onOpenSettings={() => setEditDialogOpen(true)}
           onToggleEditMode={() => setEditMode((v) => !v)}
         />
-
-        {isPublicGuest && (
-          <div className={styles.publicBanner} role="status">
-            <span>Публічний світ — режим перегляду</span>
-            {isAuthenticated ? (
-              <Button
-                size="small"
-                className={styles.worldEditBtn}
-                disabled={hasPendingRequest || requestAccessMutation.isPending}
-                onClick={() => requestAccessMutation.mutate()}
-              >
-                {hasPendingRequest
-                  ? 'Запит надіслано'
-                  : requestAccessMutation.isPending
-                    ? 'Надсилаємо…'
-                    : 'Запросити доступ'}
-              </Button>
-            ) : (
-              <Button
-                size="small"
-                className={styles.worldEditBtn}
-                onClick={() => navigate('/login', { state: { from: location } })}
-              >
-                Увійти, щоб долучитися
-              </Button>
-            )}
-          </div>
-        )}
 
         <main id="main-content" ref={boardRef} className={styles.board}>
           {rowIndices.map((rowIndex) => (
@@ -383,6 +350,33 @@ export default function WorldDetail({ onBack }) {
               >
                 {renderRow(getRowCards(rowIndex))}
               </div>
+              {rowIndex === 0 && isPublicGuest && (
+                <div className={styles.publicBanner} role="status">
+                  <span>Публічний світ — режим перегляду</span>
+                  {isAuthenticated ? (
+                    <Button
+                      size="small"
+                      className={styles.publicBannerBtn}
+                      disabled={hasPendingRequest || requestAccessMutation.isPending}
+                      onClick={() => requestAccessMutation.mutate()}
+                    >
+                      {hasPendingRequest
+                        ? 'Запит надіслано'
+                        : requestAccessMutation.isPending
+                          ? 'Надсилаємо…'
+                          : 'Запросити доступ'}
+                    </Button>
+                  ) : (
+                    <Button
+                      size="small"
+                      className={styles.publicBannerBtn}
+                      onClick={() => navigate('/login', { state: { from: location } })}
+                    >
+                      Увійти, щоб долучитися
+                    </Button>
+                  )}
+                </div>
+              )}
             </div>
           ))}
         </main>
@@ -393,17 +387,14 @@ export default function WorldDetail({ onBack }) {
           world={world}
           worldId={worldId}
         />
-        <ThemeDialog
-          open={themeDialogOpen}
-          onClose={() => setThemeDialogOpen(false)}
-          world={world}
-          worldId={worldId}
-        />
         <CardsMenu
           open={cardsMenuOpen}
           onClose={() => setCardsMenuOpen(false)}
           layout={layout}
           onToggle={onToggleCard}
+          editMode={editMode}
+          onToggleEditMode={() => setEditMode((v) => !v)}
+          onResetLayout={resetLayout}
           accentRed={red}
           accentGreen={green}
           paperStyle={themeDialogStyle(world?.theme)}

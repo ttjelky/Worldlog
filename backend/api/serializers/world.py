@@ -36,6 +36,7 @@ class WorldSerializer(serializers.ModelSerializer):
             'server_address',
             'cover_image',
             'cover_image_url',
+            'stock_cover',
             'is_public',
             'theme',
             'created_at',
@@ -68,10 +69,19 @@ class WorldSerializer(serializers.ModelSerializer):
     def validate_cover_image(self, value):
         return validate_image_file(value)
 
+    def create(self, validated_data):
+        if validated_data.get('cover_image'):
+            validated_data['stock_cover'] = ''
+        return super().create(validated_data)
+
     def update(self, instance, validated_data):
         old_cover = instance.cover_image if instance.cover_image else None
         old_name = old_cover.name if old_cover else None
         old_storage = old_cover.storage if old_cover else None
+        if validated_data.get('cover_image'):
+            validated_data['stock_cover'] = ''
+        elif validated_data.get('stock_cover') and 'cover_image' not in validated_data:
+            validated_data['cover_image'] = None
         updated = super().update(instance, validated_data)
         new_name = updated.cover_image.name if updated.cover_image else None
         if 'cover_image' in validated_data and old_name and old_name != new_name:
@@ -141,6 +151,7 @@ class WorldAccessRequestSerializer(serializers.ModelSerializer):
     avatar_url = serializers.SerializerMethodField()
     world_name = serializers.CharField(source='world.name', read_only=True)
     world_cover_url = serializers.SerializerMethodField()
+    world_stock_cover = serializers.CharField(source='world.stock_cover', read_only=True)
     world_is_public = serializers.BooleanField(source='world.is_public', read_only=True)
     world_owner_username = serializers.CharField(source='world.owner.username', read_only=True)
     status_display = serializers.CharField(source='get_status_display', read_only=True)
@@ -152,6 +163,7 @@ class WorldAccessRequestSerializer(serializers.ModelSerializer):
             'world',
             'world_name',
             'world_cover_url',
+            'world_stock_cover',
             'world_is_public',
             'world_owner_username',
             'requester',

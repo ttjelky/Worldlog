@@ -9,16 +9,21 @@ export const STOCK_AVATARS = [
   "https://images.unsplash.com/photo-1425082661705-1834bfd09dca?q=80&w=256&auto=format&fit=crop",
   "https://images.unsplash.com/photo-1564349683136-77e08dba1ef7?q=80&w=256&auto=format&fit=crop",
 ];
-export const STOCK_WORLD_COVERS = [
-  "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?q=80&w=1200&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?q=80&w=1200&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1519681393784-d120267933ba?q=80&w=1200&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?q=80&w=1200&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1433086966358-54859d0ed716?q=80&w=1200&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1485465053475-dd55ed3894b9?q=80&w=1200&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1501785888041-af3ef285b470?q=80&w=1200&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1469474968028-56623f02e42e?q=80&w=1200&auto=format&fit=crop",
+export const STOCK_WORLD_COVER_ITEMS = [
+  { id: 'frozen-shipwreck', url: '/world-covers/frozen-shipwreck.jpg', label: 'Крижаний берег' },
+  { id: 'ancient-ruins', url: '/world-covers/ancient-ruins.jpg', label: 'Давні руїни' },
+  { id: 'deep-portal', url: '/world-covers/deep-portal.jpg', label: 'Глибинний портал' },
+  { id: 'rainy-towers', url: '/world-covers/rainy-towers.jpg', label: 'Вежі під дощем' },
+  { id: 'birch-forest', url: '/world-covers/birch-forest.jpg', label: 'Березовий гай' },
+  { id: 'sky-temple', url: '/world-covers/sky-temple.jpg', label: 'Небесний храм' },
+  { id: 'mangrove-swamp', url: '/world-covers/mangrove-swamp.jpg', label: 'Мангрові хащі' },
+  { id: 'moonlit-lake', url: '/world-covers/moonlit-lake.jpg', label: 'Місячне озеро' },
+  { id: 'sunset-swamp', url: '/world-covers/sunset-swamp.jpg', label: 'Захід над болотом' },
 ];
+const STOCK_WORLD_COVER_MAP = Object.fromEntries(
+  STOCK_WORLD_COVER_ITEMS.map((item) => [item.id, item.url]),
+);
+export const STOCK_WORLD_COVERS = STOCK_WORLD_COVER_ITEMS.map((item) => item.url);
 export const STOCK_LOCATION_IMAGES = {
   farm: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?q=80&w=800&auto=format&fit=crop",
   mine: "https://images.unsplash.com/photo-1504893524553-b855bce32c67?q=80&w=800&auto=format&fit=crop",
@@ -43,3 +48,11 @@ export const STOCK_EVENT_IMAGES = {
 export function stockFor(id, arr) { if (!arr?.length) return null; let h = 0; const s = String(id ?? ""); for (let i=0;i<s.length;i++) h = (h*31 + s.charCodeAt(i)) >>> 0; return arr[h % arr.length]; }
 export function stockAvatarFor(id) { return stockFor(id, STOCK_AVATARS); }
 export function stockCoverFor(id) { return stockFor(id, STOCK_WORLD_COVERS); }
+export function stockCoverByKey(key) { return (key && STOCK_WORLD_COVER_MAP[key]) || null; }
+export function getWorldCoverUrl(world, { fallback = true } = {}) {
+  if (!world) return null;
+  if (world.cover_image_url) return world.cover_image_url;
+  const chosen = stockCoverByKey(world.stock_cover);
+  if (chosen) return chosen;
+  return fallback ? stockCoverFor(world.id) : null;
+}

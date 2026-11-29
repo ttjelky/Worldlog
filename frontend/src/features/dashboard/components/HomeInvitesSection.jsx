@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import api from '../../../api'
 import { queryKeys } from '../../../shared/api/queryKeys'
 import { formatLocalDate } from '../../../shared/utils/dates'
-import { stockCoverFor } from '../../../shared/stockImages'
+import { stockCoverByKey, stockCoverFor } from '../../../shared/stockImages'
 import styles from './HomeSections.module.css'
 
 /**
@@ -42,7 +42,8 @@ export function HomeInvitesSection() {
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {visible.map((item) => {
-          const coverSrc = item.world_cover_url || stockCoverFor(item.world)
+          const coverSrc =
+            item.world_cover_url || stockCoverByKey(item.world_stock_cover) || stockCoverFor(item.world)
           return (
             <div
               key={item.id}

@@ -16,10 +16,47 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
   padding: 28px 32px 40px;
   /* Хедер пливе над контентом */
   position: relative;
   z-index: 2;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.gridActionBtn {
+  font-family: inherit !important;
+  font-weight: 600 !important;
+  font-size: 14px !important;
+  text-transform: none !important;
+  border-radius: 999px !important;
+  padding: 7px 16px !important;
+  color: var(--dialog-ink, #1d1a22) !important;
+  background: color-mix(in srgb, var(--dialog-ink, #1d1a22) 8%, transparent) !important;
+  box-shadow: none !important;
+  transition: background 0.18s ease !important;
+}
+
+.gridActionBtn:hover {
+  background: color-mix(in srgb, var(--dialog-ink, #1d1a22) 14%, transparent) !important;
+}
+
+.gridActionBtnActive {
+  background: var(--dialog-ink, #1d1a22) !important;
+  color: var(--dialog-bg, #fbf8ff) !important;
+}
+
+@media (max-width: 768px) {
+  .gridEditBtn {
+    display: none !important;
+  }
 }
 
 .title {

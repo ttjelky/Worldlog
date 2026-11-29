@@ -95,13 +95,12 @@ describe('WorldDetail RBAC & layout isolation', () => {
     cleanup()
   })
 
-  it('hides world edit and theme buttons for editor role, shows them for owner', async () => {
+  it('hides world settings button for editor role, shows it for owner', async () => {
     renderWorld('/app/worlds/1', { 1: 'editor' })
     await waitFor(() => {
       expect(screen.getByText('Світ #1')).not.toBeNull()
     })
-    expect(screen.queryByRole('button', { name: 'Світ' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Тема' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Налаштування світу' })).toBeNull()
 
     cleanup()
 
@@ -109,8 +108,7 @@ describe('WorldDetail RBAC & layout isolation', () => {
     await waitFor(() => {
       expect(screen.getByText('Світ #2')).not.toBeNull()
     })
-    expect(screen.getByRole('button', { name: 'Світ' })).not.toBeNull()
-    expect(screen.getByRole('button', { name: 'Тема' })).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Налаштування світу' })).not.toBeNull()
   })
 
   it('preserves separate localStorage layouts per worldId', async () => {

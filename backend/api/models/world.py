@@ -11,6 +11,21 @@ class World(models.Model):
     seed = models.CharField(max_length=200, blank=True)
     start_date = models.DateField(null=True, blank=True)
     cover_image = models.ImageField(upload_to='world_covers/', blank=True, null=True)
+
+    class StockCover(models.TextChoices):
+        FROZEN_SHIPWRECK = 'frozen-shipwreck', 'Крижаний берег'
+        ANCIENT_RUINS = 'ancient-ruins', 'Давні руїни'
+        DEEP_PORTAL = 'deep-portal', 'Глибинний портал'
+        RAINY_TOWERS = 'rainy-towers', 'Вежі під дощем'
+        BIRCH_FOREST = 'birch-forest', 'Березовий гай'
+        SKY_TEMPLE = 'sky-temple', 'Небесний храм'
+        MANGROVE_SWAMP = 'mangrove-swamp', 'Мангрові хащі'
+        MOONLIT_LAKE = 'moonlit-lake', 'Місячне озеро'
+        SUNSET_SWAMP = 'sunset-swamp', 'Захід над болотом'
+
+    stock_cover = models.CharField(
+        max_length=32, choices=StockCover.choices, blank=True, default=''
+    )
     is_public = models.BooleanField(default=False)
     game_version = models.CharField(max_length=50, blank=True)
     server_address = models.CharField(max_length=200, blank=True)

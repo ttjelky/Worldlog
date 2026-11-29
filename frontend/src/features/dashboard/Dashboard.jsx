@@ -12,10 +12,12 @@ import {
   TextField,
   useMediaQuery,
 } from '@mui/material'
+import CheckRoundedIcon from '@mui/icons-material/CheckRounded'
 import UploadFileOutlinedIcon from '@mui/icons-material/UploadFileOutlined'
 import { useNavigate } from 'react-router-dom'
 import api from '../../api'
 import { queryKeys } from '../../shared/api/queryKeys'
+import { STOCK_WORLD_COVER_ITEMS } from '../../shared/stockImages'
 import Navbar from '../../shared/components/Navbar/Navbar'
 import { goSection } from '../../shared/utils/navigation'
 import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle'
@@ -34,6 +36,7 @@ export const emptyWorld = {
   game_version: '',
   server_address: '',
   cover_image: null,
+  stock_cover: '',
   is_public: false,
 }
 
@@ -67,8 +70,18 @@ export function WorldForm({ open, onClose, initial, onSubmit, submitting = false
       notify('Файл занадто великий (макс. 5 МБ)')
       return
     }
-    setForm((f) => ({ ...f, cover_image: file }))
+    setForm((f) => ({ ...f, cover_image: file, stock_cover: '' }))
   }
+
+  const handleStockCoverPick = (coverId) => {
+    setForm((f) => ({
+      ...f,
+      stock_cover: f.stock_cover === coverId ? '' : coverId,
+      cover_image: null,
+    }))
+  }
+
+  const selectedStockItem = STOCK_WORLD_COVER_ITEMS.find((item) => item.id === form.stock_cover)
   const effectiveTone = tone ?? 'default'
   const paperClassName =
     effectiveTone === 'myworlds'
@@ -188,6 +201,60 @@ export function WorldForm({ open, onClose, initial, onSubmit, submitting = false
               <span className={styles.orDividerLine} />
             </div>
 
+            <div className={styles.stockPickerSection}>
+              <div className={styles.stockPickerHeader}>
+                <span className={styles.stockPickerTitle}>Стокова обкладинка</span>
+                {selectedStockItem ? (
+                  <span className={styles.stockPickerSelected}>
+                    <span>{selectedStockItem.label}</span>
+                    <button
+                      type="button"
+                      className={styles.stockPickerClear}
+                      onClick={() => handleStockCoverPick(selectedStockItem.id)}
+                    >
+                      Скинути
+                    </button>
+                  </span>
+                ) : (
+                  <span className={styles.stockPickerHint}>Оберіть готову або завантажте свою</span>
+                )}
+              </div>
+              <div
+                className={styles.stockPickerGrid}
+                role="group"
+                aria-label="Стокові обкладинки світу"
+              >
+                {STOCK_WORLD_COVER_ITEMS.map((item) => {
+                  const selected = form.stock_cover === item.id
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={`${styles.stockThumb} ${selected ? styles.stockThumbSelected : ''}`}
+                      onClick={() => handleStockCoverPick(item.id)}
+                      aria-pressed={selected}
+                      aria-label={item.label}
+                      title={item.label}
+                    >
+                      <img
+                        src={item.url}
+                        alt=""
+                        className={styles.stockThumbImg}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                      <span className={styles.stockThumbLabel}>{item.label}</span>
+                      {selected && (
+                        <span className={styles.stockThumbCheck} aria-hidden="true">
+                          <CheckRoundedIcon fontSize="inherit" />
+                        </span>
+                      )}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
             <label className={styles.fileDropzone} htmlFor="world-file-upload">
               <input
                 id="world-file-upload"
@@ -201,7 +268,7 @@ export function WorldForm({ open, onClose, initial, onSubmit, submitting = false
               </span>
               <span className={styles.fileDropzoneText}>
                 <span className={styles.fileDropzoneTitle}>
-                  {form.cover_image ? form.cover_image.name : 'Завантажити зображення обкладинки'}
+                  {form.cover_image ? form.cover_image.name : 'Або завантажити своє зображення'}
                 </span>
                 <span className={styles.fileDropzoneHint}>
                   {form.cover_image

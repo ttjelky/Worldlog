@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, LinearProgress } from '@mui/material'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
@@ -6,10 +6,10 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import PhotoCameraOutlinedIcon from '@mui/icons-material/PhotoCameraOutlined'
 import api from '../../api'
 import { queryKeys } from '../../shared/api/queryKeys'
+import { getWorldCoverUrl } from '../../shared/stockImages'
 import { useFeedback } from '../../shared/feedback/FeedbackProvider'
 import { WorldAccessList } from './components/ParticipantsSection/ParticipantsSection'
 import sharedStyles from './components/shared/section.module.css'
-import { useExpandableCard } from './components/shared/ExpandableCard'
 import styles from './WorldDetail.module.css'
 
 export default function InfoCard({ world, worldId, userRole, accent }) {
@@ -17,6 +17,7 @@ export default function InfoCard({ world, worldId, userRole, accent }) {
   const inputRef = useRef(null)
   const { notify } = useFeedback()
   const [confirmDeleteCover, setConfirmDeleteCover] = useState(false)
+  const [teamOpen, setTeamOpen] = useState(false)
   const isOwner = userRole === 'owner'
 
   const uploadCover = useMutation({
@@ -32,7 +33,7 @@ export default function InfoCard({ world, worldId, userRole, accent }) {
   })
 
   const deleteCover = useMutation({
-    mutationFn: () => api.patch(`/worlds/${worldId}/`, { cover_image: null }),
+    mutationFn: () => api.patch(`/worlds/${worldId}/`, { cover_image: null, stock_cover: '' }),
     onSuccess: () => {
       setConfirmDeleteCover(false)
       qc.invalidateQueries({ queryKey: queryKeys.world(worldId) })
@@ -63,40 +64,18 @@ export default function InfoCard({ world, worldId, userRole, accent }) {
     ['Події', world.history_count ?? 0],
   ]
 
-  const secondaryStats = [
-    ['Нотатки', world.notes_count ?? 0],
-    ['Проєкти', world.projects_count ?? 0],
-    ['Ідеї', world.ideas_count ?? 0],
-    ['Вікі', world.wiki_count ?? 0],
-  ]
-
   // Той самий ключ, що й у WorldAccessList, — дані беруться з кешу без дубля запиту
   const { data: members = [] } = useQuery({
     queryKey: queryKeys.memberships(worldId),
     queryFn: () => api.get(`/worlds/${worldId}/memberships/`).then((r) => r.data),
   })
 
-  const { open, modal } = useExpandableCard()
-  const cardRef = useRef(null)
-  const [overflowing, setOverflowing] = useState(false)
-
-  useEffect(() => {
-    if (modal) return undefined
-    const el = cardRef.current
-    if (!el) return undefined
-    const check = () => setOverflowing(el.scrollHeight > el.clientHeight + 1)
-    check()
-    const ro = new ResizeObserver(check)
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [modal, world])
-
-  const showCoverPanel = Boolean(world.cover_image_url) || isOwner
+  const coverUrl = getWorldCoverUrl(world, { fallback: false })
+  const showCoverPanel = Boolean(coverUrl) || isOwner
 
   return (
     <div
-      ref={cardRef}
-      className={`${sharedStyles.card} ${styles.infoCard} ${modal ? styles.infoCardExpanded : ''}`}
+      className={`${sharedStyles.card} ${styles.infoCard}`}
       style={{ '--accent': accent }}
     >
       <div className={`${styles.heroGrid} ${!showCoverPanel ? styles.heroGridSingle : ''}`}>
@@ -139,7 +118,15 @@ export default function InfoCard({ world, worldId, userRole, accent }) {
             )}
             {world.start_date && <span className={styles.metaChip}>Початок: {world.start_date}</span>}
             <span className={styles.metaChip}>Власник: {world.owner_username}</span>
-            <span className={styles.metaChip}>Команда: {members.length + 1}</span>
+            <button
+              type="button"
+              className={styles.metaChip}
+              style={{ border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}
+              title="Переглянути команду та доступи"
+              onClick={() => setTeamOpen(true)}
+            >
+              Команда: {members.length + 1}
+            </button>
           </div>
           <div className={styles.statsMini}>
             {primaryStats.map(([label, value]) => (
@@ -149,16 +136,6 @@ export default function InfoCard({ world, worldId, userRole, accent }) {
               </div>
             ))}
           </div>
-          {modal && (
-            <div className={styles.statsSecondary}>
-              {secondaryStats.map(([label, value]) => (
-                <div key={label} className={styles.statTile}>
-                  <span className={styles.statValue}>{value}</span>
-                  <span className={styles.statLabel}>{label}</span>
-                </div>
-              ))}
-            </div>
-          )}
         </div>
 
         {showCoverPanel && (
@@ -168,14 +145,14 @@ export default function InfoCard({ world, worldId, userRole, accent }) {
                 ref={inputRef}
                 type="file"
                 accept="image/*"
-                aria-label={world.cover_image_url ? 'Змінити обкладинку' : 'Завантажити обкладинку'}
+                aria-label={coverUrl ? 'Змінити обкладинку' : 'Завантажити обкладинку'}
                 className={styles.coverFileInput}
                 onChange={handleFile}
               />
             )}
-            {world.cover_image_url ? (
+            {coverUrl ? (
               <>
-                <img className={styles.coverImgFull} src={world.cover_image_url} alt={world.name} />
+                <img className={styles.coverImgFull} src={coverUrl} alt={world.name} />
                 {isOwner && (
                   <div className={styles.coverOverlay}>
                     <IconButton
@@ -227,24 +204,27 @@ export default function InfoCard({ world, worldId, userRole, accent }) {
         )}
       </div>
 
-      {modal && (
-        <WorldAccessList worldId={worldId} userRole={userRole} world={world} accent={accent} />
-      )}
-
-      {!modal && overflowing && (
-        <div className={styles.showMoreFade}>
-          <button
-            type="button"
-            className={styles.showMoreBtn}
-            onClick={(e) => {
-              e.stopPropagation()
-              open()
-            }}
-          >
-            Паспорт і команда
-          </button>
-        </div>
-      )}
+      <Dialog
+        open={teamOpen}
+        onClose={() => setTeamOpen(false)}
+        maxWidth="sm"
+        fullWidth
+        slotProps={{
+          paper: { className: sharedStyles.dialogPaper, style: { '--accent': accent } },
+        }}
+      >
+        <DialogTitle>Команда та доступ</DialogTitle>
+        <DialogContent>
+          <div style={{ '--accent': accent, background: accent, borderRadius: 20, padding: '8px 18px 18px', color: '#ffffff' }}>
+            <WorldAccessList worldId={worldId} userRole={userRole} world={world} accent={accent} />
+          </div>
+        </DialogContent>
+        <DialogActions className={sharedStyles.dialogActions}>
+          <Button onClick={() => setTeamOpen(false)} className={sharedStyles.dialogBtnSubmit}>
+            Закрити
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       <Dialog
         open={confirmDeleteCover}

@@ -1,6 +1,8 @@
-import { Dialog, DialogContent, IconButton } from '@mui/material'
+import { Button, Dialog, DialogContent, IconButton } from '@mui/material'
 import CloseIcon from '@mui/icons-material/Close'
 import AddIcon from '@mui/icons-material/Add'
+import RestartAltIcon from '@mui/icons-material/RestartAlt'
+import TuneIcon from '@mui/icons-material/Tune'
 import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined'
 import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined'
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline'
@@ -146,7 +148,18 @@ function buildCardDefs(accents) {
   ]
 }
 
-export default function CardsMenu({ open, onClose, layout, onToggle, accentRed, accentGreen, paperStyle }) {
+export default function CardsMenu({
+  open,
+  onClose,
+  layout,
+  onToggle,
+  editMode = false,
+  onToggleEditMode,
+  onResetLayout,
+  accentRed,
+  accentGreen,
+  paperStyle,
+}) {
   const { cards } = layout
   const CARD_DEFS = buildCardDefs({ red: accentRed, green: accentGreen })
 
@@ -166,10 +179,33 @@ export default function CardsMenu({ open, onClose, layout, onToggle, accentRed, 
       }}
     >
       <div className={styles.header}>
-        <h2 className={styles.title}>Картки</h2>
-        <IconButton className={styles.closeBtn} onClick={onClose}>
-          <CloseIcon />
-        </IconButton>
+        <h2 className={styles.title}>Сітка та картки</h2>
+        <div className={styles.headerActions}>
+          {onToggleEditMode && (
+            <Button
+              className={`${styles.gridActionBtn} ${styles.gridEditBtn} ${editMode ? styles.gridActionBtnActive : ''}`}
+              startIcon={<TuneIcon fontSize="small" />}
+              onClick={() => {
+                onToggleEditMode()
+                onClose()
+              }}
+            >
+              {editMode ? 'Завершити сітку' : 'Редагувати сітку'}
+            </Button>
+          )}
+          {onResetLayout && (
+            <Button
+              className={styles.gridActionBtn}
+              startIcon={<RestartAltIcon fontSize="small" />}
+              onClick={onResetLayout}
+            >
+              Скинути
+            </Button>
+          )}
+          <IconButton className={styles.closeBtn} onClick={onClose} aria-label="Закрити">
+            <CloseIcon />
+          </IconButton>
+        </div>
       </div>
       <DialogContent className={styles.content}>
         <div className={styles.grid}>
