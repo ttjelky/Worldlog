@@ -6,7 +6,7 @@ import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import { useUndo } from '../../../../shared/undo/UndoProvider'
 import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
-import SectionHeading, { SectionAddButton } from '../shared/SectionHeading'
+import SectionHeading, { SectionAddButton, SectionExpandButton } from '../shared/SectionHeading'
 import sharedStyles from '../shared/section.module.css'
 import ExpandableCard, { useExpandableCard } from '../shared/ExpandableCard'
 import { categoryLabel, locationCategories, useLocations } from '../shared/locationData'
@@ -115,7 +115,7 @@ export default function LocationsSection({ worldId, accent, userRole }) {
   const modalLocations = locations.filter((l) => {
     if (catFilter && l.category !== catFilter) return false
     const q = search.trim().toLowerCase()
-    if (section.full && q) {
+    if (section.modal && q) {
       return `${l.name || ''} ${l.description || ''}`.toLowerCase().includes(q)
     }
     return true
@@ -370,10 +370,11 @@ export default function LocationsSection({ worldId, accent, userRole }) {
             </div>
           )}
           {canEdit && <SectionAddButton label="Нова локація" onClick={openNew} />}
+          <SectionExpandButton />
         </div>
       </div>
 
-      {section.full && (
+      {section.modal && (
         <>
           <div className={sharedStyles.searchWrap}>
             <SearchIcon className={sharedStyles.searchIcon} aria-hidden="true" />
@@ -410,18 +411,45 @@ export default function LocationsSection({ worldId, accent, userRole }) {
         }`}
       >
         {canEdit && creating && (
-          <NewLocationCard
-            worldId={worldId}
-            accent={accent}
-            form={form}
-            setForm={setForm}
-            saving={mutation.isPending || uploadPhotos.isPending}
-            pendingPhoto={pendingPhoto}
-            onPickPhoto={addPendingPhoto}
-            onClearPhoto={() => setPendingPhoto(null)}
-            onSave={saveCreate}
-            onDiscard={discardCreate}
-          />
+          isCarousel ? (
+            <div
+              style={{
+                position: 'absolute',
+                top: '50%',
+                left: '50%',
+                width: 0,
+                height: 0,
+                overflow: 'hidden',
+                pointerEvents: 'none',
+              }}
+            >
+              <NewLocationCard
+                worldId={worldId}
+                accent={accent}
+                form={form}
+                setForm={setForm}
+                saving={mutation.isPending || uploadPhotos.isPending}
+                pendingPhoto={pendingPhoto}
+                onPickPhoto={addPendingPhoto}
+                onClearPhoto={() => setPendingPhoto(null)}
+                onSave={saveCreate}
+                onDiscard={discardCreate}
+              />
+            </div>
+          ) : (
+            <NewLocationCard
+              worldId={worldId}
+              accent={accent}
+              form={form}
+              setForm={setForm}
+              saving={mutation.isPending || uploadPhotos.isPending}
+              pendingPhoto={pendingPhoto}
+              onPickPhoto={addPendingPhoto}
+              onClearPhoto={() => setPendingPhoto(null)}
+              onSave={saveCreate}
+              onDiscard={discardCreate}
+            />
+          )
         )}
         {isCarousel ? (
           <div className={styles.carouselViewport}>

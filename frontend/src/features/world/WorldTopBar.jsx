@@ -4,6 +4,7 @@ import CheckRoundedIcon from '@mui/icons-material/CheckRounded'
 import RestartAltIcon from '@mui/icons-material/RestartAlt'
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined'
 import ShareOutlinedIcon from '@mui/icons-material/ShareOutlined'
+import TuneIcon from '@mui/icons-material/Tune'
 import styles from './WorldDetail.module.css'
 
 export default function WorldTopBar({
@@ -12,6 +13,7 @@ export default function WorldTopBar({
   onBack,
   onShare,
   onResetLayout,
+  onOpenCardsMenu,
   onOpenSettings,
   onToggleEditMode,
 }) {
@@ -54,6 +56,17 @@ export default function WorldTopBar({
             <ShareOutlinedIcon fontSize="small" />
           </IconButton>
         </Tooltip>
+        {onOpenCardsMenu && (
+          <Tooltip title="Сітка й картки">
+            <IconButton
+              className={styles.topIconBtn}
+              onClick={onOpenCardsMenu}
+              aria-label="Сітка й картки"
+            >
+              <TuneIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
+        )}
         {userRole === 'owner' && (
           <Tooltip title="Налаштування світу">
             <IconButton

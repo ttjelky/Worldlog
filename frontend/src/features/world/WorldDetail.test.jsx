@@ -101,6 +101,7 @@ describe('WorldDetail RBAC & layout isolation', () => {
       expect(screen.getByText('Світ #1')).not.toBeNull()
     })
     expect(screen.queryByRole('button', { name: 'Налаштування світу' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Сітка й картки' })).not.toBeNull()
 
     cleanup()
 
@@ -109,6 +110,7 @@ describe('WorldDetail RBAC & layout isolation', () => {
       expect(screen.getByText('Світ #2')).not.toBeNull()
     })
     expect(screen.getByRole('button', { name: 'Налаштування світу' })).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Сітка й картки' })).not.toBeNull()
   })
 
   it('preserves separate localStorage layouts per worldId', async () => {

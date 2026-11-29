@@ -22,6 +22,7 @@ export default function WorldEditDialog({
   onToggleCard,
   editMode,
   onToggleEditMode,
+  onApplyPreset,
   onResetLayout,
   accentRed,
   accentGreen,
@@ -183,6 +184,7 @@ export default function WorldEditDialog({
             />
           ) : (
             <CardsPanel
+              world={world}
               layout={layout}
               onToggle={onToggleCard}
               editMode={editMode}
@@ -194,6 +196,7 @@ export default function WorldEditDialog({
                     }
                   : undefined
               }
+              onApplyPreset={onApplyPreset}
               onResetLayout={onResetLayout}
               accentRed={accentRed}
               accentGreen={accentGreen}

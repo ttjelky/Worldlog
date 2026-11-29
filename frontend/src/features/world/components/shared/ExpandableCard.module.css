@@ -115,6 +115,7 @@
   left: var(--origin-x);
   max-height: calc(100vh - 48px);
   max-width: calc(100vw - 48px);
+  will-change: width, height, top, left, transform;
 }
 
 .modalWide {

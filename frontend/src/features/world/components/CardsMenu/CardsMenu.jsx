@@ -1,8 +1,10 @@
 import { Button, Dialog, DialogContent, IconButton } from '@mui/material'
 import CloseIcon from '@mui/icons-material/Close'
 import AddIcon from '@mui/icons-material/Add'
+import CheckRoundedIcon from '@mui/icons-material/CheckRounded'
 import RestartAltIcon from '@mui/icons-material/RestartAlt'
 import TuneIcon from '@mui/icons-material/Tune'
+import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined'
 import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined'
 import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined'
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline'
@@ -13,17 +15,27 @@ import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined'
 import BookmarkBorderIcon from '@mui/icons-material/BookmarkBorder'
 import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined'
 import HubOutlinedIcon from '@mui/icons-material/HubOutlined'
+import { LAYOUT_PRESETS } from '../../useWorldLayout'
 import styles from './CardsMenu.module.css'
 
 const DEFAULT_RED = '#A63C39'
 const DEFAULT_GREEN = '#247A57'
 
-function CardPreviewStub({ icon, title, variant }) {
+function CardPreviewStub({ icon, title, variant, count, active }) {
   return (
     <div className={styles.stubCard}>
       <div className={styles.stubHeader}>
         <span className={styles.stubIcon}>{icon}</span>
         <span className={styles.stubTitle}>{title}</span>
+        {typeof count === 'number' && (
+          <span className={styles.stubCount}>{count}</span>
+        )}
+        {active && (
+          <span className={styles.stubActiveBadge}>
+            <CheckRoundedIcon sx={{ fontSize: 13 }} />
+            На дошці
+          </span>
+        )}
       </div>
       <div className={styles.stubBody}>
         {variant === 'grid' && (
@@ -72,6 +84,7 @@ function buildCardDefs(accents) {
       accent: green,
       icon: <GroupOutlinedIcon fontSize="small" />,
       variant: 'list',
+      countKey: 'players_count',
     },
     {
       id: 'locations',
@@ -80,6 +93,7 @@ function buildCardDefs(accents) {
       accent: red,
       icon: <PlaceOutlinedIcon fontSize="small" />,
       variant: 'grid',
+      countKey: 'locations_count',
     },
     {
       id: 'todos',
@@ -88,6 +102,7 @@ function buildCardDefs(accents) {
       accent: green,
       icon: <CheckCircleOutlineIcon fontSize="small" />,
       variant: 'list',
+      countKey: 'todos_count',
     },
     {
       id: 'history',
@@ -96,6 +111,7 @@ function buildCardDefs(accents) {
       accent: red,
       icon: <HistoryIcon fontSize="small" />,
       variant: 'list',
+      countKey: 'history_count',
     },
     {
       id: 'wiki',
@@ -104,6 +120,7 @@ function buildCardDefs(accents) {
       accent: green,
       icon: <MenuBookOutlinedIcon fontSize="small" />,
       variant: 'list',
+      countKey: 'wiki_count',
     },
     {
       id: 'notes',
@@ -112,6 +129,7 @@ function buildCardDefs(accents) {
       accent: green,
       icon: <StickyNote2OutlinedIcon fontSize="small" />,
       variant: 'grid',
+      countKey: 'notes_count',
     },
     {
       id: 'projects',
@@ -120,6 +138,7 @@ function buildCardDefs(accents) {
       accent: red,
       icon: <FolderOutlinedIcon fontSize="small" />,
       variant: 'stats',
+      countKey: 'projects_count',
     },
     {
       id: 'bookmarks',
@@ -128,6 +147,7 @@ function buildCardDefs(accents) {
       accent: red,
       icon: <BookmarkBorderIcon fontSize="small" />,
       variant: 'list',
+      countKey: 'bookmarks_count',
     },
     {
       id: 'ideas',
@@ -136,6 +156,7 @@ function buildCardDefs(accents) {
       accent: green,
       icon: <LightbulbOutlinedIcon fontSize="small" />,
       variant: 'list',
+      countKey: 'ideas_count',
     },
     {
       id: 'relationships',
@@ -144,15 +165,18 @@ function buildCardDefs(accents) {
       accent: green,
       icon: <HubOutlinedIcon fontSize="small" />,
       variant: 'graph',
+      countKey: 'relationships_count',
     },
   ]
 }
 
 export function CardsPanel({
+  world,
   layout,
   onToggle,
   editMode = false,
   onToggleEditMode,
+  onApplyPreset,
   onResetLayout,
   accentRed,
   accentGreen,
@@ -192,14 +216,48 @@ export function CardsPanel({
           )}
         </div>
       )}
+
+      {onApplyPreset && (
+        <div className={styles.presetsRow} role="group" aria-label="Пресети розкладки">
+          <span className={styles.presetsLabel}>Розкладка:</span>
+          {Object.values(LAYOUT_PRESETS).map((preset) => (
+            <button
+              key={preset.id}
+              type="button"
+              className={styles.presetChip}
+              onClick={() => onApplyPreset(preset.id)}
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <p className={styles.helperNote}>
+        Приховування картки лише прибирає її з твоєї дошки — усі записи світу зберігаються.
+      </p>
+
       <div className={styles.grid}>
         {CARD_DEFS.map((def) => {
           const hidden = getHidden(def.id)
+          const count = def.countKey && typeof world?.[def.countKey] === 'number'
+            ? world[def.countKey]
+            : null
           return (
-            <div key={def.id} className={styles.cell + (!hidden ? ' ' + styles.cellAdded : '')}>
-              <div className={styles.preview} style={{ '--accent': def.accent || accentRed }}>
+            <div
+              key={def.id}
+              className={`${styles.cell} ${hidden ? styles.cellHidden : styles.cellActive}`}
+              style={{ '--accent': def.accent || accentRed }}
+            >
+              <div className={styles.preview}>
                 <div className={styles.previewInner}>
-                  <CardPreviewStub icon={def.icon} title={def.name} variant={def.variant} />
+                  <CardPreviewStub
+                    icon={def.icon}
+                    title={def.name}
+                    variant={def.variant}
+                    count={count}
+                    active={!hidden}
+                  />
                 </div>
               </div>
               <div className={styles.cellInfo}>
@@ -209,11 +267,14 @@ export function CardsPanel({
                 ) : (
                   <button
                     type="button"
-                    className={styles.addBtn + (!hidden ? ' ' + styles.addBtnActive : '')}
+                    className={`${styles.addBtn} ${hidden ? styles.addBtnPrimary : styles.addBtnMuted}`}
                     onClick={() => onToggle(def.id)}
                   >
                     {!hidden ? (
-                      'Прибрати картку'
+                      <>
+                        <VisibilityOffOutlinedIcon sx={{ fontSize: 16 }} />
+                        Приховати
+                      </>
                     ) : (
                       <>
                         <AddIcon sx={{ fontSize: 16 }} />
@@ -234,10 +295,12 @@ export function CardsPanel({
 export default function CardsMenu({
   open,
   onClose,
+  world,
   layout,
   onToggle,
   editMode = false,
   onToggleEditMode,
+  onApplyPreset,
   onResetLayout,
   accentRed,
   accentGreen,
@@ -284,9 +347,11 @@ export default function CardsMenu({
       </div>
       <DialogContent className={styles.content}>
         <CardsPanel
+          world={world}
           layout={layout}
           onToggle={onToggle}
           editMode={editMode}
+          onApplyPreset={onApplyPreset}
           accentRed={accentRed}
           accentGreen={accentGreen}
           showToolbar={false}

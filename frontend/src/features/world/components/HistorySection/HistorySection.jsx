@@ -5,7 +5,7 @@ import { Add as AddIcon, History as HistoryIcon } from '../../../../shared/compo
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import { useExpandableCard } from '../shared/ExpandableCard'
-import SectionHeading, { SectionAddButton } from '../shared/SectionHeading'
+import SectionHeading, { SectionAddButton, SectionExpandButton } from '../shared/SectionHeading'
 import sharedStyles from '../shared/section.module.css'
 import { useUndo } from '../../../../shared/undo/UndoProvider'
 import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
@@ -318,7 +318,10 @@ export default function HistorySection({ worldId, accent, userRole }) {
           title="Історія світу"
           count={events.length}
         />
-        {canEdit && <SectionAddButton label="Нова подія" onClick={() => openNew()} />}
+        <div className={sharedStyles.sectionActions}>
+          {canEdit && <SectionAddButton label="Нова подія" onClick={() => openNew()} />}
+          <SectionExpandButton />
+        </div>
       </div>
 
       {section.modal && (

@@ -13,7 +13,7 @@ import { Add as AddIcon, ContentCopy as ContentCopyIcon, DeleteOutlined as Delet
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import { useExpandableCard } from '../shared/ExpandableCard'
-import SectionHeading, { SectionAddButton } from '../shared/SectionHeading'
+import SectionHeading, { SectionAddButton, SectionExpandButton } from '../shared/SectionHeading'
 import sharedStyles from '../shared/section.module.css'
 import RelationshipButton from '../shared/RelationshipButton'
 import { useUndo } from '../../../../shared/undo/UndoProvider'
@@ -83,7 +83,7 @@ export default function BookmarksSection({ worldId, accent, userRole }) {
   })
   const visibleBookmarks = bookmarks
     .filter((b) => {
-      if (section.full && search.trim()) {
+      if (section.modal && search.trim()) {
         const q = search.trim().toLowerCase()
         return `${b.title || ''} ${b.url || ''} ${b.tags || ''}`.toLowerCase().includes(q)
       }
@@ -182,10 +182,13 @@ export default function BookmarksSection({ worldId, accent, userRole }) {
           title="Посилання"
           count={bookmarks.length}
         />
-        {canEdit && <SectionAddButton label="Додати посилання" onClick={openNew} />}
+        <div className={sharedStyles.sectionActions}>
+          {canEdit && <SectionAddButton label="Додати посилання" onClick={openNew} />}
+          <SectionExpandButton />
+        </div>
       </div>
 
-      {section.full && (
+      {section.modal && (
         <>
           <div className={sharedStyles.searchWrap}>
             <SearchIcon className={sharedStyles.searchIcon} aria-hidden="true" />

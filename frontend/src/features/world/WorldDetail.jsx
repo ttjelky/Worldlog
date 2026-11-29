@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, ButtonGroup, LinearProgress } from '@mui/material'
+import { Button, ButtonGroup, LinearProgress, Tooltip } from '@mui/material'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator'
+import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import api from '../../api'
 import { useAuth } from '../../auth'
@@ -12,7 +13,8 @@ import { useFeedback } from '../../shared/feedback/FeedbackProvider'
 import InfoCard from './InfoCard'
 import WorldEditDialog from './WorldEditDialog'
 import WorldTopBar from './WorldTopBar'
-import { CARD_META, LOCKED_CARDS, useWorldLayout } from './useWorldLayout'
+import CardsMenu from './components/CardsMenu/CardsMenu'
+import { CARD_META, LOCKED_CARDS, ROW_HEIGHT_PRESETS, useWorldLayout } from './useWorldLayout'
 import PlayersSection from './components/PlayersSection/PlayersSection'
 import LocationsSection from './components/LocationsSection/LocationsSection'
 import TodosSection from './components/TodosSection/TodosSection'
@@ -25,7 +27,7 @@ import WikiSection from './components/WikiSection/WikiSection'
 import RelationshipsSection from './components/RelationshipsSection/RelationshipsSection'
 import ExpandableCard from './components/shared/ExpandableCard'
 import LocationViewerProvider from './components/shared/LocationViewer'
-import { getWorldTheme } from './themes'
+import { getWorldTheme, themeDialogStyle } from './themes'
 import styles from './WorldDetail.module.css'
 
 function buildCardContent({ world, worldId, accent, userRole, onJumpToSection }) {
@@ -40,52 +42,52 @@ function buildCardContent({ world, worldId, accent, userRole, onJumpToSection })
       />
     ),
     players: () => (
-      <ExpandableCard>
+      <ExpandableCard showExpandBtn={false}>
         <PlayersSection worldId={worldId} accent={accent} userRole={userRole} />
       </ExpandableCard>
     ),
     locations: () => (
-      <ExpandableCard wide>
+      <ExpandableCard wide showExpandBtn={false}>
         <LocationsSection worldId={worldId} accent={accent} userRole={userRole} />
       </ExpandableCard>
     ),
     todos: () => (
-      <ExpandableCard wide>
+      <ExpandableCard wide showExpandBtn={false}>
         <TodosSection worldId={worldId} accent={accent} userRole={userRole} />
       </ExpandableCard>
     ),
     history: () => (
-      <ExpandableCard modalClassName="wl-history-modal">
+      <ExpandableCard modalClassName="wl-history-modal" showExpandBtn={false}>
         <HistorySection worldId={worldId} accent={accent} userRole={userRole} world={world} />
       </ExpandableCard>
     ),
     notes: () => (
-      <ExpandableCard>
+      <ExpandableCard showExpandBtn={false}>
         <NotesSection worldId={worldId} accent={accent} userRole={userRole} />
       </ExpandableCard>
     ),
     projects: () => (
-      <ExpandableCard>
+      <ExpandableCard showExpandBtn={false}>
         <ProjectsSection worldId={worldId} accent={accent} userRole={userRole} />
       </ExpandableCard>
     ),
     bookmarks: () => (
-      <ExpandableCard>
+      <ExpandableCard showExpandBtn={false}>
         <BookmarksSection worldId={worldId} accent={accent} userRole={userRole} />
       </ExpandableCard>
     ),
     ideas: () => (
-      <ExpandableCard>
+      <ExpandableCard showExpandBtn={false}>
         <IdeasSection worldId={worldId} accent={accent} userRole={userRole} />
       </ExpandableCard>
     ),
     wiki: () => (
-      <ExpandableCard extraWide>
+      <ExpandableCard extraWide showExpandBtn={false}>
         <WikiSection worldId={worldId} accent={accent} userRole={userRole} />
       </ExpandableCard>
     ),
     relationships: () => (
-      <ExpandableCard extraWide>
+      <ExpandableCard extraWide showExpandBtn={false}>
         <RelationshipsSection worldId={worldId} accent={accent} userRole={userRole} />
       </ExpandableCard>
     ),
@@ -175,6 +177,7 @@ export default function WorldDetail({ onBack }) {
 
   const [editMode, setEditMode] = useState(false)
   const [editDialogOpen, setEditDialogOpen] = useState(false)
+  const [cardsMenuOpen, setCardsMenuOpen] = useState(false)
   const [highlightedSlot, setHighlightedSlot] = useState(null)
   const highlightTimerRef = useRef(null)
 
@@ -197,16 +200,20 @@ export default function WorldDetail({ onBack }) {
     boardRef,
     layout,
     rowConfigs,
+    rowHeights,
     drag,
     resize,
     getRowCards,
     onToggleCard,
     handleRowConfigChange,
+    handleRowHeightChange,
     onDragStart,
     onDragOver,
     onDrop,
     onDragEnd,
     onResizeStart,
+    onResizeEqualize,
+    applyPreset,
     resetLayout,
   } = useWorldLayout(worldId, editMode)
 
@@ -261,11 +268,11 @@ export default function WorldDetail({ onBack }) {
     userRole,
     onJumpToSection: jumpToSection,
   })
-  const { flexes } = layout
+  const weights = layout.weights || {}
 
   const renderCard = (cardId, isSingle) => {
-    const flex = flexes[cardId]
-    const style = flex ? { flex: `1 1 ${flex}px` } : {}
+    const weight = weights[cardId]
+    const style = !isSingle && weight ? { flex: `${weight} 1 0%` } : {}
     const isDragging = drag?.id === cardId
     const isOver = drag?.over === cardId
     const slotClass = CARD_META[cardId]?.slotClass || ''
@@ -287,9 +294,24 @@ export default function WorldDetail({ onBack }) {
       >
         {cardContent[cardId]?.()}
         {editMode && !isLocked && (
-          <div className={styles.dragHandle}>
-            <DragIndicatorIcon fontSize="small" />
-          </div>
+          <>
+            <div className={styles.dragHandle} title="Перетягни, щоб поміняти місцями">
+              <DragIndicatorIcon fontSize="small" />
+            </div>
+            <Tooltip title="Приховати картку з дошки">
+              <button
+                type="button"
+                className={styles.hideCardBtn}
+                aria-label="Приховати картку"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onToggleCard(cardId)
+                }}
+              >
+                <VisibilityOffOutlinedIcon fontSize="small" />
+              </button>
+            </Tooltip>
+          </>
         )}
       </div>
     )
@@ -309,7 +331,17 @@ export default function WorldDetail({ onBack }) {
           <div
             key={`resize-${leftId}-${rightId}`}
             className={`${styles.resizeBar} ${editMode && !locked ? styles.resizeBarVisible : ''}`}
-            onMouseDown={editMode && !locked ? (e) => onResizeStart(e, leftId, rightId) : undefined}
+            title={
+              editMode && !locked
+                ? 'Тягни для зміни ширини · Подвійний клік — вирівняти'
+                : undefined
+            }
+            onMouseDown={
+              editMode && !locked ? (e) => onResizeStart(e, leftId, rightId, rowCards) : undefined
+            }
+            onDoubleClick={
+              editMode && !locked ? () => onResizeEqualize(leftId, rightId, rowCards) : undefined
+            }
           >
             <div className={styles.resizeBarLine} />
           </div>,
@@ -348,64 +380,99 @@ export default function WorldDetail({ onBack }) {
           onBack={handleBack}
           onShare={handleShare}
           onResetLayout={resetLayout}
+          onOpenCardsMenu={() => setCardsMenuOpen(true)}
           onOpenSettings={() => setEditDialogOpen(true)}
           onToggleEditMode={() => setEditMode((v) => !v)}
         />
 
         <main id="main-content" ref={boardRef} className={styles.board}>
-          {rowIndices.map((rowIndex) => (
-            <div key={rowIndex} className={styles.rowWrapper}>
-              {editMode && rowIndex > 0 && (
-                <div className={styles.rowControls}>
-                  <span className={styles.rowLabel}>Ряд {rowIndex}</span>
-                  <ButtonGroup className={styles.cardsPerRowGroup}>
-                    {[1, 2, 3].map((value) => (
+          {rowIndices.map((rowIndex) => {
+            const heightKey = rowHeights[rowIndex] || 'md'
+            const rowMaxHeight = (ROW_HEIGHT_PRESETS[heightKey] || ROW_HEIGHT_PRESETS.md).maxHeight
+            return (
+              <div key={rowIndex} className={styles.rowWrapper}>
+                {editMode && rowIndex > 0 && (
+                  <div className={styles.rowControls}>
+                    <span className={styles.rowLabel}>Ряд {rowIndex}</span>
+                    <ButtonGroup className={styles.cardsPerRowGroup} aria-label="Карток у ряду">
+                      {[1, 2, 3].map((value) => (
+                        <Button
+                          key={value}
+                          className={`${styles.cardsPerRowBtn} ${(rowConfigs[rowIndex] || 2) === value ? styles.cardsPerRowBtnActive : ''}`}
+                          onClick={() => handleRowConfigChange(rowIndex, value)}
+                        >
+                          {value}
+                        </Button>
+                      ))}
+                    </ButtonGroup>
+                    <span className={styles.rowControlsDivider} aria-hidden="true" />
+                    <span className={styles.rowLabel}>Висота</span>
+                    <ButtonGroup className={styles.cardsPerRowGroup} aria-label="Висота ряду">
+                      {Object.values(ROW_HEIGHT_PRESETS).map((preset) => (
+                        <Button
+                          key={preset.id}
+                          title={preset.title}
+                          className={`${styles.cardsPerRowBtn} ${heightKey === preset.id ? styles.cardsPerRowBtnActive : ''}`}
+                          onClick={() => handleRowHeightChange(rowIndex, preset.id)}
+                        >
+                          {preset.label}
+                        </Button>
+                      ))}
+                    </ButtonGroup>
+                  </div>
+                )}
+                <div
+                  className={`${styles.row} ${rowIndex === 0 ? styles.rowTop : ''} ${rowIndex === 1 ? styles.rowBottom : ''}`}
+                  style={rowIndex > 0 ? { '--row-max-h': `${rowMaxHeight}px` } : undefined}
+                >
+                  {renderRow(getRowCards(rowIndex))}
+                </div>
+                {rowIndex === 0 && isPublicGuest && (
+                  <div className={styles.publicBanner} role="status">
+                    <span>Публічний світ — режим перегляду</span>
+                    {isAuthenticated ? (
                       <Button
-                        key={value}
-                        className={`${styles.cardsPerRowBtn} ${(rowConfigs[rowIndex] || 2) === value ? styles.cardsPerRowBtnActive : ''}`}
-                        onClick={() => handleRowConfigChange(rowIndex, value)}
+                        size="small"
+                        className={styles.publicBannerBtn}
+                        disabled={hasPendingRequest || requestAccessMutation.isPending}
+                        onClick={() => requestAccessMutation.mutate()}
                       >
-                        {value}
+                        {hasPendingRequest
+                          ? 'Запит надіслано'
+                          : requestAccessMutation.isPending
+                            ? 'Надсилаємо…'
+                            : 'Запросити доступ'}
                       </Button>
-                    ))}
-                  </ButtonGroup>
-                </div>
-              )}
-              <div
-                className={`${styles.row} ${rowIndex === 0 ? styles.rowTop : ''} ${rowIndex === 1 ? styles.rowBottom : ''}`}
-              >
-                {renderRow(getRowCards(rowIndex))}
+                    ) : (
+                      <Button
+                        size="small"
+                        className={styles.publicBannerBtn}
+                        onClick={() => navigate('/login', { state: { from: location } })}
+                      >
+                        Увійти, щоб долучитися
+                      </Button>
+                    )}
+                  </div>
+                )}
               </div>
-              {rowIndex === 0 && isPublicGuest && (
-                <div className={styles.publicBanner} role="status">
-                  <span>Публічний світ — режим перегляду</span>
-                  {isAuthenticated ? (
-                    <Button
-                      size="small"
-                      className={styles.publicBannerBtn}
-                      disabled={hasPendingRequest || requestAccessMutation.isPending}
-                      onClick={() => requestAccessMutation.mutate()}
-                    >
-                      {hasPendingRequest
-                        ? 'Запит надіслано'
-                        : requestAccessMutation.isPending
-                          ? 'Надсилаємо…'
-                          : 'Запросити доступ'}
-                    </Button>
-                  ) : (
-                    <Button
-                      size="small"
-                      className={styles.publicBannerBtn}
-                      onClick={() => navigate('/login', { state: { from: location } })}
-                    >
-                      Увійти, щоб долучитися
-                    </Button>
-                  )}
-                </div>
-              )}
-            </div>
-          ))}
+            )
+          })}
         </main>
+
+        <CardsMenu
+          open={cardsMenuOpen}
+          onClose={() => setCardsMenuOpen(false)}
+          world={world}
+          layout={layout}
+          onToggle={onToggleCard}
+          editMode={editMode}
+          onToggleEditMode={() => setEditMode((v) => !v)}
+          onApplyPreset={applyPreset}
+          onResetLayout={resetLayout}
+          accentRed={theme.accentRed}
+          accentGreen={theme.accentGreen}
+          paperStyle={themeDialogStyle(world.theme)}
+        />
 
         <WorldEditDialog
           open={editDialogOpen}
@@ -416,9 +483,10 @@ export default function WorldDetail({ onBack }) {
           onToggleCard={onToggleCard}
           editMode={editMode}
           onToggleEditMode={() => setEditMode((v) => !v)}
+          onApplyPreset={applyPreset}
           onResetLayout={resetLayout}
-          accentRed={accent}
-          accentGreen={accent}
+          accentRed={theme.accentRed}
+          accentGreen={theme.accentGreen}
         />
       </div>
     </LocationViewerProvider>

@@ -255,11 +255,19 @@
 .rowControls {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 8px;
   padding: 6px 12px;
   background: var(--page-row-bg, rgba(0, 0, 0, 0.04));
-  border-radius: 12px;
+  border-radius: 14px;
+}
+
+.rowControlsDivider {
+  width: 1px;
+  height: 20px;
+  background: var(--page-outline, rgba(0, 0, 0, 0.15));
+  margin: 0 4px;
 }
 
 .rowLabel {
@@ -305,9 +313,9 @@
   min-width: 340px;
   max-width: calc(100% - 340px - 24px);
   min-height: 0;
-  /* Однакова максимальна висота для всіх карток і рядів */
-  max-height: 420px;
-  transition: flex 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  /* Висота керується на рівні ряду (S/M/L, за замовчуванням 420px) */
+  max-height: var(--row-max-h, 420px);
+  transition: flex 0.35s cubic-bezier(0.4, 0, 0.2, 1), max-height 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .slotSingle {
@@ -319,19 +327,16 @@
   min-height: 0;
 }
 
-.slotTypeInfo      { flex: 2; max-height: none; }
-.slotTypeCover     { flex: 3; }
-.slotTypePlayers     { flex: 1; }
-.slotTypeLocations   { flex: 2; }
-.slotTypeTodos     { flex: 1; }
-.slotTypeHistory   { flex: 1; }
-.slotTypeNotes     { flex: 1; }
-.slotTypeProjects  { flex: 2; }
-.slotTypePlanner   { flex: 1; }
-.slotTypeBookmarks { flex: 1; }
-.slotTypeIdeas     { flex: 1; }
-.slotTypeWiki      { flex: 2; }
-.slotTypeProgress  { flex: 1; }
+.slotTypeInfo          { flex: 2; max-height: none; }
+.slotTypePlayers       { flex: 1; }
+.slotTypeLocations     { flex: 2; }
+.slotTypeTodos         { flex: 1; }
+.slotTypeHistory       { flex: 1; }
+.slotTypeNotes         { flex: 1; }
+.slotTypeProjects      { flex: 2; }
+.slotTypeBookmarks     { flex: 1; }
+.slotTypeIdeas         { flex: 1; }
+.slotTypeWiki          { flex: 2; }
 .slotTypeRelationships { flex: 1; }
 
 .resizing .slot {
@@ -362,14 +367,22 @@
   cursor: col-resize;
 }
 
-.resizeBarVisible:hover .resizeBarLine {
-  height: 40px;
+.resizeBarVisible .resizeBarLine {
+  height: 28px;
   background: var(--page-resize, rgba(0, 0, 0, 0.25));
+  opacity: 0.65;
+}
+
+.resizeBarVisible:hover .resizeBarLine {
+  height: 44px;
+  opacity: 1;
+  background: var(--page-resize-active, rgba(0, 0, 0, 0.4));
 }
 
 .resizeBarVisible:active .resizeBarLine {
-  height: 48px;
-  background: var(--page-resize-active, rgba(0, 0, 0, 0.4));
+  height: 54px;
+  opacity: 1;
+  background: var(--page-resize-active, rgba(0, 0, 0, 0.45));
 }
 
 /* ---------- Edit mode ---------- */
@@ -419,34 +432,67 @@
   }
 }
 
-/* ---------- Drag handle ---------- */
+/* ---------- Drag handle & Quick Hide in Edit Mode ---------- */
 
 .dragHandle {
   position: absolute;
-  top: 8px;
-  left: 8px;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: rgba(0, 0, 0, 0.5);
+  top: 10px;
+  left: 10px;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: rgba(20, 20, 26, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: grab;
   z-index: 10;
-  opacity: 0;
-  transform: scale(0.8);
-  transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  opacity: 0.88;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+  transition: opacity 0.18s ease, transform 0.18s cubic-bezier(0.4, 0, 0.2, 1), background 0.16s ease;
 }
 
 .page.editMode .slot:hover .dragHandle {
   opacity: 1;
-  transform: scale(1);
+  background: rgba(20, 20, 26, 0.88);
 }
 
 .dragHandle:active {
   cursor: grabbing;
+  transform: scale(0.92);
+}
+
+.hideCardBtn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 10px;
+  background: rgba(20, 20, 26, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 10;
+  opacity: 0.88;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+  transition: opacity 0.18s ease, transform 0.16s ease, background 0.16s ease;
+}
+
+.hideCardBtn:hover {
+  opacity: 1;
+  background: #b73430;
+}
+
+.hideCardBtn:active {
   transform: scale(0.92);
 }
 
@@ -968,11 +1014,11 @@
     min-width: 260px;
     max-width: 100%;
     max-height: 360px;
-    flex: 1 1 260px;
+    flex: 1 1 260px !important;
   }
 
   .slotSingle {
-    flex: 1 1 100%;
+    flex: 1 1 100% !important;
   }
 
   .resizeBar {
@@ -1002,7 +1048,7 @@
     min-width: 0;
     max-width: 100%;
     max-height: 380px;
-    flex: 1 1 100%;
+    flex: 1 1 100% !important;
   }
 
   .slotTypeInfo {

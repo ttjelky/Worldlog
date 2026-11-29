@@ -5,7 +5,7 @@ import { Add as AddIcon, DeleteOutlined as DeleteOutlinedIcon, EditOutlined as E
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import ExpandableCard, { AutoOpen, useExpandableCard } from '../shared/ExpandableCard'
-import SectionHeading, { SectionAddButton } from '../shared/SectionHeading'
+import SectionHeading, { SectionAddButton, SectionExpandButton } from '../shared/SectionHeading'
 import sharedStyles from '../shared/section.module.css'
 import RelationshipButton from '../shared/RelationshipButton'
 import { useUndo } from '../../../../shared/undo/UndoProvider'
@@ -416,7 +416,7 @@ export default function PlayersSection({ worldId, accent, userRole }) {
   const visiblePlayers = players.filter((p) => {
     if (statusFilter && (p.status || 'alive') !== statusFilter) return false
     const q = search.trim().toLowerCase()
-    if (section.full && q) {
+    if (section.modal && q) {
       return `${p.nickname || ''} ${p.role_note || ''}`.toLowerCase().includes(q)
     }
     return true
@@ -505,10 +505,13 @@ export default function PlayersSection({ worldId, accent, userRole }) {
           title="Персонажі"
           count={players.length}
         />
-        {canEdit && <SectionAddButton label="Новий персонаж" onClick={openNew} />}
+        <div className={sharedStyles.sectionActions}>
+          {canEdit && <SectionAddButton label="Новий персонаж" onClick={openNew} />}
+          <SectionExpandButton />
+        </div>
       </div>
 
-      {section.full && (
+      {section.modal && (
         <>
           <div className={sharedStyles.searchWrap}>
             <SearchIcon className={sharedStyles.searchIcon} aria-hidden="true" />

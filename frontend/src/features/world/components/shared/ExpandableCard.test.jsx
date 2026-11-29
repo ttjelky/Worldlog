@@ -87,4 +87,32 @@ describe('ExpandableCard mobile close and filters (A2)', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(document.body.style.overflow).toBe('')
   })
+
+  it('toggles fullscreen icon between expand and exit on desktop without showing a close button', () => {
+    const origMatchMedia = window.matchMedia
+    window.matchMedia = () => ({
+      matches: false,
+      media: '',
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })
+
+    try {
+      render(
+        <ExpandableCard instant>
+          <Probe />
+        </ExpandableCard>,
+      )
+
+      fireEvent.click(screen.getByRole('button', { name: 'Розгорнути картку' }))
+      const fullBtn = screen.getByRole('button', { name: 'На весь екран' })
+      expect(screen.queryByRole('button', { name: 'Закрити' })).toBeNull()
+
+      fireEvent.click(fullBtn)
+      expect(screen.getByRole('button', { name: 'Згорнути з повного екрана' })).not.toBeNull()
+      expect(screen.queryByRole('button', { name: 'Закрити' })).toBeNull()
+    } finally {
+      window.matchMedia = origMatchMedia
+    }
+  })
 })

@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo, useRef, useState, useCallback, useEffect } from 'react'
 import { createPortal } from 'react-dom'
-import { Fullscreen as FullscreenIcon, OpenInFull as OpenInFullIcon } from '../../../../shared/components/PixelIcon/icons'
+import { Fullscreen as FullscreenIcon, FullscreenExit as FullscreenExitIcon, OpenInFull as OpenInFullIcon } from '../../../../shared/components/PixelIcon/icons'
 import {
   hasMuiModalOpen,
   isTopModal,
@@ -17,6 +17,7 @@ export const ExpandableCardContext = createContext({
   open: () => {},
   modal: false,
   full: false,
+  registerInlineExpand: () => () => {},
 })
 
 /**
@@ -250,14 +251,20 @@ export default function ExpandableCard({
     }
   }
 
+  const [hasInlineExpand, setHasInlineExpand] = useState(false)
+  const registerInlineExpand = useCallback(() => {
+    setHasInlineExpand(true)
+    return () => setHasInlineExpand(false)
+  }, [])
+
   // Прихована копія (wrapper) і копія в модалці отримують різний контекст:
   // modal=true означає «це справжній розгорнутий вигляд»
   const collapsedCtx = useMemo(
-    () => ({ expanded, open, modal: false, full: false }),
-    [expanded, open],
+    () => ({ expanded, open, modal: false, full: false, registerInlineExpand }),
+    [expanded, open, registerInlineExpand],
   )
   const modalCtx = useMemo(
-    () => ({ expanded: true, open, modal: true, full: effectiveFull }),
+    () => ({ expanded: true, open, modal: true, full: effectiveFull, registerInlineExpand: () => () => {} }),
     [open, effectiveFull],
   )
 
@@ -273,7 +280,7 @@ export default function ExpandableCard({
           style={clickOpens ? { cursor: 'pointer' } : undefined}
         >
           {children}
-          {showExpandBtn && (
+          {showExpandBtn && !hasInlineExpand && (
             <button
               type="button"
               className={styles.expandBtn}
@@ -320,7 +327,7 @@ export default function ExpandableCard({
                 onAnimationEnd={onModalAnimEnd}
                 onTransitionEnd={onModalTransitionEnd}
               >
-                {!effectiveFull && (
+                {!isMobile && (
                   <div className={styles.modalControls}>
                     <button
                       type="button"
@@ -329,10 +336,10 @@ export default function ExpandableCard({
                         e.stopPropagation()
                         toggleFull()
                       }}
-                      aria-label="На весь екран"
-                      title="На весь екран"
+                      aria-label={full ? 'Згорнути з повного екрана' : 'На весь екран'}
+                      title={full ? 'Згорнути з повного екрана' : 'На весь екран'}
                     >
-                      <FullscreenIcon fontSize="small" />
+                      {full ? <FullscreenExitIcon fontSize="small" /> : <FullscreenIcon fontSize="small" />}
                     </button>
                   </div>
                 )}

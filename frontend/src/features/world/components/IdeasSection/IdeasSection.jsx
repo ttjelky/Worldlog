@@ -6,7 +6,7 @@ import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import { useUndo } from '../../../../shared/undo/UndoProvider'
 import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
-import SectionHeading, { SectionAddButton } from '../shared/SectionHeading'
+import SectionHeading, { SectionAddButton, SectionExpandButton } from '../shared/SectionHeading'
 import sharedStyles from '../shared/section.module.css'
 import { useExpandableCard } from '../shared/ExpandableCard'
 import { useLocations } from '../shared/locationData'
@@ -58,7 +58,7 @@ export default function IdeasSection({ worldId, accent, userRole }) {
     .filter((t) => {
       if (statusFilter && (t.status || 'open') !== statusFilter) return false
       const q = search.trim().toLowerCase()
-      if (section.full && q) {
+      if (section.modal && q) {
         return `${t.title || ''} ${t.content || ''}`.toLowerCase().includes(q)
       }
       return true
@@ -230,10 +230,13 @@ export default function IdeasSection({ worldId, accent, userRole }) {
           title="Ідеї"
           count={ideas.length}
         />
-        {canEdit && <SectionAddButton label="Нова ідея" onClick={openNew} />}
+        <div className={sharedStyles.sectionActions}>
+          {canEdit && <SectionAddButton label="Нова ідея" onClick={openNew} />}
+          <SectionExpandButton />
+        </div>
       </div>
 
-      {section.full && (
+      {section.modal && (
         <>
           <div className={sharedStyles.searchWrap}>
             <SearchIcon className={sharedStyles.searchIcon} aria-hidden="true" />

@@ -4,7 +4,7 @@ import { Button, IconButton } from '@mui/material'
 import { Add as AddIcon, Close as CloseIcon, DeleteOutlined as DeleteOutlinedIcon, EditOutlined as EditOutlinedIcon, PushPin as PushPinIcon, PushPinOutlined as PushPinOutlinedIcon, Search as SearchIcon, StickyNote2Outlined as StickyNote2OutlinedIcon } from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
-import SectionHeading, { SectionAddButton } from '../shared/SectionHeading'
+import SectionHeading, { SectionAddButton, SectionExpandButton } from '../shared/SectionHeading'
 import sharedStyles from '../shared/section.module.css'
 import ExpandableCard, { AutoOpen, useExpandableCard } from '../shared/ExpandableCard'
 import RelationshipButton from '../shared/RelationshipButton'
@@ -543,12 +543,23 @@ export default function NotesSection({ worldId, accent, userRole }) {
     )
   }
 
+  const [quickTitle, setQuickTitle] = useState('')
+  const submitQuickNote = (e) => {
+    e.preventDefault()
+    const title = cleanTitle(quickTitle)
+    if (!title || mutation.isPending) return
+    mutation.mutate(
+      { id: null, payload: { title, content: '', tags: activeTag || '', color: '' } },
+      { onSuccess: () => setQuickTitle('') },
+    )
+  }
+
   const allTags = [...new Set(notes.flatMap((n) => parseTags(n.tags)))]
   const filteredNotes = notes
     .filter((n) => {
       if (activeTag && !parseTags(n.tags).includes(activeTag)) return false
       const q = search.trim().toLowerCase()
-      if (section.full && q) {
+      if (section.modal && q) {
         return `${n.title || ''} ${n.content || ''} ${n.tags || ''}`.toLowerCase().includes(q)
       }
       return true
@@ -563,8 +574,34 @@ export default function NotesSection({ worldId, accent, userRole }) {
           title="Нотатки"
           count={notes.length}
         />
-        {canEdit && <SectionAddButton label="Нова нотатка" onClick={openNew} />}
+        <div className={sharedStyles.sectionActions}>
+          {canEdit && <SectionAddButton label="Нова нотатка" onClick={openNew} />}
+          <SectionExpandButton />
+        </div>
       </div>
+
+      {canEdit && (
+        <form className={sharedStyles.quickAddForm} onSubmit={submitQuickNote}>
+          <input
+            type="text"
+            className={sharedStyles.quickAddInput}
+            placeholder="Швидка нотатка…"
+            aria-label="Швидка нотатка"
+            value={quickTitle}
+            onChange={(e) => setQuickTitle(e.target.value)}
+            disabled={mutation.isPending}
+          />
+          {quickTitle.trim() && (
+            <button
+              type="submit"
+              className={sharedStyles.quickAddSubmit}
+              disabled={mutation.isPending}
+            >
+              Додати
+            </button>
+          )}
+        </form>
+      )}
 
       {allTags.length > 0 && (
         <div className={styles.tagFilter}>
@@ -582,7 +619,7 @@ export default function NotesSection({ worldId, accent, userRole }) {
         </div>
       )}
 
-      {section.full && (
+      {section.modal && (
         <div className={sharedStyles.searchWrap}>
           <SearchIcon className={sharedStyles.searchIcon} aria-hidden="true" />
           <input

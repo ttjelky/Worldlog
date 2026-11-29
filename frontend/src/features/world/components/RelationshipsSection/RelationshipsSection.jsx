@@ -4,7 +4,7 @@ import { IconButton } from '@mui/material'
 import { DeleteOutlined as DeleteOutlinedIcon, HubOutlined as HubOutlinedIcon } from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
-import SectionHeading from '../shared/SectionHeading'
+import SectionHeading, { SectionExpandButton } from '../shared/SectionHeading'
 import sharedStyles from '../shared/section.module.css'
 import { useExpandableCard } from '../shared/ExpandableCard'
 import { useLocationViewer } from '../shared/LocationViewer'
@@ -93,30 +93,33 @@ export default function RelationshipsSection({ worldId, accent, userRole }) {
           icon={<HubOutlinedIcon fontSize="small" />}
           title="Звʼязки"
         />
-        <div style={{ display: 'inline-flex', gap: 4, background: 'var(--card-accent-soft)', padding: 3, borderRadius: 999 }}>
-          {[
-            ['graph', 'Граф'],
-            ['list', 'Список'],
-          ].map(([mode, label]) => (
-            <button
-              key={mode}
-              type="button"
-              aria-pressed={view === mode}
-              onClick={() => setView(mode)}
-              style={{
-                border: 'none',
-                borderRadius: 999,
-                padding: '5px 12px',
-                fontSize: 12,
-                fontWeight: 600,
-                cursor: 'pointer',
-                background: view === mode ? 'var(--accent)' : 'transparent',
-                color: view === mode ? '#ffffff' : 'var(--card-ink)',
-              }}
-            >
-              {label}
-            </button>
-          ))}
+        <div className={sharedStyles.sectionActions}>
+          <div style={{ display: 'inline-flex', gap: 4, background: 'var(--card-accent-soft)', padding: 3, borderRadius: 999 }}>
+            {[
+              ['graph', 'Граф'],
+              ['list', 'Список'],
+            ].map(([mode, label]) => (
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={view === mode}
+                onClick={() => setView(mode)}
+                style={{
+                  border: 'none',
+                  borderRadius: 999,
+                  padding: '5px 12px',
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  background: view === mode ? 'var(--accent)' : 'transparent',
+                  color: view === mode ? '#ffffff' : 'var(--card-ink)',
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <SectionExpandButton />
         </div>
       </div>
 

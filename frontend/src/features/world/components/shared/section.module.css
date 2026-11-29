@@ -122,10 +122,9 @@
   align-items: flex-start;
   justify-content: center;
   gap: 8px;
-  font-family: 'Minecraft 1.1', 'Inter', sans-serif;
-  font-size: 13px;
-  font-weight: 400;
-  letter-spacing: 0.01em;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
   line-height: 1.45;
   color: var(--card-subtle);
   background: transparent;
@@ -217,6 +216,18 @@
   padding-right: 4px;
   margin-right: -4px;
   padding-bottom: 24px;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(100% - 22px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(100% - 22px),
+    transparent 100%
+  );
 }
 
 .body::-webkit-scrollbar {
@@ -256,6 +267,13 @@
   scale: 0.96;
 }
 
+.sectionActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
 /* Компактна кругла кнопка «+» у шапці секції */
 .addIconBtn {
   width: 36px !important;
@@ -273,6 +291,88 @@
 
 .addIconBtn:active {
   scale: 0.94;
+}
+
+/* Вбудована кнопка розгортання картки у шапці секції */
+.expandIconBtn {
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 50% !important;
+  background: var(--card-accent-soft) !important;
+  color: var(--accent) !important;
+  box-shadow: none !important;
+  transition: scale 0.15s ease, background 0.15s ease !important;
+}
+
+:global([data-theme='dark']) .expandIconBtn {
+  color: color-mix(in srgb, var(--accent) 45%, #ffffff) !important;
+}
+
+.expandIconBtn:hover {
+  background: var(--card-accent-soft-hover) !important;
+}
+
+.expandIconBtn:active {
+  scale: 0.94;
+}
+
+/* Швидке inline-додавання всередині картки (Quick Add) */
+.quickAddForm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.quickAddInput {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--card-border);
+  border-radius: 14px;
+  background: var(--card-tile);
+  color: var(--card-ink);
+  font-family: inherit;
+  font-size: 13.5px;
+  padding: 8px 13px;
+  outline: none;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.quickAddInput::placeholder {
+  color: var(--card-subtle);
+}
+
+.quickAddInput:hover {
+  background: var(--card-tile-hover);
+  border-color: var(--card-border-strong);
+}
+
+.quickAddInput:focus {
+  background: var(--card-tile-hover);
+  border-color: var(--accent);
+}
+
+.quickAddSubmit {
+  flex-shrink: 0;
+  border: none;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--card-on-accent);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 12px;
+  cursor: pointer;
+  transition: opacity 0.15s ease, scale 0.14s ease;
+}
+
+.quickAddSubmit:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.quickAddSubmit:not(:disabled):active {
+  scale: 0.95;
 }
 
 @media (max-width: 900px) {

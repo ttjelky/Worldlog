@@ -4,7 +4,7 @@ import { Button } from '@mui/material'
 import { Add as AddIcon, MenuBookOutlined as MenuBookOutlinedIcon } from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
-import SectionHeading, { SectionAddButton } from '../shared/SectionHeading'
+import SectionHeading, { SectionAddButton, SectionExpandButton } from '../shared/SectionHeading'
 import sharedStyles from '../shared/section.module.css'
 import { useExpandableCard } from '../shared/ExpandableCard'
 import { useUndo } from '../../../../shared/undo/UndoProvider'
@@ -241,7 +241,10 @@ export default function WikiSection({ worldId, accent, userRole }) {
           title="Вікі"
           count={pages.length}
         />
-        {canEdit && <SectionAddButton label="Нова сторінка" onClick={openNew} />}
+        <div className={sharedStyles.sectionActions}>
+          {canEdit && <SectionAddButton label="Нова сторінка" onClick={openNew} />}
+          <SectionExpandButton />
+        </div>
       </div>
 
       <div

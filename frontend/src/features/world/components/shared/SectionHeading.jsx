@@ -1,5 +1,7 @@
+import { useEffect } from 'react'
 import { IconButton, Tooltip } from '@mui/material'
-import { Add as AddIcon } from '../../../../shared/components/PixelIcon/icons'
+import { Add as AddIcon, OpenInFull as OpenInFullIcon } from '../../../../shared/components/PixelIcon/icons'
+import { useExpandableCard } from './ExpandableCard'
 import sharedStyles from './section.module.css'
 
 /**
@@ -34,6 +36,34 @@ export function SectionAddButton({ label, onClick }) {
         onClick={onClick}
       >
         <AddIcon fontSize="small" />
+      </IconButton>
+    </Tooltip>
+  )
+}
+
+/**
+ * Вбудована кнопка розгортання картки в шапці секції (замість плаваючої на куті).
+ * Автоматично ховається, коли картка вже відкрита в модалці.
+ */
+export function SectionExpandButton() {
+  const { modal, open, registerInlineExpand } = useExpandableCard()
+  useEffect(() => {
+    if (modal) return undefined
+    return registerInlineExpand?.()
+  }, [modal, registerInlineExpand])
+
+  if (modal) return null
+  return (
+    <Tooltip title="Розгорнути картку">
+      <IconButton
+        className={sharedStyles.expandIconBtn}
+        aria-label="Розгорнути картку"
+        onClick={(e) => {
+          e.stopPropagation()
+          open()
+        }}
+      >
+        <OpenInFullIcon fontSize="small" />
       </IconButton>
     </Tooltip>
   )

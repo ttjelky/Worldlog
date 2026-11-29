@@ -3,18 +3,27 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 export const MIN_SLOT_WIDTH = 340
 export const LOCKED_CARDS = ['info']
 
+export const ROW_HEIGHT_PRESETS = {
+  sm: { id: 'sm', label: 'S', title: 'Компактний ряд (320px)', maxHeight: 320 },
+  md: { id: 'md', label: 'M', title: 'Стандартний ряд (420px)', maxHeight: 420 },
+  lg: { id: 'lg', label: 'L', title: 'Високий ряд (560px)', maxHeight: 560 },
+}
+
+const SNAP_RATIOS = [0.25, 1 / 3, 0.4, 0.5, 0.6, 2 / 3, 0.75]
+const SNAP_THRESHOLD = 0.018
+
 export const CARD_META = {
-  info:          { row: 0, slotClass: 'slotTypeInfo' },
-  players:       { row: 1, slotClass: 'slotTypePlayers' },
-  notes:         { row: 1, slotClass: 'slotTypeNotes' },
-  todos:         { row: 1, slotClass: 'slotTypeTodos' },
-  history:       { row: 2, slotClass: 'slotTypeHistory' },
-  locations:     { row: 2, slotClass: 'slotTypeLocations' },
-  projects:      { row: 3, slotClass: 'slotTypeProjects' },
-  ideas:         { row: 3, slotClass: 'slotTypeIdeas' },
-  wiki:          { row: 4, slotClass: 'slotTypeWiki' },
-  bookmarks:     { row: 4, slotClass: 'slotTypeBookmarks' },
-  relationships: { row: 5, slotClass: 'slotTypeRelationships' },
+  info:          { row: 0, slotClass: 'slotTypeInfo', defaultWeight: 2 },
+  players:       { row: 1, slotClass: 'slotTypePlayers', defaultWeight: 1 },
+  notes:         { row: 1, slotClass: 'slotTypeNotes', defaultWeight: 1 },
+  todos:         { row: 1, slotClass: 'slotTypeTodos', defaultWeight: 1 },
+  history:       { row: 2, slotClass: 'slotTypeHistory', defaultWeight: 1 },
+  locations:     { row: 2, slotClass: 'slotTypeLocations', defaultWeight: 2 },
+  projects:      { row: 3, slotClass: 'slotTypeProjects', defaultWeight: 2 },
+  ideas:         { row: 3, slotClass: 'slotTypeIdeas', defaultWeight: 1 },
+  wiki:          { row: 4, slotClass: 'slotTypeWiki', defaultWeight: 2 },
+  bookmarks:     { row: 4, slotClass: 'slotTypeBookmarks', defaultWeight: 1 },
+  relationships: { row: 5, slotClass: 'slotTypeRelationships', defaultWeight: 1 },
 }
 
 export const DEFAULT_CARDS = [
@@ -31,14 +40,70 @@ export const DEFAULT_CARDS = [
   { id: 'relationships', row: 5 },
 ]
 
-function defaultRowConfigs() {
+export const LAYOUT_PRESETS = {
+  classic: {
+    id: 'classic',
+    label: 'Класика',
+    cards: DEFAULT_CARDS,
+    rowHeights: {},
+  },
+  lore: {
+    id: 'lore',
+    label: 'Лор і Вікі',
+    cards: [
+      { id: 'info', row: 0 },
+      { id: 'wiki', row: 1 },
+      { id: 'history', row: 1 },
+      { id: 'locations', row: 2 },
+      { id: 'players', row: 2 },
+      { id: 'relationships', row: 3 },
+      { id: 'notes', row: 4 },
+      { id: 'bookmarks', row: 4 },
+      { id: 'projects', row: 5 },
+      { id: 'todos', row: 5 },
+      { id: 'ideas', row: 5 },
+    ],
+    rowHeights: { 1: 'lg', 3: 'lg' },
+  },
+  tasks: {
+    id: 'tasks',
+    label: 'Планування',
+    cards: [
+      { id: 'info', row: 0 },
+      { id: 'todos', row: 1 },
+      { id: 'projects', row: 1 },
+      { id: 'notes', row: 2 },
+      { id: 'ideas', row: 2 },
+      { id: 'locations', row: 3 },
+      { id: 'players', row: 3 },
+      { id: 'history', row: 4 },
+      { id: 'bookmarks', row: 4 },
+      { id: 'wiki', row: 5 },
+      { id: 'relationships', row: 5 },
+    ],
+    rowHeights: { 1: 'lg' },
+  },
+}
+
+function buildRowConfigsFromCards(cards) {
   const configs = {}
-  DEFAULT_CARDS.forEach((card) => {
+  cards.forEach((card) => {
     if (!configs[card.row]) {
-      configs[card.row] = DEFAULT_CARDS.filter((c) => c.row === card.row).length
+      configs[card.row] = cards.filter((c) => c.row === card.row && !c.hidden).length
     }
   })
   return configs
+}
+
+function defaultRowConfigs() {
+  return buildRowConfigsFromCards(DEFAULT_CARDS)
+}
+
+function migrateLegacyFlexes(saved) {
+  if (saved?.weights && typeof saved.weights === 'object') return saved.weights
+  // Старі збережені px-ширини (flexes) не переносимо напряму, щоб уникнути
+  // спотворення на іншому екрані — повертаємось до чистих пропорцій.
+  return {}
 }
 
 function mergeWithDefaults(saved) {
@@ -65,8 +130,9 @@ function mergeWithDefaults(saved) {
   }
   return {
     cards: merged,
-    flexes: saved.flexes || {},
+    weights: migrateLegacyFlexes(saved),
     rowConfigs: saved.rowConfigs || null,
+    rowHeights: saved.rowHeights || {},
   }
 }
 
@@ -94,10 +160,18 @@ function initialLayout(worldId) {
   return (
     merged || {
       cards: DEFAULT_CARDS.map((c) => ({ ...c, hidden: false })),
-      flexes: {},
+      weights: {},
       rowConfigs: null,
+      rowHeights: {},
     }
   )
+}
+
+function snapRatio(ratio) {
+  for (const target of SNAP_RATIOS) {
+    if (Math.abs(ratio - target) <= SNAP_THRESHOLD) return target
+  }
+  return ratio
 }
 
 export function useWorldLayout(worldId, editMode) {
@@ -105,6 +179,10 @@ export function useWorldLayout(worldId, editMode) {
   const [rowConfigs, setRowConfigs] = useState(() => {
     const saved = loadLayout(worldId)
     return saved?.rowConfigs || defaultRowConfigs()
+  })
+  const [rowHeights, setRowHeights] = useState(() => {
+    const saved = loadLayout(worldId)
+    return saved?.rowHeights || {}
   })
   const [drag, setDrag] = useState(null)
   const [resize, setResize] = useState(null)
@@ -119,32 +197,18 @@ export function useWorldLayout(worldId, editMode) {
     const saved = loadLayout(worldId)
     setLayout(initialLayout(worldId))
     setRowConfigs(saved?.rowConfigs || defaultRowConfigs())
+    setRowHeights(saved?.rowHeights || {})
   }, [worldId])
 
   useEffect(() => {
     if (loadedWorldIdRef.current !== worldId) return undefined
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
     saveTimerRef.current = setTimeout(
-      () => saveLayout(worldId, { ...layout, rowConfigs }),
+      () => saveLayout(worldId, { ...layout, rowConfigs, rowHeights }),
       300,
     )
     return () => clearTimeout(saveTimerRef.current)
-  }, [layout, rowConfigs, worldId])
-
-  // На вузькому екрані px-ширини ламають верстку — чистимо їх.
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 900px)')
-    const onChange = (e) => {
-      if (e.matches) {
-        setLayout((prev) =>
-          Object.keys(prev.flexes || {}).length ? { ...prev, flexes: {} } : prev,
-        )
-      }
-    }
-    if (mq.matches) onChange(mq)
-    mq.addEventListener?.('change', onChange)
-    return () => mq.removeEventListener?.('change', onChange)
-  }, [])
+  }, [layout, rowConfigs, rowHeights, worldId])
 
   const handleRowConfigChange = useCallback(
     (rowIndex, newCount) => {
@@ -166,11 +230,16 @@ export function useWorldLayout(worldId, editMode) {
           }
         }
 
-        return { ...prev, cards: [...result, ...hiddenCards], flexes: {}, rowConfigs: newConfigs }
+        return { ...prev, cards: [...result, ...hiddenCards], weights: {}, rowConfigs: newConfigs }
       })
     },
     [rowConfigs],
   )
+
+  const handleRowHeightChange = useCallback((rowIndex, size) => {
+    if (!ROW_HEIGHT_PRESETS[size]) return
+    setRowHeights((prev) => ({ ...prev, [rowIndex]: size }))
+  }, [])
 
   const getRowCards = useCallback(
     (row) => layout.cards.filter((c) => c.row === row && !c.hidden),
@@ -178,10 +247,20 @@ export function useWorldLayout(worldId, editMode) {
   )
 
   const onToggleCard = useCallback((cardId) => {
-    setLayout((prev) => ({
-      ...prev,
-      cards: prev.cards.map((c) => (c.id === cardId ? { ...c, hidden: !c.hidden } : c)),
-    }))
+    setLayout((prev) => {
+      const target = prev.cards.find((c) => c.id === cardId)
+      const nextWeights = { ...(prev.weights || {}) }
+      if (target) {
+        prev.cards.forEach((c) => {
+          if (c.row === target.row) delete nextWeights[c.id]
+        })
+      }
+      return {
+        ...prev,
+        cards: prev.cards.map((c) => (c.id === cardId ? { ...c, hidden: !c.hidden } : c)),
+        weights: nextWeights,
+      }
+    })
   }, [])
 
   const onDragStart = (e, cardId) => {
@@ -223,30 +302,26 @@ export function useWorldLayout(worldId, editMode) {
       const srcRow = srcCard.row
       const tgtRow = tgtCard.row
 
-      // Міняємо місцями і позиції в масиві, і номери рядів — інакше
-      // міжрядовий перенос не змінював getRowCards(row).
       nextCards[srcIdx] = { ...tgtCard, row: srcRow }
       nextCards[tgtIdx] = { ...srcCard, row: tgtRow }
 
-      const nextFlexes = { ...prev.flexes }
+      const nextWeights = { ...(prev.weights || {}) }
       if (srcRow === tgtRow) {
-        const srcFlex = prev.flexes[sourceId]
-        const tgtFlex = prev.flexes[targetId]
-        if (srcFlex !== undefined) nextFlexes[targetId] = srcFlex
-        else delete nextFlexes[targetId]
-        if (tgtFlex !== undefined) nextFlexes[sourceId] = tgtFlex
-        else delete nextFlexes[sourceId]
+        const srcW = prev.weights?.[sourceId]
+        const tgtW = prev.weights?.[targetId]
+        if (srcW !== undefined) nextWeights[targetId] = srcW
+        else delete nextWeights[targetId]
+        if (tgtW !== undefined) nextWeights[sourceId] = tgtW
+        else delete nextWeights[sourceId]
       } else {
-        // При переміщенні між рядами з різною кількістю карток скидаємо
-        // закріплені px-ширини обох зачеплених рядів, щоб не ламати пропорції.
         nextCards.forEach((c) => {
           if (c.row === srcRow || c.row === tgtRow) {
-            delete nextFlexes[c.id]
+            delete nextWeights[c.id]
           }
         })
       }
 
-      return { ...prev, cards: nextCards, flexes: nextFlexes }
+      return { ...prev, cards: nextCards, weights: nextWeights }
     })
   }
 
@@ -298,20 +373,59 @@ export function useWorldLayout(worldId, editMode) {
     })
   }, [layout.cards])
 
-  const onResizeStart = (e, leftId, rightId) => {
+  const onResizeStart = (e, leftId, rightId, rowCards) => {
     e.preventDefault()
     e.stopPropagation()
     const leftEl = boardRef.current?.querySelector(`[data-slot-id="${leftId}"]`)
     const rightEl = boardRef.current?.querySelector(`[data-slot-id="${rightId}"]`)
     if (!leftEl || !rightEl) return
+
+    const widthsById = {}
+    let rowTotalW = 0
+    for (const c of rowCards) {
+      const el = boardRef.current?.querySelector(`[data-slot-id="${c.id}"]`)
+      const w = el ? el.offsetWidth : MIN_SLOT_WIDTH
+      widthsById[c.id] = w
+      rowTotalW += w
+    }
+    if (rowTotalW <= 0) return
+
     setResize({
       leftId,
       rightId,
+      rowIds: rowCards.map((c) => c.id),
+      widthsById,
+      rowTotalW,
       startX: e.clientX,
       startLeftW: leftEl.offsetWidth,
       startRightW: rightEl.offsetWidth,
     })
   }
+
+  // Подвійний клік по розділювачу вирівнює ширину двох сусідніх карток.
+  const onResizeEqualize = useCallback((leftId, rightId, rowCards) => {
+    const widthsById = {}
+    let rowTotalW = 0
+    for (const c of rowCards) {
+      const el = boardRef.current?.querySelector(`[data-slot-id="${c.id}"]`)
+      const w = el ? el.offsetWidth : MIN_SLOT_WIDTH
+      widthsById[c.id] = w
+      rowTotalW += w
+    }
+    if (rowTotalW <= 0) return
+    const pairAvg = ((widthsById[leftId] || 0) + (widthsById[rightId] || 0)) / 2
+    widthsById[leftId] = pairAvg
+    widthsById[rightId] = pairAvg
+    const scale = rowCards.length / rowTotalW
+
+    setLayout((prev) => {
+      const nextWeights = { ...(prev.weights || {}) }
+      rowCards.forEach((c) => {
+        nextWeights[c.id] = Number((widthsById[c.id] * scale).toFixed(4))
+      })
+      return { ...prev, weights: nextWeights }
+    })
+  }, [])
 
   useEffect(() => {
     if (!resize) return undefined
@@ -319,18 +433,32 @@ export function useWorldLayout(worldId, editMode) {
     document.body.style.userSelect = 'none'
     const onMove = (e) => {
       const dx = e.clientX - resize.startX
-      const totalW = resize.startLeftW + resize.startRightW
-      const maxLeft = totalW - MIN_SLOT_WIDTH
-      const newLeftW = Math.min(maxLeft, Math.max(MIN_SLOT_WIDTH, resize.startLeftW + dx))
-      const newRightW = totalW - newLeftW
-      setLayout((prev) => ({
-        ...prev,
-        flexes: {
-          ...prev.flexes,
-          [resize.leftId]: newLeftW,
-          [resize.rightId]: newRightW,
-        },
-      }))
+      const pairTotalW = resize.startLeftW + resize.startRightW
+      const maxLeft = pairTotalW - MIN_SLOT_WIDTH
+      let newLeftW = Math.min(maxLeft, Math.max(MIN_SLOT_WIDTH, resize.startLeftW + dx))
+      if (!e.altKey && pairTotalW > 0) {
+        const snapped = snapRatio(newLeftW / pairTotalW)
+        const snappedW = snapped * pairTotalW
+        if (snappedW >= MIN_SLOT_WIDTH && snappedW <= maxLeft) {
+          newLeftW = snappedW
+        }
+      }
+      const newRightW = pairTotalW - newLeftW
+      const scale = resize.rowIds.length / resize.rowTotalW
+
+      setLayout((prev) => {
+        const nextWeights = { ...(prev.weights || {}) }
+        for (const id of resize.rowIds) {
+          const w =
+            id === resize.leftId
+              ? newLeftW
+              : id === resize.rightId
+                ? newRightW
+                : resize.widthsById[id]
+          nextWeights[id] = Number((w * scale).toFixed(4))
+        }
+        return { ...prev, weights: nextWeights }
+      })
     }
     const onUp = () => {
       document.body.style.cursor = ''
@@ -347,13 +475,31 @@ export function useWorldLayout(worldId, editMode) {
     }
   }, [resize])
 
+  const applyPreset = useCallback((presetId) => {
+    const preset = LAYOUT_PRESETS[presetId]
+    if (!preset) return
+    const cards = preset.cards.map((c) => ({ ...c, hidden: false }))
+    const configs = buildRowConfigsFromCards(cards)
+    const heights = { ...(preset.rowHeights || {}) }
+    setRowConfigs(configs)
+    setRowHeights(heights)
+    setLayout({
+      cards,
+      weights: {},
+      rowConfigs: configs,
+      rowHeights: heights,
+    })
+  }, [])
+
   const resetLayout = () => {
     const configs = defaultRowConfigs()
     setRowConfigs(configs)
+    setRowHeights({})
     setLayout({
       cards: DEFAULT_CARDS.map((c) => ({ ...c, hidden: false })),
-      flexes: {},
+      weights: {},
       rowConfigs: configs,
+      rowHeights: {},
     })
     localStorage.removeItem(`world-layout-${worldId}`)
   }
@@ -362,16 +508,20 @@ export function useWorldLayout(worldId, editMode) {
     boardRef,
     layout,
     rowConfigs,
+    rowHeights,
     drag,
     resize,
     getRowCards,
     onToggleCard,
     handleRowConfigChange,
+    handleRowHeightChange,
     onDragStart,
     onDragOver,
     onDrop,
     onDragEnd,
     onResizeStart,
+    onResizeEqualize,
+    applyPreset,
     resetLayout,
   }
 }

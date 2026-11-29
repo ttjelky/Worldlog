@@ -23,7 +23,7 @@ import {
   tomorrowLocal,
 } from '../../../../shared/utils/dates'
 import { useExpandableCard } from '../shared/ExpandableCard'
-import SectionHeading, { SectionAddButton } from '../shared/SectionHeading'
+import SectionHeading, { SectionAddButton, SectionExpandButton } from '../shared/SectionHeading'
 import sharedStyles from '../shared/section.module.css'
 import RelationshipButton from '../shared/RelationshipButton'
 import { useUndo } from '../../../../shared/undo/UndoProvider'
@@ -339,6 +339,33 @@ export default function TodosSection({ worldId, accent, userRole }) {
       .catch(() => {})
   }
 
+  const [quickTitle, setQuickTitle] = useState('')
+  const quickAddMutation = useMutation({
+    mutationFn: (title) =>
+      api.post(`/worlds/${worldId}/todos/`, {
+        title,
+        description: '',
+        priority: priorityFilter || 'medium',
+        due_date: viewMode === 'calendar' ? todayLocal() : null,
+        is_done: false,
+      }),
+    onSuccess: () => {
+      setQuickTitle('')
+      qc.invalidateQueries({ queryKey: todosKey })
+      qc.invalidateQueries({ queryKey: worldKey })
+    },
+    onError: (e) => {
+      const data = e.response?.data
+      notify(data?.title?.[0] || data?.detail || 'Не вдалося додати завдання')
+    },
+  })
+  const submitQuickTodo = (e) => {
+    e.preventDefault()
+    const title = quickTitle.trim()
+    if (!title || quickAddMutation.isPending) return
+    quickAddMutation.mutate(title)
+  }
+
   const doneAll = allTodos.filter((t) => t.is_done).length
   const visibleDone = visibleTodos.filter((t) => t.is_done).length
   const percent = allTodos.length ? Math.round((doneAll / allTodos.length) * 100) : 0
@@ -387,10 +414,34 @@ export default function TodosSection({ worldId, accent, userRole }) {
             </button>
           )}
           {canEdit && <SectionAddButton label="Нова задача" onClick={openNew} />}
+          <SectionExpandButton />
         </div>
       </div>
 
-      {section.full && allTodos.length > 0 && (
+      {canEdit && viewMode === 'list' && (
+        <form className={sharedStyles.quickAddForm} onSubmit={submitQuickTodo}>
+          <input
+            type="text"
+            className={sharedStyles.quickAddInput}
+            placeholder="Швидко додати задачу…"
+            aria-label="Швидко додати задачу"
+            value={quickTitle}
+            onChange={(e) => setQuickTitle(e.target.value)}
+            disabled={quickAddMutation.isPending}
+          />
+          {quickTitle.trim() && (
+            <button
+              type="submit"
+              className={sharedStyles.quickAddSubmit}
+              disabled={quickAddMutation.isPending}
+            >
+              Додати
+            </button>
+          )}
+        </form>
+      )}
+
+      {section.modal && allTodos.length > 0 && (
         <div className={styles.summary}>
           <div className={styles.summaryBar}>
             <div className={styles.summaryFill} style={{ width: `${percent}%` }} />
