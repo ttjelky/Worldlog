@@ -42,11 +42,11 @@
   height: 100%;
 }
 
-.step:nth-child(2) {
+.stepWrap:nth-child(2) .step {
   background: var(--wl-peach);
 }
 
-.step:nth-child(3) {
+.stepWrap:nth-child(3) .step {
   background: var(--wl-cream);
 }
 

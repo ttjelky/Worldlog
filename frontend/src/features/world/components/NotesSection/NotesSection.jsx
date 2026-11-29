@@ -463,6 +463,8 @@ export default function NotesSection({ worldId, accent, userRole }) {
   })
   const { data: locations = [] } = useLocations(worldId)
 
+  const undo = useUndo()
+  const { notify } = useFeedback()
   const mutation = useMutation({
     mutationFn: ({ id, payload }) =>
       id
@@ -472,10 +474,11 @@ export default function NotesSection({ worldId, accent, userRole }) {
       qc.invalidateQueries({ queryKey: queryKeys.notes(worldId) })
       qc.invalidateQueries({ queryKey: queryKeys.world(worldId) })
     },
+    onError: (err) => {
+      const data = err?.response?.data
+      notify(data?.title?.[0] || data?.detail || 'Не вдалося зберегти нотатку')
+    },
   })
-
-  const undo = useUndo()
-  const { notify } = useFeedback()
   const deleteNote = (n) =>
     undo.deleteItem({
       id: n.id,

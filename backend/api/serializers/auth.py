@@ -167,26 +167,36 @@ class ProfileUpdateSerializer(serializers.Serializer):
             instance.save()
 
         profile, _ = UserProfile.objects.get_or_create(user=instance)
+        old_avatar_name = profile.avatar.name if profile.avatar else None
+        old_avatar_storage = profile.avatar.storage if profile.avatar else None
+        old_cover_name = profile.cover.name if profile.cover else None
+        old_cover_storage = profile.cover.storage if profile.cover else None
+
         if 'display_name' in validated_data:
             profile.display_name = validated_data['display_name']
         if 'bio' in validated_data:
             profile.bio = validated_data['bio']
         if validated_data.pop('avatar_clear', False):
-            if profile.avatar:
-                profile.avatar.delete(save=False)
             profile.avatar = None
         if 'avatar' in validated_data:
-            if profile.avatar:
-                profile.avatar.delete(save=False)
             profile.avatar = validated_data['avatar']
         if validated_data.pop('cover_clear', False):
-            if profile.cover:
-                profile.cover.delete(save=False)
             profile.cover = None
         if 'cover' in validated_data:
-            if profile.cover:
-                profile.cover.delete(save=False)
             profile.cover = validated_data['cover']
         profile.save()
+
+        new_avatar_name = profile.avatar.name if profile.avatar else None
+        if old_avatar_name and old_avatar_name != new_avatar_name:
+            try:
+                old_avatar_storage.delete(old_avatar_name)
+            except OSError:
+                pass
+        new_cover_name = profile.cover.name if profile.cover else None
+        if old_cover_name and old_cover_name != new_cover_name:
+            try:
+                old_cover_storage.delete(old_cover_name)
+            except OSError:
+                pass
 
         return instance

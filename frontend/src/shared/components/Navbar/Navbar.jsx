@@ -13,7 +13,6 @@ import styles from './Navbar.module.css'
 
 const NAV_ITEMS = [
   { id: 'home', label: 'Головна' },
-  { id: 'overview', label: 'Огляд' },
   { id: 'worlds', label: 'Мої світи' },
   { id: 'friends', label: 'Друзі' },
 ]
@@ -93,12 +92,14 @@ export default function Navbar({ activePage, onNavigate, logoSrc = '/worldlog-lo
   return (
     <nav className={`${styles.navbar} ${searchOpen ? styles.searching : ''}`}>
       <div className={styles.navGroup}>
-        <img
-          src={logoSrc}
-          alt="WorldLog"
-          className={styles.logoImg}
+        <button
+          type="button"
+          className={styles.logoBtn}
+          aria-label="WorldLog — на головну"
           onClick={() => (onNavigate ? onNavigate('home') : navigate('/app'))}
-        />
+        >
+          <img src={logoSrc} alt="" className={styles.logoImg} />
+        </button>
 
         <div className={styles.navLinks} role="tablist" aria-label="Розділи">
           {NAV_ITEMS.map((item) => (

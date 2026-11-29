@@ -32,6 +32,7 @@ export default function LocationEditor({
   form,
   setForm,
   saving,
+  isNew = true,
   pendingPhoto,
   onPickPhoto,
   onClearPhoto,
@@ -163,13 +164,21 @@ export default function LocationEditor({
         </div>
 
         <div className={styles.editorFooter}>
-          <span className={styles.editorHint}>Ctrl + Enter — створити</span>
+          <span className={styles.editorHint}>
+            {isNew ? 'Ctrl + Enter — створити' : 'Ctrl + Enter — зберегти'}
+          </span>
           <span className={styles.editorActions}>
             <button type="button" className={styles.cancelBtn} onClick={onCancel}>
               Скасувати
             </button>
             <button type="submit" className={styles.saveBtn} disabled={!canSave}>
-              {saving ? 'Створення…' : 'Створити'}
+              {saving
+                ? isNew
+                  ? 'Створення…'
+                  : 'Збереження…'
+                : isNew
+                  ? 'Створити'
+                  : 'Зберегти'}
             </button>
           </span>
         </div>

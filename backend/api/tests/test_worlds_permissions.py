@@ -95,6 +95,158 @@ class SecurityHardeningTests(APITestCaseBase):
         self.assertEqual(resp_self.status_code, status.HTTP_200_OK)
         self.assertEqual(resp_self.data['worlds_count'], 2)
 
+    def test_editor_cannot_add_editor_and_added_viewer_gets_notification(self):
+        """B2: редактор може додавати лише viewer; доданий учасник отримує сповіщення."""
+        from api.models import Membership, Notification
+
+        owner = User.objects.create_user(
+            username='b2owner', email='b2owner@test.com', password='Str0ng!Pass1'
+        )
+        editor = User.objects.create_user(
+            username='b2editor', email='b2editor@test.com', password='Str0ng!Pass1'
+        )
+        newcomer = User.objects.create_user(
+            username='b2newcomer', email='b2newcomer@test.com', password='Str0ng!Pass1'
+        )
+        world = owner.worlds.create(name='Командний світ')
+        Membership.objects.create(
+            world=world, user=editor, role=Membership.Role.EDITOR, status=Membership.Status.ACTIVE
+        )
+
+        self.client.force_authenticate(editor)
+        resp_forbidden = self.client.post(
+            f'/api/worlds/{world.pk}/memberships/',
+            {'user': newcomer.pk, 'role': 'editor'},
+            format='json',
+        )
+        self.assertEqual(resp_forbidden.status_code, status.HTTP_403_FORBIDDEN)
+
+        resp_ok = self.client.post(
+            f'/api/worlds/{world.pk}/memberships/',
+            {'user': newcomer.pk, 'role': 'viewer'},
+            format='json',
+        )
+        self.assertEqual(resp_ok.status_code, status.HTTP_201_CREATED)
+        self.assertTrue(
+            Notification.objects.filter(
+                user=newcomer, notification_type=Notification.Type.WORLD_ACCESS_ACCEPTED
+            ).exists()
+        )
+
+    def test_profile_shared_worlds_and_search_finds_own_public(self):
+        """B7: shared_worlds включає світи, де власник — поточний користувач; пошук знаходить свій публічний світ."""
+        from api.models import Membership
+
+        alice = User.objects.create_user(
+            username='b7alice', email='b7alice@test.com', password='Str0ng!Pass1'
+        )
+        bob = User.objects.create_user(
+            username='b7bob', email='b7bob@test.com', password='Str0ng!Pass1'
+        )
+        alice_world = alice.worlds.create(name='Світ Аліси Унікальний', is_public=True)
+        Membership.objects.create(
+            world=alice_world, user=bob, role=Membership.Role.VIEWER, status=Membership.Status.ACTIVE
+        )
+
+        self.client.force_authenticate(alice)
+        resp_prof = self.client.get('/api/users/b7bob/')
+        self.assertEqual(resp_prof.status_code, status.HTTP_200_OK)
+        self.assertEqual([w['id'] for w in resp_prof.data['shared_worlds']], [alice_world.pk])
+
+        resp_search = self.client.get('/api/worlds/search/', {'q': 'Аліси Унікальний'})
+        self.assertEqual(resp_search.status_code, status.HTTP_200_OK)
+        self.assertIn(alice_world.pk, [w['id'] for w in resp_search.data])
+
+    def test_location_screenshot_cross_world_idor_blocked(self):
+        """A1: редактор Світу A не може завантажити фото в локацію чужого Світу B."""
+        attacker = User.objects.create_user(
+            username='idor_attacker', email='atk@test.com', password='Str0ng!Pass1'
+        )
+        victim = User.objects.create_user(
+            username='idor_victim', email='vic@test.com', password='Str0ng!Pass1'
+        )
+        world_a = attacker.worlds.create(name='Світ А')
+        world_b = victim.worlds.create(name='Приватний світ Б', is_public=False)
+        victim_loc = Location.objects.create(world=world_b, name='Секретна база', x=1, y=64, z=1)
+
+        self.client.force_authenticate(attacker)
+        resp = self.client.post(
+            f'/api/worlds/{world_a.pk}/locations/{victim_loc.pk}/screenshots/',
+            {'image': SimpleUploadedFile('evil.gif', GIF_1PX, content_type='image/gif')},
+            format='multipart',
+        )
+        self.assertEqual(resp.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(victim_loc.screenshots.count(), 0)
+
+    def test_public_world_readonly_access_and_private_blocked(self):
+        """A4: публічний світ доступний не-учаснику лише для читання; приватний — закритий."""
+        owner = User.objects.create_user(
+            username='pubowner', email='pubowner@test.com', password='Str0ng!Pass1'
+        )
+        guest = User.objects.create_user(
+            username='pubguest', email='pubguest@test.com', password='Str0ng!Pass1'
+        )
+        pub_world = owner.worlds.create(name='Відкритий світ', is_public=True)
+        priv_world = owner.worlds.create(name='Закритий світ', is_public=False)
+        Player.objects.create(world=pub_world, nickname='Стів')
+
+        self.client.force_authenticate(guest)
+
+        # У /api/worlds/ чужі публічні світи НЕ засмічують список власних світів.
+        list_resp = self.client.get('/api/worlds/')
+        self.assertEqual(list_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(list_resp.data, [])
+
+        # Прямий перегляд публічного світу і його контенту працює в read-only.
+        detail = self.client.get(f'/api/worlds/{pub_world.pk}/')
+        self.assertEqual(detail.status_code, status.HTTP_200_OK)
+        self.assertIsNone(detail.data['current_user_role'])
+
+        players = self.client.get(f'/api/worlds/{pub_world.pk}/players/')
+        self.assertEqual(players.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(players.data), 1)
+
+        entities = self.client.get(f'/api/worlds/{pub_world.pk}/entities/')
+        self.assertEqual(entities.status_code, status.HTTP_200_OK)
+
+        # Запис у чужий публічний світ заборонений.
+        create_resp = self.client.post(
+            f'/api/worlds/{pub_world.pk}/players/', {'nickname': 'Хакер'}, format='json'
+        )
+        self.assertEqual(create_resp.status_code, status.HTTP_403_FORBIDDEN)
+
+        # Приватний світ недоступний.
+        priv_resp = self.client.get(f'/api/worlds/{priv_world.pk}/')
+        self.assertEqual(priv_resp.status_code, status.HTTP_404_NOT_FOUND)
+        priv_players = self.client.get(f'/api/worlds/{priv_world.pk}/players/')
+        self.assertEqual(priv_players.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_throttling_scopes_hardening(self):
+        """A8: пошук і читання запитів не спалюють квоти friend/access_request; auth на чутливих діях."""
+        from api.views import (
+            ChangePasswordView,
+            DeleteAccountView,
+            ParticipantSearchView,
+            UserSearchView,
+            WorldAccessRequestViewSet,
+        )
+
+        self.assertEqual(ChangePasswordView.throttle_scope, 'auth')
+        self.assertEqual(DeleteAccountView.throttle_scope, 'auth')
+        self.assertEqual(UserSearchView.throttle_scope, 'search')
+        self.assertEqual(ParticipantSearchView.throttle_scope, 'search')
+
+        list_view = WorldAccessRequestViewSet()
+        list_view.action = 'list'
+        list_view.get_throttles()
+        self.assertFalse(hasattr(list_view, 'throttle_scope'))
+
+        create_view = WorldAccessRequestViewSet()
+        create_view.action = 'create'
+        throttles = create_view.get_throttles()
+        self.assertEqual(create_view.throttle_scope, 'access_request')
+        self.assertEqual([t.__class__.__name__ for t in throttles], ['ScopedRateThrottle'])
+
 
 class DataIntegrityAndOptimizationTests(MediaTestMixin, APITestCaseBase):
     def setUp(self):

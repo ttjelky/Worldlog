@@ -1,6 +1,6 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
-import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
 import api from '../../../api'
 import { queryKeys } from '../../../shared/api/queryKeys'
 import { formatLocalDate } from '../../../shared/utils/dates'
@@ -9,12 +9,12 @@ import styles from './HomeSections.module.css'
 
 /**
  * «Мої запити на доступ»: вихідні PENDING-запити поточного
- * користувача (GET /api/world-access-requests/mine/). Прийняти/відхилити їх
- * може тільки власник світу, тому тут лише перегляд + CTA.
+ * користувача (GET /api/world-access-requests/mine/).
  * Без запитів секція не рендериться взагалі.
  */
 export function HomeInvitesSection() {
   const navigate = useNavigate()
+  const [expanded, setExpanded] = useState(false)
   const { data } = useQuery({
     queryKey: queryKeys.myAccessRequests(),
     queryFn: () => api.get('/world-access-requests/mine/').then((r) => r.data),
@@ -24,8 +24,7 @@ export function HomeInvitesSection() {
 
   const invites = Array.isArray(data) ? data : []
   if (invites.length === 0) return null
-  const [first] = invites
-  const coverSrc = first.world_cover_url || stockCoverFor(first.world)
+  const visible = expanded ? invites : invites.slice(0, 1)
 
   return (
     <section className={styles.section} aria-label="Мої запити на доступ">
@@ -35,29 +34,48 @@ export function HomeInvitesSection() {
           <button
             type="button"
             className={styles.sectionLink}
-            onClick={() => navigate('/app/worlds')}
+            onClick={() => setExpanded((v) => !v)}
           >
-            На вкладку «Мої світи»
-            <ArrowForwardIcon fontSize="small" />
+            {expanded ? 'Згорнути' : `Показати всі (${invites.length})`}
           </button>
         )}
       </div>
-      <div className={styles.inviteCard}>
-        {coverSrc && (
-          <div className={styles.inviteCoverWrap} aria-hidden="true">
-            <img src={coverSrc} alt="" className={styles.inviteCover} loading="lazy" decoding="async" />
-          </div>
-        )}
-        <div className={styles.inviteInfo}>
-          <span className={styles.inviteName}>{first.world_name}</span>
-          <span className={styles.inviteMeta}>
-            Власник @{first.world_owner_username}
-            {first.created_at
-              ? ` · запит від ${formatLocalDate(first.created_at, { day: 'numeric', month: 'long' })}`
-              : ''}
-          </span>
-        </div>
-        <span className={styles.inviteChip}>Очікує підтвердження</span>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {visible.map((item) => {
+          const coverSrc = item.world_cover_url || stockCoverFor(item.world)
+          return (
+            <div
+              key={item.id}
+              className={styles.inviteCard}
+              role="button"
+              tabIndex={0}
+              onClick={() => item.world && navigate(`/app/worlds/${item.world}`)}
+              onKeyDown={(e) => {
+                if ((e.key === 'Enter' || e.key === ' ') && item.world) {
+                  e.preventDefault()
+                  navigate(`/app/worlds/${item.world}`)
+                }
+              }}
+              style={{ cursor: item.world ? 'pointer' : 'default' }}
+            >
+              {coverSrc && (
+                <div className={styles.inviteCoverWrap} aria-hidden="true">
+                  <img src={coverSrc} alt="" className={styles.inviteCover} loading="lazy" decoding="async" />
+                </div>
+              )}
+              <div className={styles.inviteInfo}>
+                <span className={styles.inviteName}>{item.world_name}</span>
+                <span className={styles.inviteMeta}>
+                  Власник @{item.world_owner_username}
+                  {item.created_at
+                    ? ` · запит від ${formatLocalDate(item.created_at, { day: 'numeric', month: 'long' })}`
+                    : ''}
+                </span>
+              </div>
+              <span className={styles.inviteChip}>Очікує підтвердження</span>
+            </div>
+          )
+        })}
       </div>
     </section>
   )

@@ -31,7 +31,7 @@ export default function FriendsList({ friends, onRemove, loading }) {
         <FriendCard
           key={f.id}
           friendship={f}
-          onRemove={() => onRemove(f.id)}
+          onRemove={() => onRemove(f)}
           loading={loading}
           onNavigate={navigate}
         />

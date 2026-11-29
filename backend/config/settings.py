@@ -130,6 +130,7 @@ REST_FRAMEWORK = {
         'auth': '10/minute',
         'linkcheck': '20/hour',
         'friend': '30/hour',
+        'search': '600/hour',
         'access_request': '20/hour',
     },
 }
@@ -199,7 +200,7 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/6.1/topics/i18n/
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = 'uk'
 
 TIME_ZONE = 'UTC'
 

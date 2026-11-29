@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Button,
@@ -10,16 +10,15 @@ import {
   TextField,
 } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
+import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import OpenInNewIcon from '@mui/icons-material/OpenInNew'
-import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import PushPinIcon from '@mui/icons-material/PushPin'
 import PushPinOutlinedIcon from '@mui/icons-material/PushPinOutlined'
 import SearchIcon from '@mui/icons-material/Search'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
-import { plural } from '../../../../shared/utils/plural'
 import { useExpandableCard } from '../shared/ExpandableCard'
 import sharedStyles from '../shared/section.module.css'
 import RelationshipButton from '../shared/RelationshipButton'
@@ -52,11 +51,6 @@ function domainOf(url) {
   }
 }
 
-const brokenNoun = (n) =>
-  plural(n, ['посилання не працює', 'посилання не працюють', 'посилань не працюють'])
-
-// Favicon із сайту закладки: спочатку пробуємо /favicon.ico самого сайту,
-// якщо немає — сервіс Google, в крайньому разі — стандартна іконка.
 function Favicon({ domain }) {
   const [stage, setStage] = useState(0)
   if (!domain || stage > 1) {
@@ -87,25 +81,7 @@ export default function BookmarksSection({ worldId, accent, userRole }) {
   const [form, setForm] = useState(empty)
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState('newest')
-  const [checkingAll, setCheckingAll] = useState(false)
   const canEdit = userRole && userRole !== 'viewer'
-
-  // Статуси перевірки — у спільному кеші React Query, а не в useState:
-  // картка монтується двічі (згорнута + модалка), і useState губився
-  // при максимізації/мінімізації. Кеш один на обидва маунти.
-  const { data: checkResults = {} } = useQuery({
-    queryKey: queryKeys.bookmarkChecks(worldId),
-    queryFn: () => ({}),
-    staleTime: Infinity,
-  })
-  const setCheckResults = useCallback(
-    (updater) =>
-      qc.setQueryData(queryKeys.bookmarkChecks(worldId), (old) => {
-        const prev = old ?? {}
-        return typeof updater === 'function' ? updater(prev) : updater
-      }),
-    [qc, worldId],
-  )
 
   const { data: bookmarks = [] } = useQuery({
     queryKey: queryKeys.bookmarks(worldId),
@@ -120,10 +96,6 @@ export default function BookmarksSection({ worldId, accent, userRole }) {
       return true
     })
     .sort((a, b) => {
-      // Непрацюючі — нагору, далі закріплені
-      const aBroken = checkResults[a.id] && !checkResults[a.id].ok
-      const bBroken = checkResults[b.id] && !checkResults[b.id].ok
-      if (!!aBroken !== !!bBroken) return aBroken ? -1 : 1
       if (!!a.is_pinned !== !!b.is_pinned) return a.is_pinned ? -1 : 1
       if (sort === 'domain') {
         const da = domainOf(a.url)
@@ -135,6 +107,9 @@ export default function BookmarksSection({ worldId, accent, userRole }) {
       }
       return (b.id || 0) - (a.id || 0)
     })
+
+  const undo = useUndo()
+  const { notify } = useFeedback()
   const mutation = useMutation({
     mutationFn: (payload) =>
       editing
@@ -144,16 +119,21 @@ export default function BookmarksSection({ worldId, accent, userRole }) {
       qc.invalidateQueries({ queryKey: queryKeys.bookmarks(worldId) })
       qc.invalidateQueries({ queryKey: queryKeys.world(worldId) })
     },
+    onError: (e) => {
+      const data = e.response?.data
+      const msg =
+        data?.url?.[0] || data?.title?.[0] || data?.detail || 'Не вдалося зберегти посилання'
+      notify(msg)
+    },
   })
-  const undo = useUndo()
-  const { notify } = useFeedback()
+
   const deleteBookmark = (b) =>
     undo.deleteItem({
       id: b.id,
       url: `/worlds/${worldId}/bookmarks/${b.id}/`,
       queryKeys: [queryKeys.bookmarks(worldId), queryKeys.world(worldId)],
-      message: `Закладку «${b.title}» видалено`,
-      nouns: ['закладку', 'закладки', 'закладок'],
+      message: `Посилання «${b.title}» видалено`,
+      nouns: ['посилання', 'посилання', 'посилань'],
     })
 
   const openNew = () => {
@@ -173,34 +153,21 @@ export default function BookmarksSection({ worldId, accent, userRole }) {
   }
   const submit = (e) => {
     e.preventDefault()
-    const wasEditing = editing
     const payload = {
       title: (form.title || '').trim(),
       url: normalizeUrl(form.url),
       description: form.description || '',
       tags: (form.tags || '').trim(),
     }
-    if (!payload.title || !payload.url) return
-    mutation.mutateAsync(payload).then((res) => {
-      setOpen(false)
-      if (wasEditing) {
-        if (wasEditing.url !== payload.url) {
-          setCheckResults((prev) => {
-            const next = { ...prev }
-            delete next[wasEditing.id]
-            return next
-          })
-          if (res?.data?.id) checkSingle(res.data)
-        }
-      } else if (res?.data?.id) {
-        checkSingle(res.data)
-      }
-    })
+    if (!payload.title || !payload.url || mutation.isPending) return
+    mutation
+      .mutateAsync(payload)
+      .then(() => setOpen(false))
+      .catch(() => {})
   }
 
   const togglePin = (b) => {
     const next = !b.is_pinned
-    // Optimistic: миттєво в кеші, ролбек при помилці.
     const key = queryKeys.bookmarks(worldId)
     const prev = qc.getQueryData(key)
     qc.setQueryData(key, (old) => (old ?? []).map((x) => (x.id === b.id ? { ...x, is_pinned: next } : x)))
@@ -209,65 +176,15 @@ export default function BookmarksSection({ worldId, accent, userRole }) {
       .then(() => qc.invalidateQueries({ queryKey: key }))
       .catch(() => {
         if (prev) qc.setQueryData(key, prev)
-        notify('Не вдалося закріпити закладку')
+        notify('Не вдалося закріпити посилання')
       })
-  }
-
-  const broken = bookmarks.filter((b) => checkResults[b.id] && !checkResults[b.id].ok)
-
-  // Автоперевірка щойно доданого посилання. Тост — тільки якщо бите.
-  const checkSingle = async (bookmark) => {
-    try {
-      const { data } = await api.post(`/worlds/${worldId}/bookmarks/check/`, {
-        ids: [bookmark.id],
-      })
-      const result = data?.[bookmark.id]
-      if (!result) return
-      setCheckResults((prev) => ({ ...prev, [bookmark.id]: result }))
-      if (!result.ok) notify(`1 ${brokenNoun(1)}`)
-    } catch {
-      // Не змогли перевірити — мовчимо, тост тільки для битих
-    }
-  }
-
-  // Явна пакетна перевірка всіх посилань (батчами по 20 ID), щоб не спамити
-  // ліміт 20/hour при кожному відкритті картки.
-  const checkAllBookmarks = async () => {
-    if (checkingAll || bookmarks.length === 0) return
-    setCheckingAll(true)
-    const ids = bookmarks.map((b) => b.id)
-    const merged = {}
-    let hadError = false
-    try {
-      for (let i = 0; i < ids.length; i += 20) {
-        const batch = ids.slice(i, i + 20)
-        const { data } = await api.post(`/worlds/${worldId}/bookmarks/check/`, { ids: batch })
-        Object.assign(merged, data || {})
-      }
-      setCheckResults((prev) => ({ ...prev, ...merged }))
-      const brokenCount = Object.values(merged).filter((r) => r && !r.ok).length
-      if (brokenCount > 0) {
-        notify(`${brokenCount} ${brokenNoun(brokenCount)}`)
-      } else {
-        notify('Усі посилання працюють')
-      }
-    } catch {
-      hadError = true
-    } finally {
-      setCheckingAll(false)
-      if (hadError) notify('Не вдалося перевірити посилання')
-    }
-  }
-
-  const deleteBroken = () => {
-    broken.forEach(deleteBookmark)
   }
 
   return (
     <div className={sharedStyles.card} style={{ '--accent': accent }}>
       <div className={sharedStyles.sectionHeader}>
         <h3 className={sharedStyles.sectionTitle}>
-          Закладки ({bookmarks.length})
+          Посилання ({bookmarks.length})
         </h3>
         {canEdit && (
           <Button
@@ -276,7 +193,7 @@ export default function BookmarksSection({ worldId, accent, userRole }) {
             startIcon={<AddIcon />}
             onClick={openNew}
           >
-            Нова закладка
+            Додати
           </Button>
         )}
       </div>
@@ -288,14 +205,14 @@ export default function BookmarksSection({ worldId, accent, userRole }) {
             <input
               type="search"
               className={sharedStyles.wideSearch}
-              placeholder="Знайти закладку…"
+              placeholder="Знайти посилання…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              aria-label="Пошук закладки"
+              aria-label="Пошук посилання"
             />
           </div>
           <div className={styles.toolbarRow}>
-            <div className={styles.sortChips} role="group" aria-label="Сортування закладок">
+            <div className={styles.sortChips} role="group" aria-label="Сортування посилань">
               {[
                 ['newest', 'Спочатку нові'],
                 ['domain', 'За доменом'],
@@ -311,27 +228,6 @@ export default function BookmarksSection({ worldId, accent, userRole }) {
                 </button>
               ))}
             </div>
-            <div className={styles.checkGroup}>
-              {bookmarks.length > 0 && (
-                <button
-                  type="button"
-                  className={styles.sortChip}
-                  disabled={checkingAll}
-                  onClick={checkAllBookmarks}
-                >
-                  {checkingAll ? 'Перевірка…' : 'Перевірити посилання'}
-                </button>
-              )}
-              {canEdit && broken.length > 0 && (
-                <button
-                  type="button"
-                  className={styles.deleteBrokenBtn}
-                  onClick={deleteBroken}
-                >
-                  Видалити непрацюючі ({broken.length})
-                </button>
-              )}
-            </div>
           </div>
         </>
       )}
@@ -343,8 +239,6 @@ export default function BookmarksSection({ worldId, accent, userRole }) {
       >
         {visibleBookmarks.map((b) => {
           const domain = domainOf(b.url)
-          const checked = checkResults[b.id]
-          const isBroken = checked && !checked.ok
           const openLink = () => window.open(b.url, '_blank', 'noopener')
           const copyLink = async (e) => {
             e.stopPropagation()
@@ -375,15 +269,12 @@ export default function BookmarksSection({ worldId, accent, userRole }) {
               </div>
               <div className={styles.bookmarkInfo}>
                 <div className={styles.bookmarkTitleRow}>
-                  <div
-                    className={`${styles.bookmarkTitle} ${isBroken ? styles.bookmarkTitleBroken : ''}`}
-                  >
-                    {b.is_pinned && <span title="Закріплено">📌 </span>}
+                  <div className={styles.bookmarkTitle}>
+                    {b.is_pinned && <PushPinIcon sx={{ fontSize: 14, mr: 0.5, verticalAlign: 'middle' }} />}
                     {b.title}
                   </div>
-                  {isBroken && <span className={styles.brokenBadge}>Не працює</span>}
                 </div>
-                <div className={styles.bookmarkUrl}>{b.url}</div>
+                <div className={styles.bookmarkUrl}>{domain || b.url}</div>
                 {b.description && <div className={styles.bookmarkDesc}>{b.description}</div>}
                 {b.tags && (
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 4 }}>
@@ -422,7 +313,7 @@ export default function BookmarksSection({ worldId, accent, userRole }) {
                     </IconButton>
                     <IconButton
                       size="small"
-                      aria-label="Редагувати закладку"
+                      aria-label="Редагувати посилання"
                       onClick={(e) => {
                         e.stopPropagation()
                         openEdit(b)
@@ -432,7 +323,7 @@ export default function BookmarksSection({ worldId, accent, userRole }) {
                     </IconButton>
                     <IconButton
                       size="small"
-                      aria-label="Видалити закладку"
+                      aria-label="Видалити посилання"
                       onClick={(e) => {
                         e.stopPropagation()
                         deleteBookmark(b)
@@ -448,14 +339,14 @@ export default function BookmarksSection({ worldId, accent, userRole }) {
         })}
         {visibleBookmarks.length === 0 && (
           <p className={sharedStyles.emptyMsg}>
-            {bookmarks.length === 0 ? 'Закладок поки немає. Додай першу.' : 'Нічого не знайдено.'}
+            {bookmarks.length === 0 ? 'Корисних посилань поки немає. Додай перше.' : 'Нічого не знайдено.'}
           </p>
         )}
       </div>
 
       <Dialog
         open={open}
-        onClose={() => setOpen(false)}
+        onClose={() => !mutation.isPending && setOpen(false)}
         maxWidth="sm"
         fullWidth
         slotProps={{
@@ -463,7 +354,7 @@ export default function BookmarksSection({ worldId, accent, userRole }) {
         }}
       >
         <form onSubmit={submit}>
-          <DialogTitle>{editing ? 'Редагувати закладку' : 'Нова закладка'}</DialogTitle>
+          <DialogTitle>{editing ? 'Редагувати посилання' : 'Нове посилання'}</DialogTitle>
           <DialogContent>
             <div className={sharedStyles.formFields}>
               <TextField
@@ -478,7 +369,8 @@ export default function BookmarksSection({ worldId, accent, userRole }) {
                 value={form.url}
                 onChange={(e) => setForm((f) => ({ ...f, url: e.target.value }))}
                 required
-                type="url"
+                type="text"
+                slotProps={{ htmlInput: { inputMode: 'url' } }}
                 placeholder="https://example.com"
                 helperText="Можна без https:// — додамо автоматично"
               />
@@ -498,11 +390,19 @@ export default function BookmarksSection({ worldId, accent, userRole }) {
             </div>
           </DialogContent>
           <DialogActions className={sharedStyles.dialogActions}>
-            <Button onClick={() => setOpen(false)} className={sharedStyles.dialogBtnCancel}>
+            <Button
+              onClick={() => setOpen(false)}
+              className={sharedStyles.dialogBtnCancel}
+              disabled={mutation.isPending}
+            >
               Скасувати
             </Button>
-            <Button type="submit" className={sharedStyles.dialogBtnSubmit}>
-              Зберегти
+            <Button
+              type="submit"
+              className={sharedStyles.dialogBtnSubmit}
+              disabled={mutation.isPending}
+            >
+              {mutation.isPending ? 'Збереження…' : 'Зберегти'}
             </Button>
           </DialogActions>
         </form>

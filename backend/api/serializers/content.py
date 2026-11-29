@@ -1,5 +1,7 @@
 from urllib.parse import urlparse
 
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.validators import URLValidator
 from rest_framework import serializers
 
 from ..models import (
@@ -82,13 +84,21 @@ class PlayerSerializer(serializers.ModelSerializer):
         return super().create(validated_data)
 
     def update(self, instance, validated_data):
-        if validated_data.pop('avatar_clear', False):
-            if instance.avatar:
-                instance.avatar.delete(save=False)
-            instance.avatar = None
-        if validated_data.get('avatar') and instance.avatar:
-            instance.avatar.delete(save=False)
-        return super().update(instance, validated_data)
+        clear_avatar = validated_data.pop('avatar_clear', False)
+        old_avatar = instance.avatar if instance.avatar else None
+        old_name = old_avatar.name if old_avatar else None
+        old_storage = old_avatar.storage if old_avatar else None
+        if clear_avatar:
+            validated_data['avatar'] = None
+        updated = super().update(instance, validated_data)
+        # Видаляємо старий файл лише ПІСЛЯ успішного збереження в БД.
+        new_name = updated.avatar.name if updated.avatar else None
+        if old_name and old_name != new_name:
+            try:
+                old_storage.delete(old_name)
+            except OSError:
+                pass
+        return updated
 
 
 class TodoItemSerializer(serializers.ModelSerializer):
@@ -191,9 +201,17 @@ class HistoryEventSerializer(serializers.ModelSerializer):
         return attrs
 
     def update(self, instance, validated_data):
-        if 'image' in validated_data and instance.image and validated_data['image'] != instance.image:
-            instance.image.delete(save=False)
-        return super().update(instance, validated_data)
+        old_image = instance.image if instance.image else None
+        old_name = old_image.name if old_image else None
+        old_storage = old_image.storage if old_image else None
+        updated = super().update(instance, validated_data)
+        new_name = updated.image.name if updated.image else None
+        if 'image' in validated_data and old_name and old_name != new_name:
+            try:
+                old_storage.delete(old_name)
+            except OSError:
+                pass
+        return updated
 
     def get_epoch_name(self, obj):
         return obj.epoch.name if obj.epoch else None
@@ -216,7 +234,7 @@ class HistoryEventSerializer(serializers.ModelSerializer):
 
 class EpochSerializer(serializers.ModelSerializer):
     is_active = serializers.BooleanField(read_only=True)
-    events_count = serializers.IntegerField(read_only=True)
+    events_count = serializers.SerializerMethodField()
 
     class Meta:
         model = Epoch
@@ -232,6 +250,12 @@ class EpochSerializer(serializers.ModelSerializer):
             'events_count',
         )
         read_only_fields = ('world',)
+
+    def get_events_count(self, obj):
+        annotated = getattr(obj, 'annotated_events_count', None)
+        if annotated is not None:
+            return annotated
+        return obj.events_count
 
 
 class NoteSerializer(serializers.ModelSerializer):
@@ -271,6 +295,10 @@ class ProjectSerializer(serializers.ModelSerializer):
 
 
 class BookmarkSerializer(serializers.ModelSerializer):
+    # Перевизначаємо URLField на CharField, щоб validate_url() встиг додати https://
+    # до запуску URLValidator.
+    url = serializers.CharField(max_length=500)
+
     class Meta:
         model = Bookmark
         fields = ('id', 'world', 'title', 'url', 'description', 'tags', 'is_pinned', 'created_at')
@@ -285,6 +313,10 @@ class BookmarkSerializer(serializers.ModelSerializer):
         parsed = urlparse(url)
         if parsed.scheme not in ('http', 'https') or not parsed.hostname:
             raise serializers.ValidationError('Дозволені лише http(s) URL.')
+        try:
+            URLValidator(schemes=['http', 'https'])(url)
+        except DjangoValidationError:
+            raise serializers.ValidationError('Введіть коректне http(s) посилання.')
         return url
 
 
@@ -418,6 +450,25 @@ class RelationshipSerializer(serializers.ModelSerializer):
             and source_id == target_id
         ):
             raise serializers.ValidationError("Не можна зв'язати елемент із самим собою")
+
+        if (
+            world_id is not None
+            and source_type is not None
+            and source_id is not None
+            and target_type is not None
+            and target_id is not None
+        ):
+            dup_qs = Relationship.objects.filter(
+                world_id=world_id,
+                source_type=source_type,
+                source_id=source_id,
+                target_type=target_type,
+                target_id=target_id,
+            )
+            if self.instance is not None:
+                dup_qs = dup_qs.exclude(pk=self.instance.pk)
+            if dup_qs.exists():
+                raise serializers.ValidationError("Такий зв'язок вже існує.")
         return attrs
 
     def _check_exists(self, world_id, entity_type, entity_id, field):

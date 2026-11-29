@@ -12,6 +12,7 @@ import { queryKeys } from '../../../../shared/api/queryKeys'
 import { useFlipList } from '../../../../shared/hooks/useFlipList'
 import { formatLocalDate, isOverdueDate } from '../../../../shared/utils/dates'
 import { useUndo } from '../../../../shared/undo/UndoProvider'
+import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
 import sharedStyles from '../shared/section.module.css'
 import { useExpandableCard } from '../shared/ExpandableCard'
 import RelationshipButton from '../shared/RelationshipButton'
@@ -32,11 +33,14 @@ export default function ProjectDetails({
   const [newTodo, setNewTodo] = useState('')
   const [newPriority, setNewPriority] = useState('medium')
   const [newDue, setNewDue] = useState('')
+  const [editingTodoId, setEditingTodoId] = useState(null)
+  const [editTodoForm, setEditTodoForm] = useState({ title: '', priority: 'medium', due_date: '' })
   const [todoSearch, setTodoSearch] = useState('')
   const [bulkBusy, setBulkBusy] = useState(false)
   const [drag, setDrag] = useState(null)
   const listRef = useRef(null)
   const undo = useUndo()
+  const { notify } = useFeedback()
   const { full: isFullScreen } = useExpandableCard()
 
   const todosKey = queryKeys.todos(worldId)
@@ -73,6 +77,16 @@ export default function ProjectDetails({
       setNewTodo('')
       invalidateAll()
     },
+    onError: () => notify('Не вдалося додати завдання'),
+  })
+
+  const updateTodo = useMutation({
+    mutationFn: ({ id, payload }) => api.patch(`/worlds/${worldId}/todos/${id}/`, payload),
+    onSuccess: () => {
+      setEditingTodoId(null)
+      invalidateAll()
+    },
+    onError: () => notify('Не вдалося оновити завдання'),
   })
 
   const toggleTodo = useMutation({
@@ -100,6 +114,7 @@ export default function ProjectDetails({
     onError: (_err, _vars, ctx) => {
       if (ctx?.prevTodos) qc.setQueryData(todosKey, ctx.prevTodos)
       if (ctx?.prevProjects) qc.setQueryData(projectsKey, ctx.prevProjects)
+      notify('Не вдалося оновити завдання')
     },
     onSettled: invalidateAll,
   })
@@ -132,6 +147,8 @@ export default function ProjectDetails({
           .filter((t) => t.is_done !== target)
           .map((t) => api.patch(`/worlds/${worldId}/todos/${t.id}/`, { is_done: target })),
       )
+    } catch {
+      notify('Не вдалося оновити завдання')
     } finally {
       setBulkBusy(false)
       invalidateAll()
@@ -162,6 +179,7 @@ export default function ProjectDetails({
       await api.post(`/worlds/${worldId}/todos/reorder/`, { project: project.id, ids })
     } catch {
       if (prev) qc.setQueryData(todosKey, prev)
+      notify('Не вдалося змінити порядок завдань')
     } finally {
       invalidateAll()
     }
@@ -349,6 +367,78 @@ export default function ProjectDetails({
             const showPriority = t.priority && t.priority !== 'medium'
             const overdue = !t.is_done && isOverdueDate(t.due_date)
             const toggle = () => toggleTodo.mutate({ id: t.id, is_done: t.is_done })
+            if (editingTodoId === t.id && canEdit) {
+              return (
+                <div
+                  key={t.id}
+                  className={styles.todoAdd}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <input
+                    type="text"
+                    className={styles.quickInput}
+                    value={editTodoForm.title}
+                    onChange={(e) => setEditTodoForm((f) => ({ ...f, title: e.target.value }))}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && editTodoForm.title.trim()) {
+                        updateTodo.mutate({
+                          id: t.id,
+                          payload: {
+                            title: editTodoForm.title.trim(),
+                            priority: editTodoForm.priority,
+                            due_date: editTodoForm.due_date || null,
+                          },
+                        })
+                      } else if (e.key === 'Escape') {
+                        setEditingTodoId(null)
+                      }
+                    }}
+                    autoFocus
+                    aria-label="Назва завдання"
+                  />
+                  <button
+                    type="button"
+                    className={styles.priorityCycle}
+                    onClick={() =>
+                      setEditTodoForm((f) => ({
+                        ...f,
+                        priority:
+                          priorityCycle[
+                            (priorityCycle.indexOf(f.priority) + 1) % priorityCycle.length
+                          ],
+                      }))
+                    }
+                  >
+                    {(priorities[editTodoForm.priority] || priorities.medium)[1]}
+                  </button>
+                  <input
+                    type="date"
+                    className={styles.quickDue}
+                    value={editTodoForm.due_date}
+                    onChange={(e) => setEditTodoForm((f) => ({ ...f, due_date: e.target.value }))}
+                    aria-label="Дедлайн завдання"
+                  />
+                  <IconButton
+                    size="small"
+                    className={styles.todoAddBtn}
+                    disabled={!editTodoForm.title.trim() || updateTodo.isPending}
+                    aria-label="Зберегти завдання"
+                    onClick={() =>
+                      updateTodo.mutate({
+                        id: t.id,
+                        payload: {
+                          title: editTodoForm.title.trim(),
+                          priority: editTodoForm.priority,
+                          due_date: editTodoForm.due_date || null,
+                        },
+                      })
+                    }
+                  >
+                    <CheckIcon fontSize="small" />
+                  </IconButton>
+                </div>
+              )
+            }
             return (
               <div
                 key={t.id}
@@ -414,17 +504,35 @@ export default function ProjectDetails({
                   )}
                 </div>
                 {canEdit && (
-                  <IconButton
-                    size="small"
-                    className={styles.todoDelete}
-                    aria-label="Видалити завдання"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      deleteTodo(t.id)
-                    }}
-                  >
-                    <DeleteOutlinedIcon fontSize="small" />
-                  </IconButton>
+                  <>
+                    <IconButton
+                      size="small"
+                      className={styles.todoDelete}
+                      aria-label="Редагувати завдання"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setEditingTodoId(t.id)
+                        setEditTodoForm({
+                          title: t.title || '',
+                          priority: t.priority || 'medium',
+                          due_date: t.due_date || '',
+                        })
+                      }}
+                    >
+                      <EditOutlinedIcon fontSize="small" />
+                    </IconButton>
+                    <IconButton
+                      size="small"
+                      className={styles.todoDelete}
+                      aria-label="Видалити завдання"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        deleteTodo(t.id)
+                      }}
+                    >
+                      <DeleteOutlinedIcon fontSize="small" />
+                    </IconButton>
+                  </>
                 )}
               </div>
             )

@@ -3,21 +3,19 @@ import { Button, Dialog, DialogActions, DialogContent, DialogTitle, TextField } 
 import sharedStyles from '../shared/section.module.css'
 import { TITLE_MAX } from './historyMeta'
 
-export function EpochDialog({ open, onClose, onSubmit, accent }) {
+export function EpochDialog({ open, onClose, onSubmit, accent, editing = null }) {
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   useEffect(() => {
     if (open) {
-      setName('')
-      setDescription('')
+      setName(editing?.name || '')
+      setDescription(editing?.description || '')
     }
-  }, [open])
+  }, [open, editing])
   const submit = (e) => {
     e.preventDefault()
     if (!name.trim()) return
     onSubmit(name.trim(), description.trim())
-    setName('')
-    setDescription('')
   }
   return (
     <Dialog
@@ -30,7 +28,7 @@ export function EpochDialog({ open, onClose, onSubmit, accent }) {
       }}
     >
       <form onSubmit={submit}>
-        <DialogTitle>Новий розділ</DialogTitle>
+        <DialogTitle>{editing ? 'Редагувати розділ' : 'Новий розділ'}</DialogTitle>
         <DialogContent>
           <div className={sharedStyles.formFields}>
             <TextField
@@ -40,7 +38,7 @@ export function EpochDialog({ open, onClose, onSubmit, accent }) {
               autoFocus
               required
               fullWidth
-              inputProps={{ maxLength: TITLE_MAX }}
+              slotProps={{ htmlInput: { maxLength: TITLE_MAX } }}
             />
             <TextField
               label="Опис (необов'язково)"
@@ -57,7 +55,7 @@ export function EpochDialog({ open, onClose, onSubmit, accent }) {
             Скасувати
           </Button>
           <Button type="submit" className={sharedStyles.dialogBtnSubmit}>
-            Створити
+            {editing ? 'Зберегти' : 'Створити'}
           </Button>
         </DialogActions>
       </form>
@@ -72,7 +70,6 @@ export function CloseEpochDialog({ open, onClose, epoch, onSubmit, accent }) {
   }, [open])
   const submit = (e) => {
     e.preventDefault()
-    if (!name.trim()) return
     onSubmit(name.trim())
     setName('')
   }
@@ -91,13 +88,13 @@ export function CloseEpochDialog({ open, onClose, epoch, onSubmit, accent }) {
         <DialogContent>
           <div className={sharedStyles.formFields}>
             <TextField
-              label="Назва нового розділу"
+              label="Назва наступного розділу (необов'язково)"
               value={name}
               onChange={(e) => setName(e.target.value)}
               autoFocus
-              required
               fullWidth
-              inputProps={{ maxLength: TITLE_MAX }}
+              helperText="Залиш порожнім, щоб просто завершити розділ без створення нового"
+              slotProps={{ htmlInput: { maxLength: TITLE_MAX } }}
             />
           </div>
         </DialogContent>
@@ -106,7 +103,7 @@ export function CloseEpochDialog({ open, onClose, epoch, onSubmit, accent }) {
             Скасувати
           </Button>
           <Button type="submit" className={sharedStyles.dialogBtnSubmit}>
-            Почати нову
+            {name.trim() ? 'Завершити й почати новий' : 'Завершити розділ'}
           </Button>
         </DialogActions>
       </form>

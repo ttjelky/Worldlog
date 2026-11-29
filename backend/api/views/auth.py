@@ -68,6 +68,7 @@ class ChangePasswordView(APIView):
     """Зміна пароля: потрібен поточний пароль."""
 
     permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = 'auth'
 
     def post(self, request):
         current = request.data.get('current_password', '')
@@ -93,6 +94,7 @@ class DeleteAccountView(APIView):
     """Видалення акаунта: потрібен поточний пароль. Світи власника видаляються каскадом."""
 
     permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = 'auth'
 
     def post(self, request):
         current = request.data.get('current_password', '')

@@ -1,8 +1,9 @@
 import { useNavigate } from 'react-router-dom'
+import { auth } from '../../../../api'
 import styles from './LandingHeader.module.css'
 
 const links = [
-  ['Про нас', '#top'],
+  ['Як це працює', '#how-it-works'],
   ['Функціонал', '#functionality'],
   ['FAQ', '#faq'],
   ['Контакти', '#contact'],
@@ -10,6 +11,7 @@ const links = [
 
 export default function LandingHeader({ onStart }) {
   const navigate = useNavigate()
+  const loggedIn = auth.isAuthenticated()
 
   return (
     <div className={styles.barWrap}>
@@ -27,16 +29,28 @@ export default function LandingHeader({ onStart }) {
         </nav>
 
         <div className={styles.actions}>
-          <button type="button" className={styles.signupBtn} onClick={onStart}>
-            Зареєструватися
-          </button>
-          <button
-            type="button"
-            className={styles.signinBtn}
-            onClick={() => navigate('/login')}
-          >
-            Увійти
-          </button>
+          {loggedIn ? (
+            <button
+              type="button"
+              className={styles.signupBtn}
+              onClick={() => navigate('/app')}
+            >
+              Відкрити кабінет
+            </button>
+          ) : (
+            <>
+              <button type="button" className={styles.signupBtn} onClick={onStart}>
+                Зареєструватися
+              </button>
+              <button
+                type="button"
+                className={styles.signinBtn}
+                onClick={() => navigate('/login')}
+              >
+                Увійти
+              </button>
+            </>
+          )}
         </div>
       </header>
     </div>

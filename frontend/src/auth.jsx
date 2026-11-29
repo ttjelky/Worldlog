@@ -10,6 +10,7 @@ const PUBLIC_PATHS = ['/login', '/register', '/forgot-password', '/reset-passwor
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [hydrating, setHydrating] = useState(true)
+  const [hydrationError, setHydrationError] = useState(false)
   const qc = useQueryClient()
   const navigate = useNavigate()
   const location = useLocation()
@@ -20,6 +21,7 @@ export function AuthProvider({ children }) {
     const onForceLogout = () => {
       auth.clearAuth()
       setUser(null)
+      setHydrationError(false)
       qc.clear()
       const path = location.pathname || '/'
       const isPublic =
@@ -32,12 +34,16 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener('worldlog:force-logout', onForceLogout)
   }, [qc, navigate, location])
 
-  useEffect(() => {
+  const loadMe = useCallback(() => {
     if (!auth.isAuthenticated()) {
       auth.clearAuth()
+      setUser(null)
+      setHydrationError(false)
       setHydrating(false)
       return
     }
+    setHydrating(true)
+    setHydrationError(false)
     api
       .get('/me/')
       .then((res) => {
@@ -53,16 +59,24 @@ export function AuthProvider({ children }) {
           worlds_count: res.data.worlds_count || 0,
           friends_count: res.data.friends_count || 0,
         })
+        setHydrationError(false)
       })
       .catch((err) => {
         const status = err?.response?.status
         if (status === 401 || status === 403) {
           auth.clearAuth()
           setUser(null)
+          setHydrationError(false)
+        } else {
+          setHydrationError(true)
         }
       })
       .finally(() => setHydrating(false))
   }, [])
+
+  useEffect(() => {
+    loadMe()
+  }, [loadMe])
 
   const login = useCallback(async (email, password) => {
     const res = await api.post('/auth/token/', { email, password })
@@ -102,6 +116,7 @@ export function AuthProvider({ children }) {
     }
     auth.clearAuth()
     setUser(null)
+    setHydrationError(false)
     // Чистимо кеш, щоб наступний юзер на цьому браузері не бачив чужі дані.
     qc.clear()
   }, [qc])
@@ -111,8 +126,17 @@ export function AuthProvider({ children }) {
   }, [])
 
   const value = useMemo(
-    () => ({ user, login, register, logout, hydrating, updateUser }),
-    [user, login, register, logout, hydrating, updateUser],
+    () => ({
+      user,
+      login,
+      register,
+      logout,
+      hydrating,
+      hydrationError,
+      retryAuth: loadMe,
+      updateUser,
+    }),
+    [user, login, register, logout, hydrating, hydrationError, loadMe, updateUser],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

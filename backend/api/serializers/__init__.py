@@ -29,7 +29,6 @@ from .content import (
 from .social import (
     FriendshipSerializer,
     NotificationSerializer,
-    UserProfileSerializer,
     UserPublicSerializer,
 )
 from .world import (
@@ -60,7 +59,6 @@ __all__ = [
     'ProjectSerializer',
     'RelationshipSerializer',
     'TodoItemSerializer',
-    'UserProfileSerializer',
     'UserPublicSerializer',
     'UserSerializer',
     'UserUpdateSerializer',

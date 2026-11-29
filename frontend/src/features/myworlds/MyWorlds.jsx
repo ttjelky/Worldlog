@@ -127,7 +127,7 @@ export default function MyWorlds() {
         onNavigate={(id) => goSection(id, navigate)}
       />
 
-      <div className={styles.page}>
+      <main id="main-content" className={styles.page}>
         <div className={styles.toolbar}>
           <TextField
             className={styles.searchField}
@@ -263,13 +263,19 @@ export default function MyWorlds() {
             </section>
           </>
         )}
-      </div>
+      </main>
 
       <WorldForm
         open={open}
-        onClose={() => setOpen(false)}
+        onClose={() => !createWorld.isPending && setOpen(false)}
         initial={emptyWorld}
-        onSubmit={(data) => createWorld.mutateAsync(data).then(() => setOpen(false))}
+        submitting={createWorld.isPending}
+        onSubmit={(data) =>
+          createWorld
+            .mutateAsync(data)
+            .then(() => setOpen(false))
+            .catch(() => {})
+        }
         tone="myworlds"
       />
     </div>

@@ -13,7 +13,7 @@ import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
 import ExpandableCard from '../shared/ExpandableCard'
 import RelationshipButton from '../shared/RelationshipButton'
 import LocationBadgeText from '../shared/LocationBadgeText'
-import { dayParts, initial, typeColors, typeIcons, typeLabels } from './historyMeta'
+import { dayParts, typeColors, typeIcons, typeLabels } from './historyMeta'
 import styles from './HistorySection.module.css'
 
 function CardPhotoAdd({ worldId, eventId, label = 'Додати фото' }) {
@@ -177,8 +177,13 @@ export default function HistoryEventCard({
                     </button>
                   )}
                   {people.map((p, i) => (
-                    <span key={`${p}-${i}`} className={styles.personBadge} title={p}>
-                      {initial(p)}
+                    <span
+                      key={`${p}-${i}`}
+                      className={styles.coordsPill}
+                      title={p}
+                      style={{ cursor: 'default' }}
+                    >
+                      {p}
                     </span>
                   ))}
                 </div>

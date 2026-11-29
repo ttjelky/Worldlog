@@ -119,7 +119,7 @@ export default function IdeaDetails({
 
       <div className={styles.detailsActions}>
         <VoteButton idea={idea} voted={voted} onToggle={onToggleVote} />
-        {canEdit && (
+        {canEdit && idea.status !== 'rejected' && (
           <ConvertButton idea={idea} armed={convertArmed} busy={convertBusy} onClick={onConvert} />
         )}
         <StatusPill

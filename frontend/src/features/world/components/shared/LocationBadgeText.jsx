@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { categoryLabel, useLocations } from './locationData'
+import { segmentLocationText } from './locationSegments'
 import { useLocationViewer } from './LocationViewer'
 import styles from './LocationBadgeText.module.css'
 
@@ -20,29 +21,7 @@ export default function LocationBadgeText({ text, worldId, locations: locationsP
 
   const segments = useMemo(() => {
     if (!text) return null
-    const locList = locations.filter((l) => l.name)
-    if (locList.length === 0) return [{ type: 'text', value: text }]
-
-    // Сортуємо за спаданням довжини назви, щоб «ферма жителів» збігалась
-    // раніше за коротше «ферма».
-    const sorted = [...locList].sort((a, b) => b.name.length - a.name.length)
-    const escaped = sorted.map((l) => l.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-    const re = new RegExp(`(${escaped.join('|')})`, 'gi')
-
-    const out = []
-    let lastIndex = 0
-    let m
-    while ((m = re.exec(text)) !== null) {
-      const matched = m[0]
-      const found = sorted.find((l) => l.name.toLowerCase() === matched.toLowerCase())
-      if (m.index > lastIndex) out.push({ type: 'text', value: text.slice(lastIndex, m.index) })
-      out.push({ type: 'loc', value: matched, location: found })
-      lastIndex = m.index + matched.length
-      // Захист від нескінченного циклу на порожніх збігах
-      if (m.index === re.lastIndex) re.lastIndex++
-    }
-    if (lastIndex < text.length) out.push({ type: 'text', value: text.slice(lastIndex) })
-    return out
+    return segmentLocationText(text, locations)
   }, [text, locations])
 
   if (!segments) return null

@@ -111,10 +111,36 @@ class EpochTests(APITestCaseBase):
         self.assertEqual(resp.data['new']['name'], 'Друга')
         self.assertTrue(resp.data['new']['is_active'])
 
-    def test_close_epoch_requires_name(self):
+    def test_close_epoch_without_new_name(self):
+        """B6: закриття епохи без назви нової просто завершує поточну (200 OK, new=None)."""
         epoch = self.world.epochs.create(name='Перша')
         resp = self.client.post(self.url(f'{epoch.pk}/close/'), {}, format='json')
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        self.assertIsNotNone(resp.data['closed']['end_date'])
+        self.assertFalse(resp.data['closed']['is_active'])
+        self.assertIsNone(resp.data['new'])
+
+    def test_rejected_idea_cannot_convert_to_project(self):
+        """B7: відхилену ідею не можна перетворити на проєкт."""
+        idea = self.world.ideas.create(title='Відхилена', status='rejected')
+        resp = self.client.post(f'/api/worlds/{self.world.pk}/ideas/{idea.pk}/convert/')
         self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(self.world.projects.count(), 0)
+
+    def test_content_mutation_touches_world_updated_at(self):
+        """B7: створення/зміна контенту оновлює world.updated_at."""
+        from datetime import timedelta
+        from django.utils import timezone
+        from api.models import World
+
+        old_ts = timezone.now() - timedelta(days=2)
+        World.objects.filter(pk=self.world.pk).update(updated_at=old_ts)
+        resp = self.client.post(
+            f'/api/worlds/{self.world.pk}/notes/', {'title': 'Нотатка'}, format='json'
+        )
+        self.assertEqual(resp.status_code, status.HTTP_201_CREATED)
+        self.world.refresh_from_db()
+        self.assertGreater(self.world.updated_at, old_ts)
 
     def test_close_already_closed_epoch_rejected(self):
         epoch = self.world.epochs.create(name='Закрита', end_date=date(2026, 2, 1))
@@ -326,3 +352,55 @@ class PlayerTests(MediaTestMixin, APITestCaseBase):
         )
         self.assertEqual(resp.status_code, status.HTTP_200_OK)
         self.assertFalse(os.path.exists(os.path.join(self._tmp_media, old_name)))
+
+
+class BookmarkAndLinkCheckerTests(APITestCaseBase):
+    """A7: авто-https:// у закладках та коректна обробка HTTPError у link_checker."""
+
+    def setUp(self):
+        super().setUp()
+        self.user = User.objects.create_user(
+            username='bmuser', email='bm@test.com', password='Str0ng!Pass1'
+        )
+        self.world = self.user.worlds.create(name='Світ закладок')
+        self.client.force_authenticate(self.user)
+
+    def test_bookmark_auto_prepends_https(self):
+        resp = self.client.post(
+            f'/api/worlds/{self.world.pk}/bookmarks/',
+            {'title': 'Modrinth', 'url': 'modrinth.com/mods'},
+            format='json',
+        )
+        self.assertEqual(resp.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(resp.data['url'], 'https://modrinth.com/mods')
+
+    def test_bookmark_rejects_invalid_scheme(self):
+        resp = self.client.post(
+            f'/api/worlds/{self.world.pk}/bookmarks/',
+            {'title': 'XSS', 'url': 'javascript:alert(1)'},
+            format='json',
+        )
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_link_checker_preserves_http_status_and_handles_bot_protection(self):
+        import urllib.error
+        from unittest.mock import patch
+
+        from api.services.link_checker import check_url
+
+        class _FakeOpener:
+            def __init__(self, code):
+                self.code = code
+
+            def open(self, req, timeout=3):
+                raise urllib.error.HTTPError(req.full_url, self.code, 'Err', {}, None)
+
+        with patch('api.services.link_checker.is_url_allowed', return_value=True):
+            with patch('api.services.link_checker.build_safe_opener', return_value=_FakeOpener(404)):
+                res404 = check_url('https://example.com/missing')
+                self.assertEqual(res404, {'ok': False, 'status': 404})
+
+            with patch('api.services.link_checker.build_safe_opener', return_value=_FakeOpener(403)):
+                res403 = check_url('https://modrinth.com/')
+                self.assertTrue(res403['ok'])
+                self.assertEqual(res403['status'], 403)

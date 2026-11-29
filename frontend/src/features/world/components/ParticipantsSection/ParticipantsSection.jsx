@@ -112,7 +112,7 @@ export function WorldAccessList({ worldId, userRole, world, accent }) {
   return (
     <div className={styles.access}>
       <div className={styles.accessHeader}>
-        <span className={styles.accessTitle}>Доступ ({participants.length + 1})</span>
+        <span className={styles.accessTitle}>Команда та доступ ({participants.length + 1})</span>
         {isEditor && (
           <IconButton
             size="small"

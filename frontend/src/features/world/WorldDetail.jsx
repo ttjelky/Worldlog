@@ -1,13 +1,13 @@
-import { useCallback, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useCallback, useMemo, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, ButtonGroup, LinearProgress } from '@mui/material'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator'
 import { useNavigate, useParams } from 'react-router-dom'
 import api from '../../api'
 import { queryKeys } from '../../shared/api/queryKeys'
+import { useFeedback } from '../../shared/feedback/FeedbackProvider'
 import InfoCard from './InfoCard'
-import CoverImageCard from './CoverImageCard'
 import WorldEditDialog from './WorldEditDialog'
 import ThemeDialog from './ThemeDialog'
 import WorldTopBar from './WorldTopBar'
@@ -18,10 +18,8 @@ import TodosSection from './components/TodosSection/TodosSection'
 import HistorySection from './components/HistorySection/HistorySection'
 import NotesSection from './components/NotesSection/NotesSection'
 import ProjectsSection from './components/ProjectsSection/ProjectsSection'
-import PlannerSection from './components/PlannerSection/PlannerSection'
 import BookmarksSection from './components/BookmarksSection/BookmarksSection'
 import IdeasSection from './components/IdeasSection/IdeasSection'
-import ProgressSection from './components/ProgressSection/ProgressSection'
 import WikiSection from './components/WikiSection/WikiSection'
 import RelationshipsSection from './components/RelationshipsSection/RelationshipsSection'
 import CardsMenu from './components/CardsMenu/CardsMenu'
@@ -30,16 +28,11 @@ import LocationViewerProvider from './components/shared/LocationViewer'
 import { getWorldTheme, themeDialogStyle } from './themes'
 import styles from './WorldDetail.module.css'
 
-function buildCardContent({ world, worldId, red, green, cover, userRole }) {
+function buildCardContent({ world, worldId, red, green, userRole }) {
   return {
     info: () => (
-      <ExpandableCard>
+      <ExpandableCard wide>
         <InfoCard world={world} worldId={worldId} userRole={userRole} accent={red} />
-      </ExpandableCard>
-    ),
-    cover: () => (
-      <ExpandableCard>
-        <CoverImageCard world={world} worldId={worldId} accent={cover} userRole={userRole} />
       </ExpandableCard>
     ),
     players: () => (
@@ -53,7 +46,7 @@ function buildCardContent({ world, worldId, red, green, cover, userRole }) {
       </ExpandableCard>
     ),
     todos: () => (
-      <ExpandableCard>
+      <ExpandableCard wide>
         <TodosSection worldId={worldId} accent={green} userRole={userRole} />
       </ExpandableCard>
     ),
@@ -72,11 +65,6 @@ function buildCardContent({ world, worldId, red, green, cover, userRole }) {
         <ProjectsSection worldId={worldId} accent={red} userRole={userRole} />
       </ExpandableCard>
     ),
-    planner: () => (
-      <ExpandableCard>
-        <PlannerSection worldId={worldId} accent={green} userRole={userRole} />
-      </ExpandableCard>
-    ),
     bookmarks: () => (
       <ExpandableCard>
         <BookmarksSection worldId={worldId} accent={red} userRole={userRole} />
@@ -92,11 +80,6 @@ function buildCardContent({ world, worldId, red, green, cover, userRole }) {
         <WikiSection worldId={worldId} accent={green} userRole={userRole} />
       </ExpandableCard>
     ),
-    progress: () => (
-      <ExpandableCard>
-        <ProgressSection worldId={worldId} accent={green} userRole={userRole} />
-      </ExpandableCard>
-    ),
     relationships: () => (
       <ExpandableCard extraWide>
         <RelationshipsSection worldId={worldId} accent={green} userRole={userRole} />
@@ -108,6 +91,8 @@ function buildCardContent({ world, worldId, red, green, cover, userRole }) {
 export default function WorldDetail({ onBack }) {
   const { worldId } = useParams()
   const navigate = useNavigate()
+  const qc = useQueryClient()
+  const { notify } = useFeedback()
   const handleBack = useCallback(() => {
     if (window.history.state && window.history.state.idx > 0) navigate(-1)
     else if (onBack) onBack()
@@ -124,6 +109,30 @@ export default function WorldDetail({ onBack }) {
     queryKey: queryKeys.world(worldId),
     queryFn: () => api.get(`/worlds/${worldId}/`).then((r) => r.data),
     retry: 1,
+  })
+
+  const isPublicGuest = !!world && world.is_public && !world.current_user_role
+  const { data: myAccessRequests = [] } = useQuery({
+    queryKey: queryKeys.myAccessRequests(),
+    queryFn: () => api.get('/world-access-requests/mine/').then((r) => r.data),
+    enabled: isPublicGuest,
+  })
+  const hasPendingRequest = myAccessRequests.some(
+    (r) => String(r.world) === String(worldId) && r.status === 'pending',
+  )
+  const requestAccessMutation = useMutation({
+    mutationFn: () => api.post(`/worlds/${worldId}/access-requests/`, {}),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.myAccessRequests() })
+      notify('Запит на доступ надіслано власнику світу')
+    },
+    onError: (e) => {
+      const data = e.response?.data
+      const msg =
+        (Array.isArray(data) ? data[0] : data?.detail || data?.non_field_errors?.[0]) ||
+        'Не вдалося надіслати запит на доступ'
+      notify(msg)
+    },
   })
 
   const [editMode, setEditMode] = useState(false)
@@ -147,6 +156,15 @@ export default function WorldDetail({ onBack }) {
     onResizeStart,
     resetLayout,
   } = useWorldLayout(worldId, editMode)
+
+  // Динамічний список рядів: при 1 картці в ряду створюються ряди 8..12 — не ховаємо їх.
+  const rowIndices = useMemo(() => {
+    const rows = new Set([0])
+    layout.cards.forEach((c) => {
+      if (!c.hidden) rows.add(c.row)
+    })
+    return Array.from(rows).sort((a, b) => a - b)
+  }, [layout.cards])
 
   if (isLoading) return <LinearProgress />
   if (isError || !world) {
@@ -183,9 +201,8 @@ export default function WorldDetail({ onBack }) {
   const theme = getWorldTheme(world.theme)
   const red = theme.accentRed
   const green = theme.accentGreen
-  const cover = theme.cover
   const userRole = world.current_user_role
-  const cardContent = buildCardContent({ world, worldId, red, green, cover, userRole })
+  const cardContent = buildCardContent({ world, worldId, red, green, userRole })
   const { flexes } = layout
 
   const renderCard = (cardId, isSingle) => {
@@ -247,7 +264,9 @@ export default function WorldDetail({ onBack }) {
     <LocationViewerProvider accent={red}>
       <div
         className={`${styles.page} ${editMode ? styles.editMode : ''} ${resize ? styles.resizing : ''}`}
+        data-theme={theme.isDark ? 'dark' : 'light'}
         style={{
+          colorScheme: theme.isDark ? 'dark' : 'light',
           '--page-bg': theme.pageBg,
           '--page-ink': theme.ink,
           '--page-soft': theme.soft,
@@ -275,8 +294,26 @@ export default function WorldDetail({ onBack }) {
           onToggleEditMode={() => setEditMode((v) => !v)}
         />
 
-        <div ref={boardRef} className={styles.board}>
-          {[0, 1, 2, 3, 4, 5, 6, 7].map((rowIndex) => (
+        {isPublicGuest && (
+          <div className={styles.publicBanner} role="status">
+            <span>Публічний світ — режим перегляду</span>
+            <Button
+              size="small"
+              className={styles.worldEditBtn}
+              disabled={hasPendingRequest || requestAccessMutation.isPending}
+              onClick={() => requestAccessMutation.mutate()}
+            >
+              {hasPendingRequest
+                ? 'Запит надіслано'
+                : requestAccessMutation.isPending
+                  ? 'Надсилаємо…'
+                  : 'Запросити доступ'}
+            </Button>
+          </div>
+        )}
+
+        <main id="main-content" ref={boardRef} className={styles.board}>
+          {rowIndices.map((rowIndex) => (
             <div key={rowIndex} className={styles.rowWrapper}>
               {editMode && rowIndex > 0 && (
                 <div className={styles.rowControls}>
@@ -301,7 +338,7 @@ export default function WorldDetail({ onBack }) {
               </div>
             </div>
           ))}
-        </div>
+        </main>
 
         <WorldEditDialog
           open={editDialogOpen}

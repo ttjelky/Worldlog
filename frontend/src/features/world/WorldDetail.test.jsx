@@ -24,10 +24,8 @@ vi.mock('./components/TodosSection/TodosSection', () => ({ default: () => <div>T
 vi.mock('./components/HistorySection/HistorySection', () => ({ default: () => <div>History</div> }))
 vi.mock('./components/NotesSection/NotesSection', () => ({ default: () => <div>Notes</div> }))
 vi.mock('./components/ProjectsSection/ProjectsSection', () => ({ default: () => <div>Projects</div> }))
-vi.mock('./components/PlannerSection/PlannerSection', () => ({ default: () => <div>Planner</div> }))
 vi.mock('./components/BookmarksSection/BookmarksSection', () => ({ default: () => <div>Bookmarks</div> }))
 vi.mock('./components/IdeasSection/IdeasSection', () => ({ default: () => <div>Ideas</div> }))
-vi.mock('./components/ProgressSection/ProgressSection', () => ({ default: () => <div>Progress</div> }))
 vi.mock('./components/WikiSection/WikiSection', () => ({ default: () => <div>Wiki</div> }))
 vi.mock('./components/RelationshipsSection/RelationshipsSection', () => ({ default: () => <div>Relationships</div> }))
 
@@ -145,5 +143,34 @@ describe('WorldDetail RBAC & layout isolation', () => {
     // Переконуємося, що збережений лейаут світу #1 не перезаписався
     const savedA = JSON.parse(localStorage.getItem('world-layout-1'))
     expect(savedA.cards.find((c) => c.id === 'players').hidden).toBe(true)
+  })
+
+  it('renders all rows beyond row 7 when cards are laid out 1 per row (A5)', async () => {
+    const singlePerRow = {
+      cards: [
+        { id: 'info', row: 0, hidden: false },
+        { id: 'players', row: 1, hidden: false },
+        { id: 'locations', row: 2, hidden: false },
+        { id: 'todos', row: 3, hidden: false },
+        { id: 'history', row: 4, hidden: false },
+        { id: 'notes', row: 5, hidden: false },
+        { id: 'projects', row: 6, hidden: false },
+        { id: 'bookmarks', row: 7, hidden: false },
+        { id: 'ideas', row: 8, hidden: false },
+        { id: 'wiki', row: 9, hidden: false },
+        { id: 'relationships', row: 10, hidden: false },
+      ],
+      flexes: {},
+      rowConfigs: {},
+    }
+    localStorage.setItem('world-layout-3', JSON.stringify(singlePerRow))
+
+    renderWorld('/app/worlds/3', { 3: 'owner' })
+    await waitFor(() => {
+      expect(screen.getByText('Світ #3')).not.toBeNull()
+    })
+    expect(screen.getByText('Bookmarks')).not.toBeNull()
+    expect(screen.getByText('Wiki')).not.toBeNull()
+    expect(screen.getByText('Relationships')).not.toBeNull()
   })
 })

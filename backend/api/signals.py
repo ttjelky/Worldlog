@@ -1,7 +1,8 @@
 import logging
+import threading
 
 from django.db.models import Q
-from django.db.models.signals import post_delete
+from django.db.models.signals import post_delete, pre_delete
 from django.dispatch import receiver
 
 from .models import (
@@ -44,11 +45,26 @@ def _delete_file_safe(field_file):
         logger.warning('Не вдалося видалити файл зі сховища: %s', field_file.name, exc_info=True)
 
 
+_local = threading.local()
+
+
+def _deleting_worlds():
+    s = getattr(_local, 'deleting_worlds', None)
+    if s is None:
+        s = set()
+        _local.deleting_worlds = s
+    return s
+
+
 def _cleanup_relationships(sender, instance, **kwargs):
     etype = _MODEL_TO_RELATION_TYPE.get(sender)
-    if not etype or not getattr(instance, 'world_id', None):
+    world_id = getattr(instance, 'world_id', None)
+    if not etype or not world_id:
         return
-    Relationship.objects.filter(world_id=instance.world_id).filter(
+    # Якщо видаляється весь світ, CASCADE БД вже видаляє всі Relationship одним запитом.
+    if world_id in _deleting_worlds():
+        return
+    Relationship.objects.filter(world_id=world_id).filter(
         Q(source_type=etype, source_id=instance.pk)
         | Q(target_type=etype, target_id=instance.pk)
     ).delete()
@@ -62,8 +78,16 @@ for _model in _MODEL_TO_RELATION_TYPE:
     )
 
 
+@receiver(pre_delete, sender=World)
+def _mark_world_deleting(sender, instance, **kwargs):
+    if instance.pk is not None:
+        _deleting_worlds().add(instance.pk)
+
+
 @receiver(post_delete, sender=World)
 def _delete_world_media(sender, instance, **kwargs):
+    if instance.pk is not None:
+        _deleting_worlds().discard(instance.pk)
     _delete_file_safe(instance.cover_image)
 
 

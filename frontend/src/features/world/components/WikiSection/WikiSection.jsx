@@ -7,6 +7,7 @@ import { queryKeys } from '../../../../shared/api/queryKeys'
 import sharedStyles from '../shared/section.module.css'
 import { useExpandableCard } from '../shared/ExpandableCard'
 import { useUndo } from '../../../../shared/undo/UndoProvider'
+import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
 import { OPEN_WIKI_PAGE_EVENT } from '../RelationshipsSection/RelationshipsSection'
 import WikiEditor, { NewPageCard } from './WikiEditor'
 import WikiPageDetail from './WikiPageDetail'
@@ -48,6 +49,7 @@ export default function WikiSection({ worldId, accent, userRole }) {
     queryFn: () => api.get(`/worlds/${worldId}/wiki/`).then((r) => r.data),
   })
 
+  const { notify } = useFeedback()
   const mutation = useMutation({
     mutationFn: ({ id, payload }) =>
       id
@@ -61,6 +63,10 @@ export default function WikiSection({ worldId, accent, userRole }) {
       qc.invalidateQueries({ queryKey: queryKeys.wiki(worldId) })
       qc.invalidateQueries({ queryKey: queryKeys.wikiGraph(worldId) })
       qc.invalidateQueries({ queryKey: queryKeys.world(worldId) })
+    },
+    onError: (err) => {
+      const data = err?.response?.data
+      notify(data?.title?.[0] || data?.detail || 'Не вдалося зберегти сторінку вікі')
     },
   })
 

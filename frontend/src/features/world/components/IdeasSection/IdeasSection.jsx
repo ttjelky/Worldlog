@@ -71,6 +71,9 @@ export default function IdeasSection({ worldId, accent, userRole }) {
           : 0,
     )
 
+  const undo = useUndo()
+  const { notify } = useFeedback()
+
   const mutation = useMutation({
     mutationFn: ({ id, payload }) =>
       id
@@ -79,6 +82,10 @@ export default function IdeasSection({ worldId, accent, userRole }) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ideasKey })
       qc.invalidateQueries({ queryKey: queryKeys.world(worldId) })
+    },
+    onError: (err) => {
+      const data = err?.response?.data
+      notify(data?.title?.[0] || data?.detail || 'Не вдалося зберегти ідею')
     },
   })
 
@@ -97,11 +104,12 @@ export default function IdeasSection({ worldId, accent, userRole }) {
       )
       return { prev }
     },
-    onError: (_err, vars, ctx) => {
+    onError: (err, vars, ctx) => {
       if (ctx?.prev) qc.setQueryData(ideasKey, ctx.prev)
       setVotedIds((cur) =>
         vars.dir === 'vote' ? cur.filter((x) => x !== vars.id) : [...cur, vars.id],
       )
+      notify(err?.response?.data?.detail || 'Не вдалося проголосувати')
     },
     onSettled: () => qc.invalidateQueries({ queryKey: ideasKey }),
   })
@@ -126,6 +134,7 @@ export default function IdeasSection({ worldId, accent, userRole }) {
     },
     onError: (_err, _vars, ctx) => {
       if (ctx?.prev) qc.setQueryData(ideasKey, ctx.prev)
+      notify('Не вдалося змінити статус ідеї')
     },
     onSettled: () => {
       qc.invalidateQueries({ queryKey: ideasKey })
@@ -139,9 +148,6 @@ export default function IdeasSection({ worldId, accent, userRole }) {
     const next = statusOrder[(statusOrder.indexOf(cur) + 1) % statusOrder.length]
     statusMutation.mutate({ id: idea.id, status: next })
   }
-
-  const undo = useUndo()
-  const { notify } = useFeedback()
   const deleteIdea = (t) =>
     undo.deleteItem({
       id: t.id,

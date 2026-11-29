@@ -16,6 +16,10 @@ import LinkIcon from '@mui/icons-material/Link'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import { useDebouncedValue } from '../../../../shared/hooks/useDebouncedValue'
+import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
+import { useLocationViewer } from './LocationViewer'
+import { useLocations } from './locationData'
+import { openWikiPage } from '../RelationshipsSection/RelationshipsSection'
 import sharedStyles from './section.module.css'
 import styles from './RelationshipList.module.css'
 
@@ -98,6 +102,19 @@ export default function RelationshipList({
   )
   const availableEntities = entities.filter((e) => !linkedKeys.has(`${e.type}:${e.id}`))
 
+  const { notify } = useFeedback()
+  const { openLocation } = useLocationViewer()
+  const { data: locations = [] } = useLocations(worldId)
+
+  const openLinkedEntity = (rel) => {
+    if (rel.type === 'wiki_page') {
+      const handled = openWikiPage(rel.idOfOther)
+      if (!handled) notify('Увімкніть картку «World Wiki», щоб відкрити сторінку')
+    } else if (rel.type === 'location') {
+      const found = locations.find((l) => l.id === rel.idOfOther)
+      if (found) openLocation(found)
+    }
+  }
   const createMutation = useMutation({
     mutationFn: (payload) => api.post(`/worlds/${worldId}/relationships/`, payload),
     onSuccess: () => {
@@ -108,6 +125,15 @@ export default function RelationshipList({
       setLabel('')
       setSearchInput('')
     },
+    onError: (err) => {
+      const data = err?.response?.data
+      const msg =
+        (Array.isArray(data) && data[0]) ||
+        data?.non_field_errors?.[0] ||
+        data?.detail ||
+        "Не вдалося створити зв'язок"
+      notify(msg)
+    },
   })
 
   const deleteMutation = useMutation({
@@ -116,11 +142,12 @@ export default function RelationshipList({
       qc.invalidateQueries({ queryKey: queryKeys.relationships(worldId) })
       qc.invalidateQueries({ queryKey: queryKeys.wikiGraph(worldId) })
     },
+    onError: () => notify("Не вдалося видалити зв'язок"),
   })
 
   const handleSubmit = (e) => {
     e.preventDefault()
-    if (!selected) return
+    if (!selected || createMutation.isPending) return
     createMutation.mutate({
       source_type: sourceType,
       source_id: sourceId,
@@ -172,7 +199,27 @@ export default function RelationshipList({
               <span className={styles.relType}>
                 {entityTypeLabels[rel.type] || rel.type}
               </span>
-              <span className={styles.relName}>{rel.name || `#${rel.idOfOther}`}</span>
+              {rel.type === 'wiki_page' || rel.type === 'location' ? (
+                <button
+                  type="button"
+                  className={styles.relName}
+                  onClick={() => openLinkedEntity(rel)}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    padding: 0,
+                    color: 'inherit',
+                    font: 'inherit',
+                    textDecoration: 'underline',
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                  }}
+                >
+                  {rel.name || `#${rel.idOfOther}`}
+                </button>
+              ) : (
+                <span className={styles.relName}>{rel.name || `#${rel.idOfOther}`}</span>
+              )}
               {rel.label && <span className={styles.relLabel}>{rel.label}</span>}
             </div>
             {canEdit && (
@@ -243,9 +290,9 @@ export default function RelationshipList({
             <Button
               type="submit"
               className={sharedStyles.dialogBtnSubmit}
-              disabled={!selected}
+              disabled={!selected || createMutation.isPending}
             >
-              Додати
+              {createMutation.isPending ? 'Додаємо…' : 'Додати'}
             </Button>
           </DialogActions>
         </form>

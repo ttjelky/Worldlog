@@ -55,11 +55,11 @@ export default function WorldTopBar({
           </Button>
         )}
         <Button
-          className={`${styles.editBtn} ${editMode ? styles.editBtnActive : ''}`}
+          className={`${styles.editBtn} ${styles.gridToggleBtn} ${editMode ? styles.editBtnActive : ''}`}
           onClick={onToggleEditMode}
           startIcon={<TuneIcon />}
         >
-          {editMode ? 'Готово' : 'Оверлей'}
+          {editMode ? 'Готово' : 'Сітка'}
         </Button>
       </div>
     </div>

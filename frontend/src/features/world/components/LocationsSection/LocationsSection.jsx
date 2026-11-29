@@ -1,20 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import {
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  IconButton,
-  MenuItem,
-  TextField,
-} from '@mui/material'
+import { Button, IconButton } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
-import AddPhotoAlternateOutlinedIcon from '@mui/icons-material/AddPhotoAlternateOutlined'
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft'
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
-import CloseIcon from '@mui/icons-material/Close'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import SearchIcon from '@mui/icons-material/Search'
@@ -26,7 +15,7 @@ import sharedStyles from '../shared/section.module.css'
 import ExpandableCard, { useExpandableCard } from '../shared/ExpandableCard'
 import { categoryLabel, locationCategories, useLocations } from '../shared/locationData'
 import LocationDetails, { locationStock } from './LocationDetails'
-import { cleanLocationName, COORD_KEYS, NewLocationCard } from './LocationEditor'
+import LocationEditor, { cleanLocationName, NewLocationCard } from './LocationEditor'
 import { useCarousel } from './useCarousel'
 import styles from './LocationsSection.module.css'
 
@@ -34,27 +23,93 @@ const empty = { name: '', description: '', x: 0, y: 0, z: 0, category: 'other' }
 const CAROUSEL_PER_PAGE = 2
 const CAROUSEL_INTERVAL = 10000
 
+function LocationTile({ location: l, canEdit, onEdit, onDelete }) {
+  const { open } = useExpandableCard()
+  return (
+    <article className={styles.locTile}>
+      <div className={styles.locThumbArea}>
+        <img
+          className={styles.locThumb}
+          src={l.screenshots?.[0]?.image || locationStock(l.category)}
+          alt={l.name}
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+      <div className={styles.locBody}>
+        <div className={styles.locTopRow}>
+          <div className={styles.locName}>{l.name}</div>
+          <span className={styles.catPill}>{categoryLabel(l.category)}</span>
+        </div>
+        <div className={styles.coords}>
+          {l.x} {l.y} {l.z}
+        </div>
+        {l.description && <div className={styles.desc}>{l.description}</div>}
+      </div>
+      <footer className={styles.locFooter}>
+        {canEdit && (
+          <>
+            <IconButton
+              className={styles.actionBtn}
+              aria-label="Редагувати локацію"
+              onClick={(e) => {
+                e.stopPropagation()
+                onEdit(l)
+                open()
+              }}
+            >
+              <EditOutlinedIcon fontSize="small" />
+            </IconButton>
+            <IconButton
+              className={styles.actionBtn}
+              aria-label="Видалити локацію"
+              onClick={(e) => {
+                e.stopPropagation()
+                onDelete(l)
+              }}
+            >
+              <DeleteOutlinedIcon fontSize="small" />
+            </IconButton>
+          </>
+        )}
+      </footer>
+    </article>
+  )
+}
+
 export default function LocationsSection({ worldId, accent, userRole }) {
   const qc = useQueryClient()
   const section = useExpandableCard()
-  const [open, setOpen] = useState(false)
-  const [editing, setEditing] = useState(null)
+  const [editingId, setEditingId] = useState(null)
   const [creating, setCreating] = useState(false)
   const [form, setForm] = useState(empty)
   const [pendingPhoto, setPendingPhoto] = useState(null)
   const [search, setSearch] = useState('')
   const [catFilter, setCatFilter] = useState(null)
-  const attachInputRef = useRef(null)
-  const coordInputs = useRef({})
-  const formRef = useRef(null)
   const canEdit = userRole && userRole !== 'viewer'
   const undo = useUndo()
   const { notify } = useFeedback()
 
   const { data: locations = [] } = useLocations(worldId)
 
-  const isCarousel = !section.modal && locations.length > CAROUSEL_PER_PAGE
-  const pageCount = Math.max(1, Math.ceil(locations.length / CAROUSEL_PER_PAGE))
+  // На ≤640px сітка 1-колонкова, тож карусель показує по 1 картці на слайд, щоб 2-гу не обрізало.
+  const [isSingleCol, setIsSingleCol] = useState(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(max-width: 640px)').matches
+      : false,
+  )
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined
+    const mq = window.matchMedia('(max-width: 640px)')
+    const onChange = (e) => setIsSingleCol(e.matches)
+    setIsSingleCol(mq.matches)
+    mq.addEventListener?.('change', onChange)
+    return () => mq.removeEventListener?.('change', onChange)
+  }, [])
+
+  const perPage = isSingleCol ? 1 : CAROUSEL_PER_PAGE
+  const isCarousel = !section.modal && locations.length > perPage
+  const pageCount = Math.max(1, Math.ceil(locations.length / perPage))
   const { pos, realPage, instant, setPaused, step, jump } = useCarousel(
     pageCount,
     isCarousel,
@@ -69,26 +124,35 @@ export default function LocationsSection({ worldId, accent, userRole }) {
     }
     return true
   })
-  const visibleLocations = section.modal
-    ? modalLocations
-    : locations.slice(0, CAROUSEL_PER_PAGE)
+  const visibleLocations = section.modal ? modalLocations : locations.slice(0, perPage)
 
   const chunks = useMemo(() => {
     const out = []
-    for (let i = 0; i < locations.length; i += CAROUSEL_PER_PAGE) {
-      out.push(locations.slice(i, i + CAROUSEL_PER_PAGE))
+    for (let i = 0; i < locations.length; i += perPage) {
+      out.push(locations.slice(i, i + perPage))
     }
     return out
-  }, [locations])
+  }, [locations, perPage])
 
   const mutation = useMutation({
-    mutationFn: (payload) =>
-      editing
-        ? api.patch(`/worlds/${worldId}/locations/${editing.id}/`, payload)
+    mutationFn: ({ id, payload }) =>
+      id
+        ? api.patch(`/worlds/${worldId}/locations/${id}/`, payload)
         : api.post(`/worlds/${worldId}/locations/`, payload),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.locations(worldId) })
       qc.invalidateQueries({ queryKey: queryKeys.world(worldId) })
+    },
+    onError: (err) => {
+      const data = err?.response?.data
+      const msg =
+        data?.name?.[0] ||
+        data?.x?.[0] ||
+        data?.y?.[0] ||
+        data?.z?.[0] ||
+        data?.detail ||
+        'Не вдалося зберегти локацію'
+      notify(msg)
     },
   })
 
@@ -139,7 +203,7 @@ export default function LocationsSection({ worldId, accent, userRole }) {
   )
 
   const openNew = () => {
-    setEditing(null)
+    setEditingId(null)
     setForm(empty)
     setPendingPhoto(null)
     setCreating(true)
@@ -149,17 +213,48 @@ export default function LocationsSection({ worldId, accent, userRole }) {
     setForm(empty)
     setPendingPhoto(null)
   }
+  const openEdit = (l) => {
+    setCreating(false)
+    setEditingId(l.id)
+    setForm({
+      name: l.name || '',
+      description: l.description || '',
+      x: l.x ?? 0,
+      y: l.y ?? 0,
+      z: l.z ?? 0,
+      category: l.category || 'other',
+    })
+    setPendingPhoto(null)
+  }
+  const discardEdit = () => {
+    setEditingId(null)
+    setPendingPhoto(null)
+  }
+
+  const addPendingPhoto = (e) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setPendingPhoto((prev) => {
+      if (prev) URL.revokeObjectURL(prev.url)
+      return { file, url: URL.createObjectURL(file) }
+    })
+    e.target.value = ''
+  }
+
   const saveCreate = async (close) => {
     const name = cleanLocationName(form.name)
     if (!name || mutation.isPending || uploadPhotos.isPending) return
     try {
       const res = await mutation.mutateAsync({
-        name,
-        description: form.description || '',
-        category: form.category,
-        x: Number(form.x) || 0,
-        y: Number(form.y) || 0,
-        z: Number(form.z) || 0,
+        id: null,
+        payload: {
+          name,
+          description: form.description || '',
+          category: form.category,
+          x: Number(form.x) || 0,
+          y: Number(form.y) || 0,
+          z: Number(form.z) || 0,
+        },
       })
       if (pendingPhoto) {
         await uploadPhotos.mutateAsync({ locationId: res.data.id, files: [pendingPhoto.file] })
@@ -171,37 +266,25 @@ export default function LocationsSection({ worldId, accent, userRole }) {
     }
   }
 
-  const openEdit = (l) => {
-    setEditing(l)
-    setForm({ ...l })
-    setPendingPhoto(null)
-    setOpen(true)
-  }
-  const addPendingPhoto = (e) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-    setPendingPhoto((prev) => {
-      if (prev) URL.revokeObjectURL(prev.url)
-      return { file, url: URL.createObjectURL(file) }
-    })
-    e.target.value = ''
-  }
-  const submit = async (e) => {
-    e.preventDefault()
+  const saveEdit = async () => {
+    const name = cleanLocationName(form.name)
+    if (!name || !editingId || mutation.isPending || uploadPhotos.isPending) return
     try {
-      const res = await mutation.mutateAsync({
-        ...form,
-        x: Number(form.x),
-        y: Number(form.y),
-        z: Number(form.z),
+      await mutation.mutateAsync({
+        id: editingId,
+        payload: {
+          name,
+          description: form.description || '',
+          category: form.category,
+          x: Number(form.x) || 0,
+          y: Number(form.y) || 0,
+          z: Number(form.z) || 0,
+        },
       })
-      const locationId = editing ? editing.id : res.data.id
       if (pendingPhoto) {
-        await uploadPhotos.mutateAsync({ locationId, files: [pendingPhoto.file] })
+        await uploadPhotos.mutateAsync({ locationId: editingId, files: [pendingPhoto.file] })
       }
-      setEditing(null)
-      setPendingPhoto(null)
-      setOpen(false)
+      discardEdit()
     } catch {
       // помилку вже оброблено в мутації
     }
@@ -213,70 +296,46 @@ export default function LocationsSection({ worldId, accent, userRole }) {
       clickOpens
       showExpandBtn={false}
       className={styles.locTileWrap}
-      expandedContent={({ close }) => (
-        <LocationDetails
-          worldId={worldId}
-          location={l}
-          accent={accent}
-          uploading={uploadPhotos.isPending}
-          onEdit={() => openEdit(l)}
-          onDelete={() => {
-            deleteLocation(l)
-            close()
-          }}
-          onUpload={(file) => uploadPhotos.mutateAsync({ locationId: l.id, files: [file] })}
-          onDeleteShot={(shot) => deleteScreenshot.mutate({ location: l, shot })}
-          canEdit={canEdit}
-        />
-      )}
-    >
-      <article className={styles.locTile}>
-        <div className={styles.locThumbArea}>
-          <img
-            className={styles.locThumb}
-            src={l.screenshots?.[0]?.image || locationStock(l.category)}
-            alt={l.name}
-            loading="lazy"
-            decoding="async"
+      onClose={discardEdit}
+      expandedContent={({ close }) =>
+        editingId === l.id ? (
+          <LocationEditor
+            worldId={worldId}
+            accent={accent}
+            form={form}
+            setForm={setForm}
+            saving={mutation.isPending || uploadPhotos.isPending}
+            isNew={false}
+            pendingPhoto={pendingPhoto}
+            onPickPhoto={addPendingPhoto}
+            onClearPhoto={() => setPendingPhoto(null)}
+            onSave={saveEdit}
+            onCancel={discardEdit}
           />
-        </div>
-        <div className={styles.locBody}>
-          <div className={styles.locTopRow}>
-            <div className={styles.locName}>{l.name}</div>
-            <span className={styles.catPill}>{categoryLabel(l.category)}</span>
-          </div>
-          <div className={styles.coords}>
-            {l.x} {l.y} {l.z}
-          </div>
-          {l.description && <div className={styles.desc}>{l.description}</div>}
-        </div>
-        <footer className={styles.locFooter}>
-          {canEdit && (
-            <>
-              <IconButton
-                className={styles.actionBtn}
-                aria-label="Редагувати локацію"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  openEdit(l)
-                }}
-              >
-                <EditOutlinedIcon fontSize="small" />
-              </IconButton>
-              <IconButton
-                className={styles.actionBtn}
-                aria-label="Видалити локацію"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  deleteLocation(l)
-                }}
-              >
-                <DeleteOutlinedIcon fontSize="small" />
-              </IconButton>
-            </>
-          )}
-        </footer>
-      </article>
+        ) : (
+          <LocationDetails
+            worldId={worldId}
+            location={l}
+            accent={accent}
+            uploading={uploadPhotos.isPending}
+            onEdit={() => openEdit(l)}
+            onDelete={() => {
+              deleteLocation(l)
+              close()
+            }}
+            onUpload={(file) => uploadPhotos.mutateAsync({ locationId: l.id, files: [file] })}
+            onDeleteShot={(shot) => deleteScreenshot.mutate({ location: l, shot })}
+            canEdit={canEdit}
+          />
+        )
+      }
+    >
+      <LocationTile
+        location={l}
+        canEdit={canEdit}
+        onEdit={openEdit}
+        onDelete={deleteLocation}
+      />
     </ExpandableCard>
   )
 
@@ -418,117 +477,6 @@ export default function LocationsSection({ worldId, accent, userRole }) {
           ))}
         </div>
       )}
-
-      <Dialog
-        open={open}
-        onClose={() => setOpen(false)}
-        maxWidth="sm"
-        fullWidth
-        slotProps={{
-          paper: { className: sharedStyles.dialogPaper, style: { '--accent': accent } },
-        }}
-      >
-        <form onSubmit={submit} ref={formRef}>
-          <DialogTitle>Редагувати локацію</DialogTitle>
-          <DialogContent>
-            <div className={sharedStyles.formFields}>
-              <div className={styles.titleRow}>
-                <TextField
-                  label="Назва"
-                  value={form.name}
-                  onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                  required
-                  autoFocus
-                  className={styles.titleField}
-                />
-                <input
-                  ref={attachInputRef}
-                  type="file"
-                  accept="image/*"
-                  hidden
-                  onChange={addPendingPhoto}
-                />
-                <Button
-                  size="small"
-                  startIcon={<AddPhotoAlternateOutlinedIcon />}
-                  onClick={() => attachInputRef.current?.click()}
-                  title={pendingPhoto ? 'Замінити фото' : 'Додати фото'}
-                >
-                  {pendingPhoto ? 'Замінити фото' : 'Додати фото'}
-                </Button>
-              </div>
-              <TextField
-                label="Опис"
-                value={form.description}
-                onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-                multiline
-                minRows={2}
-              />
-              <div className={styles.coordRow}>
-                {COORD_KEYS.map((c, i) => (
-                  <TextField
-                    key={c}
-                    label={c.toUpperCase()}
-                    type="number"
-                    value={form[c]}
-                    onChange={(e) => setForm((f) => ({ ...f, [c]: e.target.value }))}
-                    className={styles.coordField}
-                    inputRef={(el) => {
-                      coordInputs.current[c] = el
-                    }}
-                    onFocus={() => {
-                      if (form[c] === 0 || form[c] === '0') {
-                        setForm((f) => ({ ...f, [c]: '' }))
-                      }
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key !== 'Enter') return
-                      e.preventDefault()
-                      if (i < COORD_KEYS.length - 1) coordInputs.current[COORD_KEYS[i + 1]]?.focus()
-                      else formRef.current?.requestSubmit()
-                    }}
-                  />
-                ))}
-              </div>
-              <TextField
-                label="Категорія"
-                select
-                value={form.category}
-                onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
-              >
-                {locationCategories.map(([v, label]) => (
-                  <MenuItem key={v} value={v}>
-                    {label}
-                  </MenuItem>
-                ))}
-              </TextField>
-              {pendingPhoto && (
-                <div className={styles.attachPreviews}>
-                  <div className={styles.attachPreview}>
-                    <img src={pendingPhoto.url} alt="" />
-                    <IconButton
-                      size="small"
-                      className={styles.attachRemove}
-                      aria-label="Прибрати фото"
-                      onClick={() => setPendingPhoto(null)}
-                    >
-                      <CloseIcon sx={{ fontSize: 14 }} />
-                    </IconButton>
-                  </div>
-                </div>
-              )}
-            </div>
-          </DialogContent>
-          <DialogActions className={sharedStyles.dialogActions}>
-            <Button onClick={() => setOpen(false)} className={sharedStyles.dialogBtnCancel}>
-              Скасувати
-            </Button>
-            <Button type="submit" className={sharedStyles.dialogBtnSubmit}>
-              Зберегти
-            </Button>
-          </DialogActions>
-        </form>
-      </Dialog>
     </div>
   )
 }

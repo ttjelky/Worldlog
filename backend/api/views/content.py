@@ -1,7 +1,8 @@
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, wait
 from datetime import date
+import time
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Count, Min, Prefetch, Q
 from django.utils import timezone
 from rest_framework import permissions, status, viewsets
@@ -99,12 +100,19 @@ class LocationScreenshotViewSet(viewsets.ModelViewSet):
         )
 
     def perform_create(self, serializer):
+        world_id = self.kwargs['world_id']
         location_id = self.kwargs['location_id']
         with transaction.atomic():
-            Location.objects.select_for_update().filter(pk=location_id).first()
-            if LocationScreenshot.objects.filter(location_id=location_id).count() >= 8:
+            location = (
+                Location.objects.select_for_update()
+                .filter(pk=location_id, world_id=world_id)
+                .first()
+            )
+            if location is None:
+                raise NotFound('Локацію не знайдено в цьому світі.')
+            if LocationScreenshot.objects.filter(location_id=location.pk).count() >= 8:
                 raise ValidationError('Максимум 8 фото на локацію.')
-            serializer.save(location_id=location_id)
+            serializer.save(location=location)
 
     def perform_destroy(self, instance):
         instance.delete()
@@ -117,7 +125,7 @@ class TodoViewSet(RelatedViewSetMixin, viewsets.ModelViewSet):
     def perform_create(self, serializer):
         world_id = self.kwargs['world_id']
         if not World.objects.filter(pk=world_id).exists():
-            raise NotFound('World not found.')
+            raise NotFound('Світ не знайдено.')
         project = serializer.validated_data.get('project')
         if not serializer.validated_data.get('order'):
             min_order = TodoItem.objects.filter(
@@ -164,7 +172,7 @@ class HistoryEventViewSet(RelatedViewSetMixin, viewsets.ModelViewSet):
         world_id = self.kwargs['world_id']
         world = World.objects.filter(pk=world_id).first()
         if world is None:
-            raise NotFound('World not found.')
+            raise NotFound('Світ не знайдено.')
         data = serializer.validated_data
         epoch = (
             data.get('epoch')
@@ -194,32 +202,44 @@ class HistoryEventViewSet(RelatedViewSetMixin, viewsets.ModelViewSet):
 
 
 class EpochViewSet(RelatedViewSetMixin, viewsets.ModelViewSet):
-    queryset = Epoch.objects.prefetch_related('events').all()
+    queryset = Epoch.objects.all()
     serializer_class = EpochSerializer
+
+    def get_queryset(self):
+        # Анотація прибирає N+1 запити для events_count на кожній епосі.
+        return super().get_queryset().annotate(annotated_events_count=Count('events'))
 
     @action(detail=True, methods=['post'])
     def close(self, request, world_id=None, pk=None):
-        """Завершити розділ й почати новий."""
-        epoch = self.get_object()
-        if epoch.end_date is not None:
-            raise ValidationError('Розділ вже завершено.')
+        """Завершити розділ (і за бажанням одразу почати новий, якщо передано name)."""
         new_name = (request.data.get('name') or '').strip()
-        if not new_name:
-            raise ValidationError({'name': 'Вкажіть назву нового розділу.'})
-        if Epoch.objects.filter(world_id=epoch.world_id, name=new_name).exists():
-            raise ValidationError({'name': 'Розділ з такою назвою вже існує.'})
 
-        epoch.end_date = timezone.localdate()
-        epoch.save(update_fields=['end_date'])
+        with transaction.atomic():
+            epoch = self.get_object()
+            epoch = Epoch.objects.select_for_update().get(pk=epoch.pk)
+            if epoch.end_date is not None:
+                raise ValidationError('Розділ вже завершено.')
+            if new_name and Epoch.objects.filter(world_id=epoch.world_id, name=new_name).exists():
+                raise ValidationError({'name': 'Розділ з такою назвою вже існує.'})
 
-        new_epoch = Epoch.objects.create(world_id=epoch.world_id, name=new_name)
-        serializer = EpochSerializer(new_epoch, context={'request': request})
+            epoch.end_date = timezone.localdate()
+            epoch.save(update_fields=['end_date'])
+
+            new_epoch = (
+                Epoch.objects.create(world_id=epoch.world_id, name=new_name) if new_name else None
+            )
+
+        self._touch_world(epoch.world_id)
         return Response(
             {
                 'closed': EpochSerializer(epoch, context={'request': request}).data,
-                'new': serializer.data,
+                'new': (
+                    EpochSerializer(new_epoch, context={'request': request}).data
+                    if new_epoch
+                    else None
+                ),
             },
-            status=status.HTTP_201_CREATED,
+            status=status.HTTP_201_CREATED if new_epoch else status.HTTP_200_OK,
         )
 
     def destroy(self, request, *args, **kwargs):
@@ -277,9 +297,31 @@ class BookmarkViewSet(RelatedViewSetMixin, viewsets.ModelViewSet):
                 ids = []
             qs = qs.filter(pk__in=ids)
         targets = list(qs[:20])
-        with ThreadPoolExecutor(max_workers=4) as pool:
-            checked = list(pool.map(self._check_url, [b.url for b in targets]))
-        return Response({b.pk: res for b, res in zip(targets, checked)})
+        if not targets:
+            return Response({})
+        # Загальний бюджет часу (12 с), щоб ніколи не блокувати WSGI-воркер до таймауту.
+        deadline = time.monotonic() + 12.0
+        results = {}
+        pool = ThreadPoolExecutor(max_workers=min(8, len(targets)))
+        try:
+            future_to_bookmark = {
+                pool.submit(self._check_url, b.url): b for b in targets
+            }
+            remaining = max(0.1, deadline - time.monotonic())
+            done, not_done = wait(future_to_bookmark.keys(), timeout=remaining)
+            for fut in done:
+                b = future_to_bookmark[fut]
+                try:
+                    results[b.pk] = fut.result()
+                except Exception:
+                    results[b.pk] = {'ok': False, 'status': 0}
+            for fut in not_done:
+                fut.cancel()
+                b = future_to_bookmark[fut]
+                results[b.pk] = {'ok': False, 'status': 0, 'timeout': True}
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)
+        return Response(results)
 
 
 class IdeaViewSet(RelatedViewSetMixin, viewsets.ModelViewSet):
@@ -338,6 +380,8 @@ class IdeaViewSet(RelatedViewSetMixin, viewsets.ModelViewSet):
         with transaction.atomic():
             idea = self.get_object()
             idea = Idea.objects.select_for_update().get(pk=idea.pk)
+            if idea.status == Idea.Status.REJECTED:
+                raise ValidationError('Відхилену ідею не можна перетворити на проєкт.')
             project = Project.objects.create(
                 world_id=idea.world_id,
                 title=idea.title,
@@ -389,14 +433,34 @@ class RelationshipViewSet(RelatedViewSetMixin, viewsets.ModelViewSet):
         queryset = super().get_queryset()
         params = self.request.query_params
         if params.get('source_type') and params.get('source_id'):
+            try:
+                source_id = int(params['source_id'])
+            except (TypeError, ValueError):
+                return queryset.none()
             queryset = queryset.filter(
-                source_type=params['source_type'], source_id=params['source_id']
+                source_type=params['source_type'], source_id=source_id
             )
         if params.get('target_type') and params.get('target_id'):
+            try:
+                target_id = int(params['target_id'])
+            except (TypeError, ValueError):
+                return queryset.none()
             queryset = queryset.filter(
-                target_type=params['target_type'], target_id=params['target_id']
+                target_type=params['target_type'], target_id=target_id
             )
         return queryset
+
+    def perform_create(self, serializer):
+        try:
+            super().perform_create(serializer)
+        except IntegrityError:
+            raise ValidationError("Такий зв'язок вже існує.")
+
+    def perform_update(self, serializer):
+        try:
+            super().perform_update(serializer)
+        except IntegrityError:
+            raise ValidationError("Такий зв'язок вже існує.")
 
     def list(self, request, *args, **kwargs):
         items = list(self.filter_queryset(self.get_queryset()))
@@ -425,16 +489,24 @@ class WorldEntitiesView(APIView):
     def get(self, request, world_id):
         world = World.objects.filter(pk=world_id).first()
         if world is None:
-            return Response({'detail': 'Світ не знайдено'}, status=status.HTTP_404_NOT_FOUND)
-        if world.owner_id != request.user.id and not world.memberships.filter(
-            user=request.user, status='active'
-        ).exists():
-            return Response({'detail': 'Доступ заборонено'}, status=status.HTTP_403_FORBIDDEN)
+            return Response({'detail': 'Світ не знайдено.'}, status=status.HTTP_404_NOT_FOUND)
+        if (
+            not world.is_public
+            and world.owner_id != request.user.id
+            and not world.memberships.filter(user=request.user, status='active').exists()
+        ):
+            return Response({'detail': 'Доступ заборонено.'}, status=status.HTTP_403_FORBIDDEN)
 
         q = request.query_params.get('q', '').strip()
         entity_type = request.query_params.get('type')
         exclude_type = request.query_params.get('exclude_type')
-        exclude_id = request.query_params.get('exclude_id')
+        raw_exclude_id = request.query_params.get('exclude_id')
+        exclude_id = None
+        if raw_exclude_id not in (None, ''):
+            try:
+                exclude_id = int(raw_exclude_id)
+            except (TypeError, ValueError):
+                exclude_id = None
         try:
             limit = min(int(request.query_params.get('limit', 200)), 500)
         except (TypeError, ValueError):
@@ -448,7 +520,7 @@ class WorldEntitiesView(APIView):
             qs = model.objects.filter(world_id=world_id)
             if q:
                 qs = qs.filter(**{f'{name_field}__icontains': q})
-            if exclude_type == etype and exclude_id:
+            if exclude_type == etype and exclude_id is not None:
                 qs = qs.exclude(pk=exclude_id)
             for obj in qs.order_by(name_field)[:limit]:
                 results.append(

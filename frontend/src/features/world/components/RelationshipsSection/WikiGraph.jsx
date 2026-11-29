@@ -84,6 +84,7 @@ function buildGraph(svg, canvas, viewport, nodes, edges, pinned) {
     source: e.source,
     target: e.target,
     kind: e.kind,
+    label: (e.label || '').trim(),
   }))
 
   const simulation = forceSimulation(simNodes)
@@ -121,19 +122,52 @@ function buildGraph(svg, canvas, viewport, nodes, edges, pinned) {
   const bw = maxX - minX + PAD * 2
   const bh = maxY - minY + PAD * 2
 
-  // Ребра
-  const edgeEls = []
+  // Ребра: для паралельних / двосторонніх пар (A→B і B→A) додаємо кривизну, щоб не зливались.
+  const pairCounts = new Map()
   simEdges.forEach((e) => {
     if (!e.source || !e.target || e.source === e.target) return
-    const line = make('line', {
+    const key = [String(e.source.id), String(e.target.id)].sort().join('|')
+    pairCounts.set(key, (pairCounts.get(key) || 0) + 1)
+  })
+  const pairSeen = new Map()
+
+  const edgeEls = []
+  const edgeLabelEls = []
+  simEdges.forEach((e) => {
+    if (!e.source || !e.target || e.source === e.target) return
+    const key = [String(e.source.id), String(e.target.id)].sort().join('|')
+    const total = pairCounts.get(key) || 1
+    const idx = pairSeen.get(key) || 0
+    pairSeen.set(key, idx + 1)
+    const curveOffset = total > 1 ? (idx - (total - 1) / 2) * 32 : 0
+
+    const path = make('path', {
       class: styles.edge,
+      fill: 'none',
       stroke: e.kind === 'rel' ? 'rgba(255, 255, 255, 0.65)' : 'rgba(255, 255, 255, 0.32)',
       'stroke-width': e.kind === 'rel' ? 2 : 1.5,
     })
-    line.__nodes = [e.source, e.target]
-    line.__kind = e.kind
-    viewport.appendChild(line)
-    edgeEls.push(line)
+    path.__nodes = [e.source, e.target]
+    path.__kind = e.kind
+    path.__curve = curveOffset
+    viewport.appendChild(path)
+    edgeEls.push(path)
+
+    if (e.label) {
+      const lbl = make('text', {
+        'text-anchor': 'middle',
+        'dominant-baseline': 'central',
+        fill: 'rgba(255, 255, 255, 0.85)',
+        'font-size': '11',
+        'font-weight': '600',
+        style: 'pointer-events: none; user-select: none;',
+        text: e.label,
+      })
+      lbl.__nodes = [e.source, e.target]
+      lbl.__curve = curveOffset
+      viewport.appendChild(lbl)
+      edgeLabelEls.push(lbl)
+    }
   })
 
   // Вузли
@@ -147,13 +181,37 @@ function buildGraph(svg, canvas, viewport, nodes, edges, pinned) {
     nodeEls.set(nd.id, g)
   })
 
+  const edgeMid = (s, t, curve) => {
+    const mx = (s.x + t.x) / 2
+    const my = (s.y + t.y) / 2
+    if (!curve) return { cx: mx, cy: my, lx: mx, ly: my - 6 }
+    const dx = t.x - s.x
+    const dy = t.y - s.y
+    const len = Math.hypot(dx, dy) || 1
+    const nx = -dy / len
+    const ny = dx / len
+    const cx = mx + nx * curve
+    const cy = my + ny * curve
+    // Точка на квадратичній кривій Безьє при t=0.5
+    return { cx, cy, lx: 0.25 * s.x + 0.5 * cx + 0.25 * t.x, ly: 0.25 * s.y + 0.5 * cy + 0.25 * t.y }
+  }
+
   const position = () => {
-    edgeEls.forEach((line) => {
-      const [s, t] = line.__nodes
-      line.setAttribute('x1', s.x)
-      line.setAttribute('y1', s.y)
-      line.setAttribute('x2', t.x)
-      line.setAttribute('y2', t.y)
+    edgeEls.forEach((path) => {
+      const [s, t] = path.__nodes
+      const curve = path.__curve
+      if (!curve) {
+        path.setAttribute('d', `M ${s.x} ${s.y} L ${t.x} ${t.y}`)
+      } else {
+        const { cx, cy } = edgeMid(s, t, curve)
+        path.setAttribute('d', `M ${s.x} ${s.y} Q ${cx} ${cy} ${t.x} ${t.y}`)
+      }
+    })
+    edgeLabelEls.forEach((lbl) => {
+      const [s, t] = lbl.__nodes
+      const { lx, ly } = edgeMid(s, t, lbl.__curve)
+      lbl.setAttribute('x', lx)
+      lbl.setAttribute('y', ly)
     })
     simNodes.forEach((nd) => {
       const g = nodeEls.get(nd.id)
@@ -224,6 +282,24 @@ function wrapLabel(title, maxW, measurer) {
   return lines
 }
 
+const TYPE_MONOGRAM = {
+  location: 'Л',
+  character: 'П',
+  faction: 'Ф',
+  kingdom: 'К',
+  region: 'Р',
+  item: 'А',
+  event: 'Пд',
+  war: 'В',
+  custom: 'W',
+  player: 'Г',
+  project: 'Пр',
+  todo: 'З',
+  note: 'Н',
+  bookmark: 'С',
+  idea: 'І',
+}
+
 function drawNode(simNodes, node, degree, measurer) {
   const isExternal = typeof node.id === 'string' && node.id.includes(':')
   const isClickableExternal = typeof node.id === 'string' && node.id.startsWith('location:')
@@ -242,6 +318,9 @@ function drawNode(simNodes, node, degree, measurer) {
   })
   g.appendChild(circle)
 
+  const nodeType = isExternal ? String(node.id).split(':')[0] : node.page_type || 'custom'
+  const monogram = TYPE_MONOGRAM[nodeType] || (node.title || '?')[0].toUpperCase()
+
   g.appendChild(
     make('text', {
       x: 0,
@@ -249,7 +328,7 @@ function drawNode(simNodes, node, degree, measurer) {
       'text-anchor': 'middle',
       'dominant-baseline': 'central',
       class: styles.nodeEmoji,
-      text: node.emoji || '📄',
+      text: monogram,
     }),
   )
 

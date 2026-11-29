@@ -1,14 +1,10 @@
 /**
  * Єдина навігація розділами з навбару.
- * Dashboard має власні внутрішні таби і не користується цим хелпером.
  */
 export function goSection(id, navigate) {
   switch (id) {
     case 'home':
       navigate('/app')
-      break
-    case 'overview':
-      navigate('/app?tab=overview')
       break
     case 'worlds':
       navigate('/app/worlds')

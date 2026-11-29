@@ -12,11 +12,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .topActions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -72,6 +75,22 @@
 
 .worldEditBtn:hover {
   background: var(--page-soft-hover, rgba(0, 0, 0, 0.1)) !important;
+}
+
+.publicBanner {
+  margin-top: 16px;
+  padding: 12px 18px;
+  border-radius: 16px;
+  background: var(--page-row-bg, rgba(0, 0, 0, 0.05));
+  border: 1px solid var(--page-outline, rgba(0, 0, 0, 0.12));
+  color: var(--page-ink, #1d1a22);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  font-weight: 600;
 }
 
 /* ---------- Кнопки вибору кількості карток в ряду ---------- */
@@ -330,6 +349,59 @@
   margin-top: 12px;
   flex-wrap: wrap;
   justify-content: center;
+}
+
+.heroGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(240px, 1fr);
+  gap: 24px;
+  align-items: stretch;
+  height: 100%;
+}
+
+.heroGridSingle {
+  grid-template-columns: 1fr;
+}
+
+.heroMain {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.heroCoverWrap {
+  position: relative;
+  border-radius: 20px;
+  overflow: hidden;
+  min-height: 200px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.statsSecondary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-top: 10px;
+}
+
+@media (max-width: 768px) {
+  .gridToggleBtn {
+    display: none !important;
+  }
+
+  .heroGrid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .heroCoverWrap {
+    height: 190px;
+    min-height: 190px;
+  }
+
+  .statsSecondary {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
 .infoCard {
@@ -619,25 +691,14 @@
     height: auto;
   }
 
-  .coverCard {
-    height: 220px;
-  }
-
   .slot {
     min-width: 0;
     max-width: 100%;
-    max-height: 360px;
+    max-height: 380px;
     flex: 1 1 100%;
   }
 
-  .resizeBar {
-    width: 100%;
-    height: 16px;
-    cursor: row-resize;
-  }
-
-  .resizeBarLine {
-    width: 40px;
-    height: 4px;
+  .slotInfo {
+    max-height: none;
   }
 }

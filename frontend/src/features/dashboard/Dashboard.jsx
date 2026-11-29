@@ -12,16 +12,13 @@ import {
   TextField,
   useMediaQuery,
 } from '@mui/material'
-import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
 import UploadFileOutlinedIcon from '@mui/icons-material/UploadFileOutlined'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import api from '../../api'
 import { queryKeys } from '../../shared/api/queryKeys'
 import Navbar from '../../shared/components/Navbar/Navbar'
 import { goSection } from '../../shared/utils/navigation'
 import { useFeedback } from '../../shared/feedback/FeedbackProvider'
-import WorldCard, { getCompletionPercent } from '../../shared/components/WorldCard/WorldCard'
-import { summarizeWorlds } from './worldStats'
 import { HomeWorldSection } from './components/HomeWorldSection'
 import { HomeInvitesSection } from './components/HomeInvitesSection'
 import { HomeFriendsSection } from './components/HomeFriendsSection'
@@ -46,7 +43,7 @@ function useWorldForm(initial) {
   return { form, set, setBool, setForm }
 }
 
-export function WorldForm({ open, onClose, initial, onSubmit, dark = false, tone }) {
+export function WorldForm({ open, onClose, initial, onSubmit, submitting = false, tone }) {
   const { form, set, setBool, setForm } = useWorldForm(initial)
   const { notify } = useFeedback()
 
@@ -71,25 +68,20 @@ export function WorldForm({ open, onClose, initial, onSubmit, dark = false, tone
     }
     setForm((f) => ({ ...f, cover_image: file }))
   }
-  // `tone` — явний варіант палітри: 'default' | 'dark' | 'myworlds'.
-  // `dark` залишено для зворотної сумісності (alias для tone="dark").
-  const effectiveTone = tone ?? (dark ? 'dark' : 'default')
+  const effectiveTone = tone ?? 'default'
   const paperClassName =
     effectiveTone === 'myworlds'
       ? `${styles.dialogPaper} ${styles.dialogPaperMyWorlds}`
-      : effectiveTone === 'dark'
-        ? `${styles.dialogPaper} ${styles.dialogPaperDark}`
-        : styles.dialogPaper
+      : styles.dialogPaper
   const backdropClassName =
     effectiveTone === 'myworlds'
       ? `${styles.dialogBackdrop} ${styles.dialogBackdropMyWorlds}`
-      : effectiveTone === 'dark'
-        ? `${styles.dialogBackdrop} ${styles.dialogBackdropDark}`
-        : styles.dialogBackdrop
+      : styles.dialogBackdrop
   // Мобільний: майже весь екран замість обрізаного вікна.
   const fullScreenXs = useMediaQuery('(max-width:480px)')
   const submit = (e) => {
     e.preventDefault()
+    if (submitting) return
     const data = new FormData()
     Object.entries(form).forEach(([k, v]) => {
       if (v !== null && v !== '') data.append(k, v)
@@ -182,7 +174,9 @@ export function WorldForm({ open, onClose, initial, onSubmit, dark = false, tone
               label={
                 <span className={styles.toggleLabel}>
                   <span className={styles.toggleTitle}>Публічний світ</span>
-                  <span className={styles.toggleHint}>Публічні світи видно всім користувачам</span>
+                  <span className={styles.toggleHint}>
+                    Публічні світи може переглядати кожен користувач (лише читання)
+                  </span>
                 </span>
               }
             />
@@ -218,11 +212,11 @@ export function WorldForm({ open, onClose, initial, onSubmit, dark = false, tone
           </div>
         </DialogContent>
         <DialogActions className={styles.dialogActions}>
-          <Button onClick={onClose} className={styles.dialogBtnCancel}>
+          <Button onClick={onClose} className={styles.dialogBtnCancel} disabled={submitting}>
             Скасувати
           </Button>
-          <Button type="submit" className={styles.dialogBtnSubmit}>
-            Зберегти
+          <Button type="submit" className={styles.dialogBtnSubmit} disabled={submitting}>
+            {submitting ? 'Збереження…' : 'Зберегти'}
           </Button>
         </DialogActions>
       </form>
@@ -230,133 +224,11 @@ export function WorldForm({ open, onClose, initial, onSubmit, dark = false, tone
   )
 }
 
-function OverviewPanel({ worlds, isLoading, onOpenWorlds, onOpenWorld, onCreate }) {
-  const { total, locations, pub, done, all, avg } = summarizeWorlds(worlds)
-  const top = [...worlds]
-    .sort((a, b) => getCompletionPercent(b) - getCompletionPercent(a))
-    .slice(0, 4)
-  // Світи, що найбільше відстають, — полити корали
-  const attention = [...worlds]
-    .filter((w) => getCompletionPercent(w) < 100)
-    .sort((a, b) => getCompletionPercent(a) - getCompletionPercent(b))
-    .slice(0, 2)
-  // Останній торканий світ — швидке повернення в пригоду
-  const recent = [...worlds].sort(
-    (a, b) => new Date(b.updated_at) - new Date(a.updated_at),
-  )[0]
-  const recentDate =
-    recent && !Number.isNaN(new Date(recent.updated_at).getTime())
-      ? new Date(recent.updated_at).toLocaleDateString('uk-UA')
-      : null
-
-  const tiles = [
-    ['Світи', total, styles.tileCoral],
-    ['Локації', locations, styles.tilePeach],
-    ['Задач виконано', `${done}/${all}`, styles.tileSeafoam],
-    ['Середній прогрес', `${avg}%`, styles.tileSand],
-    ['Публічні', pub, styles.tileShell],
-  ]
-  const leaderTones = ['coral', 'teal', 'sand', 'cactus']
-  const attentionTones = ['coral', 'teal']
-
-  return (
-    <>
-      {isLoading && <LinearProgress className={styles.overviewLoading} />}
-
-      {!isLoading && total === 0 && (
-        <div className={styles.emptyOcean}>
-          <p className={styles.emptyOceanTitle}>Твій океан ще порожній</p>
-          <p className={styles.emptyOceanSub}>
-            Створи перший світ — і корали почнуть рости.
-          </p>
-          <Button className={styles.overviewCta} onClick={onCreate}>
-            Створити світ
-          </Button>
-        </div>
-      )}
-
-      {!isLoading && total > 0 && (
-        <>
-          <div className={styles.overviewTiles}>
-            {tiles.map(([label, value, tone]) => (
-              <div key={label} className={`${styles.overviewTile} ${tone}`}>
-                <span className={styles.overviewValue}>{value}</span>
-                <span className={styles.overviewLabel}>{label}</span>
-              </div>
-            ))}
-          </div>
-
-          {recent && (
-            <button
-              type="button"
-              className={styles.continueCard}
-              onClick={() => onOpenWorld(recent.id)}
-            >
-              <span className={styles.continueLabel}>Продовжити пригоду</span>
-              <span className={styles.continueName}>{recent.name}</span>
-              <span className={styles.continueMeta}>
-                {recentDate ? `Оновлено ${recentDate} · ` : ''}
-                {recent.todos_done || 0}/{recent.todos_count || 0} задач
-              </span>
-              <span className={styles.continueBar}>
-                <span
-                  className={styles.continueFill}
-                  style={{ width: `${getCompletionPercent(recent)}%` }}
-                />
-              </span>
-              <span className={styles.continueOpen}>
-                Відкрити світ
-                <ArrowForwardIcon fontSize="small" />
-              </span>
-            </button>
-          )}
-
-          {attention.length > 0 && (
-            <>
-              <h2 className={styles.sectionSubtitle}>Потребують уваги</h2>
-              <div className={styles.grid}>
-                {attention.map((w, i) => (
-                  <WorldCard key={w.id} world={w} index={i} tone={attentionTones[i % 2]} />
-                ))}
-              </div>
-            </>
-          )}
-
-          {top.length > 0 && (
-            <>
-              <h2 className={styles.sectionSubtitle}>Лідери за прогресом</h2>
-              <div className={styles.grid}>
-                {top.map((w, i) => (
-                  <WorldCard
-                    key={w.id}
-                    world={w}
-                    index={i}
-                    tone={leaderTones[i % leaderTones.length]}
-                  />
-                ))}
-              </div>
-            </>
-          )}
-
-          <Button className={styles.overviewCta} onClick={onOpenWorlds}>
-            Перейти до моїх світів
-            <ArrowForwardIcon fontSize="small" />
-          </Button>
-        </>
-      )}
-    </>
-  )
-}
-
 export default function Dashboard() {
   const qc = useQueryClient()
   const navigate = useNavigate()
-  const [searchParams, setSearchParams] = useSearchParams()
   const [open, setOpen] = useState(false)
   const { notify } = useFeedback()
-  const [activePage, setActivePage] = useState(
-    searchParams.get('tab') === 'overview' ? 'overview' : 'home',
-  )
 
   const { data: worlds = [], isLoading, isError, refetch } = useQuery({
     queryKey: queryKeys.worlds(),
@@ -384,76 +256,56 @@ export default function Dashboard() {
     setOpen(true)
   }
 
-  // Вкладка живе і в URL (?tab=overview), щоб «Огляд» відкривався
-  // з будь-якої сторінки, а не лише з Головної
-  const switchTab = (id) => {
-    setActivePage(id)
-    setSearchParams(id === 'overview' ? { tab: 'overview' } : {}, { replace: true })
-  }
-
-  useEffect(() => {
-    setActivePage(searchParams.get('tab') === 'overview' ? 'overview' : 'home')
-  }, [searchParams])
-
   return (
-    <div className={`${styles.appShell} ${activePage === 'overview' ? styles.appShellOverview : ''}`}>
+    <div className={styles.appShell}>
       <Navbar
-        activePage={activePage}
-        logoSrc={activePage === 'overview' ? '/worldlog-logo-ocean.png' : '/worldlog-logo-purple.png'}
-        onNavigate={(id) => {
-          if (id === 'home' || id === 'overview') switchTab(id)
-          else goSection(id, navigate)
-        }}
+        activePage="home"
+        logoSrc="/worldlog-logo-purple.png"
+        onNavigate={(id) => goSection(id, navigate)}
       />
 
-      <div className={styles.page}>
-        {activePage === 'overview' ? (
-          <OverviewPanel
-            worlds={worlds}
-            isLoading={isLoading}
-            onOpenWorlds={() => navigate('/app/worlds')}
-            onOpenWorld={(id) => navigate(`/app/worlds/${id}`)}
-            onCreate={openCreate}
-          />
-        ) : (
+      <main id="main-content" className={styles.page}>
+        <section className={styles.hero}>
+          <p className={styles.heroGreeting}>WorldLog від DiJital</p>
+          <h1 className={styles.heroTitle}>Головна сторінка</h1>
+        </section>
+
+        {isLoading && <LinearProgress />}
+
+        {isError && (
+          <div className={styles.errorBlock}>
+            <p>Не вдалося завантажити світи.</p>
+            <Button variant="outlined" size="small" onClick={() => refetch()}>
+              Спробувати ще
+            </Button>
+          </div>
+        )}
+
+        {!isLoading && !isError && (
           <>
-            <section className={styles.hero}>
-              <p className={styles.heroGreeting}>WorldLog від DiJital</p>
-              <h1 className={styles.heroTitle}>Головна сторінка</h1>
-            </section>
-
-            {isLoading && <LinearProgress />}
-
-            {isError && (
-              <div className={styles.errorBlock}>
-                <p>Не вдалося завантажити світи.</p>
-                <Button variant="outlined" size="small" onClick={() => refetch()}>
-                  Спробувати ще
-                </Button>
-              </div>
-            )}
-
-            {!isLoading && !isError && (
-              <>
-                <HomeWorldSection
-                  worlds={worlds}
-                  onOpenWorlds={() => navigate('/app/worlds')}
-                  onCreate={openCreate}
-                />
-                <HomeStats worlds={worlds} />
-                <HomeInvitesSection />
-                <HomeFriendsSection />
-              </>
-            )}
+            <HomeWorldSection
+              worlds={worlds}
+              onOpenWorlds={() => navigate('/app/worlds')}
+              onCreate={openCreate}
+            />
+            <HomeStats worlds={worlds} />
+            <HomeInvitesSection />
+            <HomeFriendsSection />
           </>
         )}
-      </div>
+      </main>
 
       <WorldForm
         open={open}
-        onClose={() => setOpen(false)}
+        onClose={() => !createWorld.isPending && setOpen(false)}
         initial={emptyWorld}
-        onSubmit={(data) => createWorld.mutateAsync(data).then(() => setOpen(false))}
+        submitting={createWorld.isPending}
+        onSubmit={(data) =>
+          createWorld
+            .mutateAsync(data)
+            .then(() => setOpen(false))
+            .catch(() => {})
+        }
       />
     </div>
   )

@@ -8,10 +8,8 @@ import HistoryIcon from '@mui/icons-material/History'
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined'
 import StickyNote2OutlinedIcon from '@mui/icons-material/StickyNote2Outlined'
 import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined'
-import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined'
 import BookmarkBorderIcon from '@mui/icons-material/BookmarkBorder'
 import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined'
-import InsightsOutlinedIcon from '@mui/icons-material/InsightsOutlined'
 import HubOutlinedIcon from '@mui/icons-material/HubOutlined'
 import styles from './CardsMenu.module.css'
 
@@ -67,8 +65,8 @@ function buildCardDefs(accents) {
   return [
     {
       id: 'players',
-      name: 'Гравці',
-      desc: 'Список гравців світу з аватарами та ролями',
+      name: 'Персонажі',
+      desc: 'Учасники світу з аватарами, статусом та спеціалізацією',
       accent: green,
       icon: <GroupOutlinedIcon fontSize="small" />,
       variant: 'list',
@@ -83,8 +81,8 @@ function buildCardDefs(accents) {
     },
     {
       id: 'todos',
-      name: 'Todo-лист',
-      desc: 'Завдання та плани з пріоритетами та статусом виконання',
+      name: 'Задачі',
+      desc: 'Список завдань і календарний планер з пріоритетами та дедлайнами',
       accent: green,
       icon: <CheckCircleOutlineIcon fontSize="small" />,
       variant: 'list',
@@ -100,7 +98,7 @@ function buildCardDefs(accents) {
     {
       id: 'wiki',
       name: 'World Wiki',
-      desc: 'Повноцінна вікі-система для персонажів, фракцій та лора',
+      desc: 'Структурована база знань для персонажів, фракцій та лору',
       accent: green,
       icon: <MenuBookOutlinedIcon fontSize="small" />,
       variant: 'list',
@@ -108,7 +106,7 @@ function buildCardDefs(accents) {
     {
       id: 'notes',
       name: 'Нотатки',
-      desc: 'Прості нотатки та ідеї з тегами',
+      desc: 'Швидкі нотатки, стікери та чернетки з тегами',
       accent: green,
       icon: <StickyNote2OutlinedIcon fontSize="small" />,
       variant: 'grid',
@@ -122,17 +120,9 @@ function buildCardDefs(accents) {
       variant: 'stats',
     },
     {
-      id: 'planner',
-      name: 'Планер',
-      desc: 'Планування майбутніх подій за датами',
-      accent: green,
-      icon: <CalendarMonthOutlinedIcon fontSize="small" />,
-      variant: 'grid',
-    },
-    {
       id: 'bookmarks',
-      name: 'Закладки',
-      desc: 'Збереження корисних посилань та референсів',
+      name: 'Корисні посилання',
+      desc: 'Збереження посилань, ресурсів та референсів світу',
       accent: red,
       icon: <BookmarkBorderIcon fontSize="small" />,
       variant: 'list',
@@ -140,23 +130,15 @@ function buildCardDefs(accents) {
     {
       id: 'ideas',
       name: 'Ідеї',
-      desc: 'Місце для ідей з можливістю перетворити на проєкт',
+      desc: 'Місце для ідей з голосуванням і перетворенням на проєкт',
       accent: green,
       icon: <LightbulbOutlinedIcon fontSize="small" />,
       variant: 'list',
     },
     {
-      id: 'progress',
-      name: 'Прогрес',
-      desc: 'Статистика твого WorldLog: кількість локацій, Wiki-сторінок, задач тощо',
-      accent: green,
-      icon: <InsightsOutlinedIcon fontSize="small" />,
-      variant: 'stats',
-    },
-    {
       id: 'relationships',
       name: "Зв'язки",
-      desc: 'Граф звʼязків між сторінками вікі та елементами світу',
+      desc: 'Граф і список звʼязків між сторінками вікі та елементами світу',
       accent: green,
       icon: <HubOutlinedIcon fontSize="small" />,
       variant: 'graph',
@@ -191,13 +173,7 @@ export default function CardsMenu({ open, onClose, layout, onToggle, accentRed, 
       </div>
       <DialogContent className={styles.content}>
         <div className={styles.grid}>
-          {[...CARD_DEFS]
-            .sort((a, b) => {
-              const aHidden = getHidden(a.id)
-              const bHidden = getHidden(b.id)
-              return aHidden === bHidden ? 0 : aHidden ? -1 : 1
-            })
-            .map((def) => {
+          {CARD_DEFS.map((def) => {
               const hidden = getHidden(def.id)
               return (
                 <div key={def.id} className={styles.cell + (!hidden ? ' ' + styles.cellAdded : '')}>

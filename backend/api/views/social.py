@@ -1,11 +1,11 @@
 from django.contrib.auth.models import User
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
 from django.db.models import Q
 from rest_framework import permissions, status, viewsets
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from ..models import Friendship, Membership, Notification
+from ..models import Friendship, Membership, Notification, World
 from ..serializers import (
     FriendshipSerializer,
     NotificationSerializer,
@@ -41,19 +41,19 @@ class FriendshipViewSet(viewsets.ViewSet):
             friendship = Friendship.objects.get(pk=pk)
         except Friendship.DoesNotExist:
             return Response(
-                {'detail': 'Friendship not found.'},
+                {'detail': 'Дружбу не знайдено.'},
                 status=status.HTTP_404_NOT_FOUND,
             )
 
         if friendship.status != Friendship.Status.ACCEPTED:
             return Response(
-                {'detail': 'This is not an active friendship.'},
+                {'detail': 'Це не активна дружба.'},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
         if user.id not in (friendship.user_a_id, friendship.user_b_id):
             return Response(
-                {'detail': 'Not your friendship.'},
+                {'detail': 'Це не ваша дружба.'},
                 status=status.HTTP_403_FORBIDDEN,
             )
 
@@ -71,80 +71,83 @@ class SendFriendRequestView(APIView):
 
         if not target_id:
             return Response(
-                {'detail': 'user_id is required.'},
+                {'detail': 'Поле user_id є обовʼязковим.'},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
         try:
-            target = User.objects.get(pk=target_id)
-        except User.DoesNotExist:
+            target = User.objects.get(pk=int(target_id))
+        except (User.DoesNotExist, TypeError, ValueError):
             return Response(
-                {'detail': 'User not found.'},
+                {'detail': 'Користувача не знайдено.'},
                 status=status.HTTP_404_NOT_FOUND,
             )
 
         if target.id == user.id:
             return Response(
-                {'detail': 'Cannot send friend request to yourself.'},
+                {'detail': 'Неможливо надіслати запит у друзі самому собі.'},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
         user_a_id, user_b_id = sorted([user.id, target.id])
 
-        existing = Friendship.objects.filter(
-            user_a_id=user_a_id, user_b_id=user_b_id
-        ).first()
+        with transaction.atomic():
+            existing = (
+                Friendship.objects.select_for_update()
+                .filter(user_a_id=user_a_id, user_b_id=user_b_id)
+                .first()
+            )
 
-        if existing:
-            if existing.status == Friendship.Status.ACCEPTED:
-                return Response(
-                    {'detail': 'You are already friends.'},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-            if existing.status == Friendship.Status.BLOCKED:
-                return Response(
-                    {'detail': 'Unable to send friend request.'},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-            if existing.status == Friendship.Status.PENDING:
-                sender_id = existing.sender_id or existing.user_a_id
-                if sender_id == user.id:
+            if existing:
+                if existing.status == Friendship.Status.ACCEPTED:
                     return Response(
-                        {'detail': 'Friend request already sent.'},
+                        {'detail': 'Ви вже є друзями.'},
                         status=status.HTTP_400_BAD_REQUEST,
                     )
-                existing.status = Friendship.Status.ACCEPTED
-                existing.save()
-                Notification.objects.create(
-                    user_id=sender_id,
-                    notification_type=Notification.Type.FRIEND_ACCEPTED,
-                    from_user=user,
-                    message=f'{user.username} прийняв ваш запит у друзі',
-                )
-                serializer = FriendshipSerializer(
-                    existing, context={'request': user, 'request_obj': request}
-                )
-                return Response(serializer.data, status=status.HTTP_200_OK)
+                if existing.status == Friendship.Status.BLOCKED:
+                    return Response(
+                        {'detail': 'Неможливо надіслати запит у друзі.'},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                if existing.status == Friendship.Status.PENDING:
+                    sender_id = existing.sender_id or existing.user_a_id
+                    if sender_id == user.id:
+                        return Response(
+                            {'detail': 'Запит у друзі вже надіслано.'},
+                            status=status.HTTP_400_BAD_REQUEST,
+                        )
+                    existing.status = Friendship.Status.ACCEPTED
+                    existing.save(update_fields=['status', 'updated_at'])
+                    Notification.objects.create(
+                        user_id=sender_id,
+                        notification_type=Notification.Type.FRIEND_ACCEPTED,
+                        from_user=user,
+                        message=f'{user.username} прийняв ваш запит у друзі',
+                    )
+                    serializer = FriendshipSerializer(
+                        existing, context={'request': user, 'request_obj': request}
+                    )
+                    return Response(serializer.data, status=status.HTTP_200_OK)
 
-        try:
-            friendship = Friendship.objects.create(
-                user_a_id=user_a_id,
-                user_b_id=user_b_id,
-                sender=user,
-                status=Friendship.Status.PENDING,
-            )
-        except IntegrityError:
-            return Response(
-                {'detail': 'Friend request already exists.'},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+            try:
+                friendship = Friendship.objects.create(
+                    user_a_id=user_a_id,
+                    user_b_id=user_b_id,
+                    sender=user,
+                    status=Friendship.Status.PENDING,
+                )
+            except IntegrityError:
+                return Response(
+                    {'detail': 'Запит у друзі вже існує.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
-        Notification.objects.create(
-            user=target,
-            notification_type=Notification.Type.FRIEND_REQUEST,
-            from_user=user,
-            message=f'{user.username} хоче додати вас у друзі',
-        )
+            Notification.objects.create(
+                user=target,
+                notification_type=Notification.Type.FRIEND_REQUEST,
+                from_user=user,
+                message=f'{user.username} хоче додати вас у друзі',
+            )
 
         serializer = FriendshipSerializer(
             friendship, context={'request': user, 'request_obj': request}
@@ -154,46 +157,46 @@ class SendFriendRequestView(APIView):
 
 class AcceptFriendRequestView(APIView):
     permission_classes = [permissions.IsAuthenticated]
-    throttle_scope = 'friend'
 
     def post(self, request, pk):
         user = request.user
-        try:
-            friendship = Friendship.objects.get(pk=pk)
-        except Friendship.DoesNotExist:
-            return Response(
-                {'detail': 'Friend request not found.'},
-                status=status.HTTP_404_NOT_FOUND,
+        with transaction.atomic():
+            try:
+                friendship = Friendship.objects.select_for_update().get(pk=pk)
+            except Friendship.DoesNotExist:
+                return Response(
+                    {'detail': 'Запит у друзі не знайдено.'},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+
+            if user.id not in (friendship.user_a_id, friendship.user_b_id):
+                return Response(
+                    {'detail': 'Це не ваша дружба.'},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+
+            sender_id = friendship.sender_id or friendship.user_a_id
+            if sender_id == user.id:
+                return Response(
+                    {'detail': 'Можна приймати лише вхідні запити.'},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+
+            if friendship.status != Friendship.Status.PENDING:
+                return Response(
+                    {'detail': 'Цей запит уже оброблено.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            friendship.status = Friendship.Status.ACCEPTED
+            friendship.save(update_fields=['status', 'updated_at'])
+
+            Notification.objects.create(
+                user_id=(friendship.sender_id or friendship.user_a_id),
+                notification_type=Notification.Type.FRIEND_ACCEPTED,
+                from_user=user,
+                message=f'{user.username} прийняв ваш запит у друзі',
             )
-
-        if user.id not in (friendship.user_a_id, friendship.user_b_id):
-            return Response(
-                {'detail': 'Not your friendship.'},
-                status=status.HTTP_403_FORBIDDEN,
-            )
-
-        sender_id = friendship.sender_id or friendship.user_a_id
-        if sender_id == user.id:
-            return Response(
-                {'detail': 'You can only accept requests sent to you.'},
-                status=status.HTTP_403_FORBIDDEN,
-            )
-
-        if friendship.status != Friendship.Status.PENDING:
-            return Response(
-                {'detail': 'This request is no longer pending.'},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        friendship.status = Friendship.Status.ACCEPTED
-        friendship.save()
-
-        Notification.objects.create(
-            user_id=(friendship.sender_id or friendship.user_a_id),
-            notification_type=Notification.Type.FRIEND_ACCEPTED,
-            from_user=user,
-            message=f'{user.username} прийняв ваш запит у друзі',
-        )
 
         serializer = FriendshipSerializer(
             friendship, context={'request': user, 'request_obj': request}
@@ -203,81 +206,81 @@ class AcceptFriendRequestView(APIView):
 
 class RejectFriendRequestView(APIView):
     permission_classes = [permissions.IsAuthenticated]
-    throttle_scope = 'friend'
 
     def post(self, request, pk):
         user = request.user
-        try:
-            friendship = Friendship.objects.get(pk=pk)
-        except Friendship.DoesNotExist:
-            return Response(
-                {'detail': 'Friend request not found.'},
-                status=status.HTTP_404_NOT_FOUND,
-            )
+        with transaction.atomic():
+            try:
+                friendship = Friendship.objects.select_for_update().get(pk=pk)
+            except Friendship.DoesNotExist:
+                return Response(
+                    {'detail': 'Запит у друзі не знайдено.'},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
 
-        if user.id not in (friendship.user_a_id, friendship.user_b_id):
-            return Response(
-                {'detail': 'Not your friendship.'},
-                status=status.HTTP_403_FORBIDDEN,
-            )
+            if user.id not in (friendship.user_a_id, friendship.user_b_id):
+                return Response(
+                    {'detail': 'Це не ваша дружба.'},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
 
-        sender_id = friendship.sender_id or friendship.user_a_id
-        if sender_id == user.id:
-            return Response(
-                {'detail': 'You can only reject requests sent to you.'},
-                status=status.HTTP_403_FORBIDDEN,
-            )
+            sender_id = friendship.sender_id or friendship.user_a_id
+            if sender_id == user.id:
+                return Response(
+                    {'detail': 'Можна відхиляти лише вхідні запити.'},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
 
-        if friendship.status != Friendship.Status.PENDING:
-            return Response(
-                {'detail': 'This request is no longer pending.'},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+            if friendship.status != Friendship.Status.PENDING:
+                return Response(
+                    {'detail': 'Цей запит уже оброблено.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
-        friendship.delete()
+            friendship.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class CancelFriendRequestView(APIView):
     permission_classes = [permissions.IsAuthenticated]
-    throttle_scope = 'friend'
 
     def post(self, request, pk):
         user = request.user
-        try:
-            friendship = Friendship.objects.get(pk=pk)
-        except Friendship.DoesNotExist:
-            return Response(
-                {'detail': 'Friend request not found.'},
-                status=status.HTTP_404_NOT_FOUND,
-            )
+        with transaction.atomic():
+            try:
+                friendship = Friendship.objects.select_for_update().get(pk=pk)
+            except Friendship.DoesNotExist:
+                return Response(
+                    {'detail': 'Запит у друзі не знайдено.'},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
 
-        if user.id not in (friendship.user_a_id, friendship.user_b_id):
-            return Response(
-                {'detail': 'Not your friendship.'},
-                status=status.HTTP_403_FORBIDDEN,
-            )
+            if user.id not in (friendship.user_a_id, friendship.user_b_id):
+                return Response(
+                    {'detail': 'Це не ваша дружба.'},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
 
-        sender_id = friendship.sender_id or friendship.user_a_id
-        if sender_id != user.id:
-            return Response(
-                {'detail': 'You can only cancel requests you sent.'},
-                status=status.HTTP_403_FORBIDDEN,
-            )
+            sender_id = friendship.sender_id or friendship.user_a_id
+            if sender_id != user.id:
+                return Response(
+                    {'detail': 'Можна скасовувати лише власні надіслані запити.'},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
 
-        if friendship.status != Friendship.Status.PENDING:
-            return Response(
-                {'detail': 'This request is no longer pending.'},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+            if friendship.status != Friendship.Status.PENDING:
+                return Response(
+                    {'detail': 'Цей запит уже оброблено.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
-        friendship.delete()
+            friendship.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class UserSearchView(APIView):
     permission_classes = [permissions.IsAuthenticated]
-    throttle_scope = 'friend'
+    throttle_scope = 'search'
 
     def get(self, request):
         query = request.query_params.get('q', '').strip()
@@ -323,7 +326,7 @@ class UserPublicProfileView(APIView):
             user = annotate_user_counts(User.objects.all()).get(username=username)
         except User.DoesNotExist:
             return Response(
-                {'detail': 'User not found.'},
+                {'detail': 'Користувача не знайдено.'},
                 status=status.HTTP_404_NOT_FOUND,
             )
 
@@ -340,8 +343,29 @@ class UserPublicProfileView(APIView):
                 ).data
             except Friendship.DoesNotExist:
                 data['friendship'] = None
+
+            shared_qs = (
+                World.objects.filter(
+                    Q(owner=request.user)
+                    | Q(
+                        memberships__user=request.user,
+                        memberships__status=Membership.Status.ACTIVE,
+                    )
+                )
+                .filter(
+                    Q(owner=user)
+                    | Q(
+                        memberships__user=user,
+                        memberships__status=Membership.Status.ACTIVE,
+                    )
+                )
+                .distinct()
+                .values('id', 'name')
+            )
+            data['shared_worlds'] = list(shared_qs)
         else:
             data['friendship'] = None
+            data['shared_worlds'] = []
 
         return Response(data)
 
@@ -356,7 +380,7 @@ class UserFriendsView(APIView):
             user = User.objects.get(username=username)
         except User.DoesNotExist:
             return Response(
-                {'detail': 'User not found.'},
+                {'detail': 'Користувача не знайдено.'},
                 status=status.HTTP_404_NOT_FOUND,
             )
         friendships = Friendship.objects.filter(
@@ -383,7 +407,7 @@ class UserWorldsView(APIView):
             user = User.objects.get(username=username)
         except User.DoesNotExist:
             return Response(
-                {'detail': 'User not found.'},
+                {'detail': 'Користувача не знайдено.'},
                 status=status.HTTP_404_NOT_FOUND,
             )
         qs = world_list_queryset(request.user).filter(owner=user)
@@ -424,12 +448,12 @@ class NotificationReadView(APIView):
             notification = Notification.objects.get(pk=pk, user=request.user)
         except Notification.DoesNotExist:
             return Response(
-                {'detail': 'Notification not found.'},
+                {'detail': 'Сповіщення не знайдено.'},
                 status=status.HTTP_404_NOT_FOUND,
             )
         notification.is_read = True
-        notification.save()
-        return Response({'detail': 'Marked as read.'})
+        notification.save(update_fields=['is_read'])
+        return Response({'detail': 'Позначено як прочитане.'})
 
 
 class NotificationReadAllView(APIView):
@@ -437,4 +461,4 @@ class NotificationReadAllView(APIView):
 
     def post(self, request):
         Notification.objects.filter(user=request.user, is_read=False).update(is_read=True)
-        return Response({'detail': 'All marked as read.'})
+        return Response({'detail': 'Усі сповіщення позначено як прочитані.'})

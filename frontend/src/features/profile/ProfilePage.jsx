@@ -466,7 +466,7 @@ export default function ProfilePage() {
     <div className={styles.appShell}>
       <Navbar activePage="profile" logoSrc="/worldlog-logo.png" onNavigate={(id) => goSection(id, navigate)} />
 
-      <div className={styles.page}>
+      <main id="main-content" className={styles.page}>
         <ProfileHeader
           profile={profileData}
           isOwnProfile={isOwnProfile}
@@ -502,7 +502,11 @@ export default function ProfilePage() {
         />
 
         {!isOwnProfile && (
-          <ProfileMutual username={profileData.username} theirWorlds={profileWorlds} />
+          <ProfileMutual
+            username={profileData.username}
+            theirWorlds={profileWorlds}
+            sharedWorlds={profileData.shared_worlds}
+          />
         )}
 
         <ProfileFriends
@@ -519,7 +523,7 @@ export default function ProfilePage() {
         <ProfileAbout profile={profileData} isOwnProfile={isOwnProfile} />
 
         {isOwnProfile && <ProfileAccount username={profileData.username} />}
-      </div>
+      </main>
 
       {/* useBlocker тут не працює: застосунок на BrowserRouter, а не data-роутері.
           Тому діалог підтвердження — лише для кнопки «Скасувати»;

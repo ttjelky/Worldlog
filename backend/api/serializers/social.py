@@ -29,11 +29,23 @@ class UserPublicSerializer(serializers.ModelSerializer):
 
     def get_worlds_count(self, obj):
         request = self.context.get('request')
-        is_self = bool(request and request.user.is_authenticated and request.user.id == obj.id)
+        viewer = getattr(request, 'user', None) if request else None
+        is_self = bool(viewer and viewer.is_authenticated and viewer.id == obj.id)
         if is_self:
             if hasattr(obj, 'annotated_all_worlds_count'):
                 return obj.annotated_all_worlds_count
             return obj.worlds.count()
+        if viewer and viewer.is_authenticated:
+            # Рахуємо публічні + спільні приватні світи, щоб лічильник у профілі
+            # збігався зі списком у ProfileWorlds.
+            return (
+                obj.worlds.filter(
+                    Q(is_public=True)
+                    | Q(memberships__user=viewer, memberships__status='active')
+                )
+                .distinct()
+                .count()
+            )
         if hasattr(obj, 'annotated_public_worlds_count'):
             return obj.annotated_public_worlds_count
         return obj.worlds.filter(is_public=True).count()
@@ -77,20 +89,6 @@ class UserPublicSerializer(serializers.ModelSerializer):
         except UserProfile.DoesNotExist:
             pass
         return None
-
-
-class UserProfileSerializer(serializers.ModelSerializer):
-    username = serializers.CharField(source='user.username', read_only=True)
-    email = serializers.EmailField(source='user.email', read_only=True)
-
-    class Meta:
-        model = UserProfile
-        fields = ('id', 'username', 'email', 'display_name', 'bio', 'avatar')
-        extra_kwargs = {
-            'display_name': {'required': False},
-            'bio': {'required': False},
-            'avatar': {'required': False},
-        }
 
 
 class NotificationSerializer(serializers.ModelSerializer):

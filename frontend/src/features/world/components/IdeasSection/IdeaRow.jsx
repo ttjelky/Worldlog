@@ -45,7 +45,7 @@ export function IdeaRow({
         )}
         <div className={styles.ideaActions}>
           <VoteButton idea={t} voted={voted} onToggle={onToggleVote} small />
-          {canEdit && (
+          {canEdit && t.status !== 'rejected' && (
             <ConvertButton idea={t} armed={convertArmed} busy={convertBusy} onClick={onConvert} />
           )}
           <StatusPill

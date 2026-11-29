@@ -69,13 +69,17 @@ class WorldSerializer(serializers.ModelSerializer):
         return validate_image_file(value)
 
     def update(self, instance, validated_data):
-        if (
-            'cover_image' in validated_data
-            and instance.cover_image
-            and validated_data['cover_image'] != instance.cover_image
-        ):
-            instance.cover_image.delete(save=False)
-        return super().update(instance, validated_data)
+        old_cover = instance.cover_image if instance.cover_image else None
+        old_name = old_cover.name if old_cover else None
+        old_storage = old_cover.storage if old_cover else None
+        updated = super().update(instance, validated_data)
+        new_name = updated.cover_image.name if updated.cover_image else None
+        if 'cover_image' in validated_data and old_name and old_name != new_name:
+            try:
+                old_storage.delete(old_name)
+            except OSError:
+                pass
+        return updated
 
     def get_owner_avatar_url(self, obj):
         try:

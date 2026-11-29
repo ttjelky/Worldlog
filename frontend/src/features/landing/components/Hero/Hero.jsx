@@ -1,4 +1,5 @@
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward'
+import { auth } from '../../../../api'
 import styles from './Hero.module.css'
 
 function scrollTo(id) {
@@ -25,6 +26,7 @@ function Squiggle() {
 }
 
 export default function Hero({ onStart }) {
+  const loggedIn = auth.isAuthenticated()
   return (
     <section className={styles.heroSection} id="top">
       <div className={styles.heroGrid}>
@@ -38,11 +40,11 @@ export default function Hero({ onStart }) {
           </h1>
           <div className={styles.heroButtons}>
             <button type="button" onClick={onStart} className={styles.heroCta}>
-              Розпочати
+              {loggedIn ? 'Відкрити кабінет' : 'Розпочати'}
             </button>
             <button
               type="button"
-              onClick={() => scrollTo('moments')}
+              onClick={() => scrollTo('functionality')}
               className={styles.heroRound}
               aria-label="Гортай до можливостей"
             >

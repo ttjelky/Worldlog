@@ -10,7 +10,7 @@ import styles from './ProfileMutual.module.css'
  * Спільний контекст на чужому профілі: спільні друзі та світи.
  * Рахується клієнт-side з уже кешованих списків.
  */
-export default function ProfileMutual({ username, theirWorlds = [] }) {
+export default function ProfileMutual({ username, theirWorlds = [], sharedWorlds: sharedWorldsProp }) {
   const navigate = useNavigate()
   const { user: currentUser } = useAuth()
 
@@ -28,6 +28,7 @@ export default function ProfileMutual({ username, theirWorlds = [] }) {
   const { data: myWorlds = [] } = useQuery({
     queryKey: queryKeys.worlds(),
     queryFn: () => api.get('/worlds/').then((r) => r.data),
+    enabled: !Array.isArray(sharedWorldsProp),
     staleTime: 30000,
   })
 
@@ -40,8 +41,9 @@ export default function ProfileMutual({ username, theirWorlds = [] }) {
   const mutualFriends = theirFriends.filter(
     (u) => myFriendIds.has(u.id) && u.id !== currentUser?.id,
   )
-  const myWorldIds = new Set(myWorlds.map((w) => w.id))
-  const sharedWorlds = theirWorlds.filter((w) => myWorldIds.has(w.id))
+  const sharedWorlds = Array.isArray(sharedWorldsProp)
+    ? sharedWorldsProp
+    : theirWorlds.filter((w) => new Set(myWorlds.map((m) => m.id)).has(w.id))
 
   if (mutualFriends.length === 0 && sharedWorlds.length === 0) return null
 

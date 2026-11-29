@@ -7,6 +7,7 @@ import NotificationsNoneIcon from '@mui/icons-material/NotificationsNone'
 import api from '../../../api'
 import { queryKeys } from '../../api/queryKeys'
 import { useNotifications } from '../../notifications/NotificationProvider'
+import { useFeedback } from '../../feedback/FeedbackProvider'
 import { hasMuiModalOpen, isTopModal, popModal, pushModal } from '../../utils/modalStack'
 import { formatRelativeTime } from '../../utils/dates'
 import UserAvatar from '../UserAvatar/UserAvatar'
@@ -42,14 +43,21 @@ export default function NotificationsPanel({ onClose }) {
     }
   }
 
+  const { notify } = useFeedback()
   const reviewAccess = (id, action) =>
     api.post(`/world-access-requests/${id}/${action}/`).then(() => {
       qc.invalidateQueries({ queryKey: queryKeys.notifications() })
       qc.invalidateQueries({ queryKey: queryKeys.accessRequests() })
       qc.invalidateQueries({ queryKey: queryKeys.memberships() })
     })
-  const acceptAccess = useMutation({ mutationFn: (id) => reviewAccess(id, 'accept') })
-  const rejectAccess = useMutation({ mutationFn: (id) => reviewAccess(id, 'reject') })
+  const acceptAccess = useMutation({
+    mutationFn: (id) => reviewAccess(id, 'accept'),
+    onError: (err) => notify(err?.response?.data?.detail || 'Не вдалося прийняти запит'),
+  })
+  const rejectAccess = useMutation({
+    mutationFn: (id) => reviewAccess(id, 'reject'),
+    onError: (err) => notify(err?.response?.data?.detail || 'Не вдалося відхилити запит'),
+  })
   const reviewBusy = acceptAccess.isPending || rejectAccess.isPending
 
   const modalIdRef = useRef(null)
@@ -75,8 +83,10 @@ export default function NotificationsPanel({ onClose }) {
   const openItem = (n) => {
     markAsRead?.(n.id)
     onClose()
-    if (n.notification_type === 'friend_request' || n.notification_type === 'friend_accepted') {
+    if (n.notification_type === 'friend_request') {
       navigate('/app/friends?tab=requests')
+    } else if (n.notification_type === 'friend_accepted') {
+      navigate('/app/friends')
     } else if (
       (n.notification_type === 'world_access_accepted' ||
         n.notification_type === 'world_access_request') &&

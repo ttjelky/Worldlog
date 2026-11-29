@@ -23,8 +23,17 @@ export function Login() {
       const from = location.state?.from
       const target = from?.pathname ? `${from.pathname}${from.search || ''}` : '/app'
       navigate(target, { replace: true })
-    } catch {
-      setError('Невірна електронна пошта або пароль')
+    } catch (err) {
+      const status = err?.response?.status
+      if (!err?.response) {
+        setError('Немає зʼєднання із сервером. Перевір інтернет і спробуй ще раз.')
+      } else if (status === 429) {
+        setError('Забагато спроб входу. Зачекай хвилину й спробуй знову.')
+      } else if (status >= 500) {
+        setError('Помилка сервера. Спробуй пізніше.')
+      } else {
+        setError(err.response?.data?.detail || 'Невірна електронна пошта або пароль')
+      }
       setLoading(false)
     }
   }
@@ -85,7 +94,12 @@ export function Register() {
       navigate('/app')
     } catch (err) {
       const data = err.response?.data
-      if (err.response?.status === 400 && data) {
+      const status = err.response?.status
+      if (!err.response) {
+        setError('Немає зʼєднання із сервером. Перевір інтернет і спробуй ще раз.')
+      } else if (status === 429) {
+        setError('Забагато спроб. Зачекай хвилину й спробуй знову.')
+      } else if (status === 400 && data) {
         const msg = data?.username?.[0] || data?.email?.[0] || data?.password?.[0] || data?.detail
         setError(msg || 'Перевір введені дані')
       } else {
@@ -118,7 +132,7 @@ export function Register() {
           autoFocus
         />
         <TextField
-          label="Email"
+          label="Електронна пошта"
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -130,7 +144,7 @@ export function Register() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
-          minLength={8}
+          slotProps={{ htmlInput: { minLength: 8 } }}
           helperText="Мінімум 8 символів"
         />
         <Button type="submit" className={styles.submitBtn} disabled={loading}>

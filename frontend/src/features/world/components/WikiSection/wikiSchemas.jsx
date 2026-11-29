@@ -7,6 +7,7 @@ import ExtensionIcon from '@mui/icons-material/Extension'
 import EventIcon from '@mui/icons-material/Event'
 import SecurityIcon from '@mui/icons-material/Security'
 import DescriptionIcon from '@mui/icons-material/Description'
+import LocationBadgeText from '../shared/LocationBadgeText'
 import styles from './WikiSection.module.css'
 
 export const PAGE_TYPES = [
@@ -156,7 +157,7 @@ export function formatWikiDate(value) {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('uk-UA')
 }
 
-export function renderWikiContent(text, titleIndex, onOpen, onCreateMissing) {
+export function renderWikiContent(text, titleIndex, onOpen, onCreateMissing, locCtx) {
   if (!text) return null
   const lines = text.split('\n')
   return lines.map((line, i) => {
@@ -193,6 +194,17 @@ export function renderWikiContent(text, titleIndex, onOpen, onCreateMissing) {
               >
                 {displayLabel}
               </span>
+            )
+          }
+          if (locCtx?.worldId && part) {
+            return (
+              <LocationBadgeText
+                key={j}
+                text={part}
+                worldId={locCtx.worldId}
+                locations={locCtx.locations}
+                small
+              />
             )
           }
           return part

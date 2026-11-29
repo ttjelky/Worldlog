@@ -31,12 +31,13 @@ export default function HistorySection({ worldId, accent, userRole }) {
   const [form, setForm] = useState(() => emptyEventForm())
   const [pendingImage, setPendingImage] = useState(null)
   const [removeImage, setRemoveImage] = useState(false)
-  const [epochFilter, setEpochFilter] = useState('current')
+  const [epochFilter, setEpochFilter] = useState('all')
   const [search, setSearch] = useState('')
   const [typeFilter, setTypeFilter] = useState(null)
   const [sortDir, setSortDir] = useState('asc')
   const [importantOnly, setImportantOnly] = useState(false)
   const [epochDialog, setEpochDialog] = useState(false)
+  const [editingEpoch, setEditingEpoch] = useState(null)
   const [closeEpoch, setCloseEpoch] = useState(null)
   const canEdit = userRole && userRole !== 'viewer'
   const { notify } = useFeedback()
@@ -83,12 +84,16 @@ export default function HistorySection({ worldId, accent, userRole }) {
     onError: () => notify('Не вдалося видалити фото'),
   })
   const epochMutation = useMutation({
-    mutationFn: (payload) => api.post(`/worlds/${worldId}/epochs/`, payload),
+    mutationFn: ({ id, payload }) =>
+      id
+        ? api.patch(`/worlds/${worldId}/epochs/${id}/`, payload)
+        : api.post(`/worlds/${worldId}/epochs/`, payload),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.epochs(worldId) })
+      qc.invalidateQueries({ queryKey: queryKeys.history(worldId) })
       qc.invalidateQueries({ queryKey: queryKeys.world(worldId) })
     },
-    onError: () => notify('Не вдалося створити розділ'),
+    onError: () => notify('Не вдалося зберегти розділ'),
   })
   const epochCloseMutation = useMutation({
     mutationFn: ({ id, name }) => api.post(`/worlds/${worldId}/epochs/${id}/close/`, { name }),
@@ -191,6 +196,7 @@ export default function HistorySection({ worldId, accent, userRole }) {
       participants: form.participants.join(', '),
     }
     if (form.game_day !== '') payload.game_day = Number(form.game_day)
+    else if (editing && editing.game_day != null) payload.game_day = null
     if (filledCoords.length === 3) {
       const nums = filledCoords.map(Number)
       if (nums.some((n) => !Number.isInteger(n))) {
@@ -240,6 +246,11 @@ export default function HistorySection({ worldId, accent, userRole }) {
     return list
   }, [events, visibleEpochId, typeFilter, importantOnly, search, sortDir])
 
+  const sortedEpochs = useMemo(
+    () => [...epochs].sort((a, b) => new Date(a.start_date) - new Date(b.start_date)),
+    [epochs],
+  )
+
   const grouped = useMemo(() => {
     const byEpoch = new Map()
     for (const e of filtered) {
@@ -248,15 +259,14 @@ export default function HistorySection({ worldId, accent, userRole }) {
       byEpoch.get(key).push(e)
     }
     const result = []
-    const sortedEpochs = [...epochs].sort((a, b) => new Date(a.start_date) - new Date(b.start_date))
-    for (const ep of sortedEpochs) {
-      if (visibleEpochId && String(ep.id) !== visibleEpochId) continue
-      result.push({ epoch: ep, events: byEpoch.get(String(ep.id)) || [] })
-    }
+    sortedEpochs.forEach((ep, chapterIndex) => {
+      if (visibleEpochId && String(ep.id) !== visibleEpochId) return
+      result.push({ epoch: ep, chapterIndex, events: byEpoch.get(String(ep.id)) || [] })
+    })
     const none = byEpoch.get('none') || []
-    if (none.length > 0) result.push({ epoch: null, events: none })
+    if (none.length > 0) result.push({ epoch: null, chapterIndex: -1, events: none })
     return result
-  }, [filtered, epochs, visibleEpochId])
+  }, [filtered, sortedEpochs, visibleEpochId])
 
   const stats = useMemo(
     () => ({
@@ -270,9 +280,9 @@ export default function HistorySection({ worldId, accent, userRole }) {
 
   const miniAnchor = useMemo(() => {
     if (events.length === 0 || !activeEpochObj) return null
-    const gi = grouped.findIndex((g) => g.epoch && String(g.epoch.id) === String(activeEpochObj.id))
-    return gi >= 0 ? `Розділ ${roman(gi + 1)} · ${activeEpochObj.name}` : activeEpochObj.name
-  }, [events.length, activeEpochObj, grouped])
+    const ci = sortedEpochs.findIndex((ep) => String(ep.id) === String(activeEpochObj.id))
+    return ci >= 0 ? `Розділ ${roman(ci + 1)} · ${activeEpochObj.name}` : activeEpochObj.name
+  }, [events.length, activeEpochObj, sortedEpochs])
 
   const miniLatest = useMemo(
     () => [...events].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 3),
@@ -387,18 +397,22 @@ export default function HistorySection({ worldId, accent, userRole }) {
             <p className={sharedStyles.emptyMsg}>Немає подій за обраними фільтрами.</p>
           )}
 
-          {grouped.map(({ epoch, events: list }, gi) => (
+          {grouped.map(({ epoch, chapterIndex, events: list }) => (
             <EpochBlock
               key={epoch ? epoch.id : 'none'}
               epoch={epoch}
               events={list}
-              index={gi}
+              index={chapterIndex}
               worldId={worldId}
               locations={locations}
               accent={accent}
               canEdit={canEdit}
               hasActiveFilters={hasActiveFilters}
               deletingImage={deleteImageMutation.isPending}
+              onEditEpoch={(ep) => {
+                setEditingEpoch(ep)
+                setEpochDialog(true)
+              }}
               onCloseEpoch={setCloseEpoch}
               onDeleteEpoch={deleteEpoch}
               onAddEvent={openNew}
@@ -419,10 +433,20 @@ export default function HistorySection({ worldId, accent, userRole }) {
 
       <EpochDialog
         open={epochDialog}
-        onClose={() => setEpochDialog(false)}
+        onClose={() => {
+          setEpochDialog(false)
+          setEditingEpoch(null)
+        }}
+        editing={editingEpoch}
         accent={accent}
         onSubmit={(name, description) =>
-          epochMutation.mutateAsync({ name, description }).then(() => setEpochDialog(false))
+          epochMutation
+            .mutateAsync({ id: editingEpoch?.id ?? null, payload: { name, description } })
+            .then(() => {
+              setEpochDialog(false)
+              setEditingEpoch(null)
+            })
+            .catch(() => {})
         }
       />
       <CloseEpochDialog
@@ -434,6 +458,7 @@ export default function HistorySection({ worldId, accent, userRole }) {
           epochCloseMutation
             .mutateAsync({ id: closeEpoch.id, name })
             .then(() => setCloseEpoch(null))
+            .catch(() => {})
         }
       />
 

@@ -1,40 +1,34 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 export const MIN_SLOT_WIDTH = 340
-export const LOCKED_CARDS = ['info', 'cover']
+export const LOCKED_CARDS = ['info']
 
 export const CARD_META = {
   info:          { row: 0, slotClass: 'slotTypeInfo' },
-  cover:         { row: 0, slotClass: 'slotTypeCover' },
   players:       { row: 1, slotClass: 'slotTypePlayers' },
   locations:     { row: 1, slotClass: 'slotTypeLocations' },
   todos:         { row: 2, slotClass: 'slotTypeTodos' },
   history:       { row: 2, slotClass: 'slotTypeHistory' },
   notes:         { row: 3, slotClass: 'slotTypeNotes' },
   projects:      { row: 3, slotClass: 'slotTypeProjects' },
-  planner:       { row: 4, slotClass: 'slotTypePlanner' },
   bookmarks:     { row: 4, slotClass: 'slotTypeBookmarks' },
-  ideas:         { row: 5, slotClass: 'slotTypeIdeas' },
-  wiki:          { row: 6, slotClass: 'slotTypeWiki' },
-  progress:      { row: 6, slotClass: 'slotTypeProgress' },
-  relationships: { row: 7, slotClass: 'slotTypeRelationships' },
+  ideas:         { row: 4, slotClass: 'slotTypeIdeas' },
+  wiki:          { row: 5, slotClass: 'slotTypeWiki' },
+  relationships: { row: 5, slotClass: 'slotTypeRelationships' },
 }
 
 export const DEFAULT_CARDS = [
   { id: 'info', row: 0 },
-  { id: 'cover', row: 0 },
   { id: 'players', row: 1 },
   { id: 'locations', row: 1 },
   { id: 'todos', row: 2 },
   { id: 'history', row: 2 },
   { id: 'notes', row: 3 },
   { id: 'projects', row: 3 },
-  { id: 'planner', row: 4 },
   { id: 'bookmarks', row: 4 },
-  { id: 'ideas', row: 5 },
-  { id: 'wiki', row: 6 },
-  { id: 'progress', row: 6 },
-  { id: 'relationships', row: 7 },
+  { id: 'ideas', row: 4 },
+  { id: 'wiki', row: 5 },
+  { id: 'relationships', row: 5 },
 ]
 
 function defaultRowConfigs() {
@@ -49,15 +43,26 @@ function defaultRowConfigs() {
 
 function mergeWithDefaults(saved) {
   if (!saved?.cards) return null
-  const merged = DEFAULT_CARDS.map((def) => {
-    const savedCard = saved.cards.find((c) => c.id === def.id)
-    return {
+  const defaultById = new Map(DEFAULT_CARDS.map((d) => [d.id, d]))
+  const seen = new Set()
+  const merged = []
+  // Зберігаємо порядок карток користувача (інакше DnD скидався б після перезавантаження).
+  for (const savedCard of saved.cards) {
+    const def = defaultById.get(savedCard?.id)
+    if (!def || seen.has(def.id)) continue
+    seen.add(def.id)
+    merged.push({
       ...def,
       ...savedCard,
       id: def.id,
       hidden: savedCard?.hidden ?? false,
+    })
+  }
+  for (const def of DEFAULT_CARDS) {
+    if (!seen.has(def.id)) {
+      merged.push({ ...def, hidden: false })
     }
-  })
+  }
   return {
     cards: merged,
     flexes: saved.flexes || {},
@@ -213,17 +218,33 @@ export function useWorldLayout(worldId, editMode) {
       if (srcIdx === -1 || tgtIdx === -1) return prev
 
       const nextCards = prev.cards.map((c) => ({ ...c }))
-      const tmp = nextCards[srcIdx]
-      nextCards[srcIdx] = nextCards[tgtIdx]
-      nextCards[tgtIdx] = tmp
+      const srcCard = nextCards[srcIdx]
+      const tgtCard = nextCards[tgtIdx]
+      const srcRow = srcCard.row
+      const tgtRow = tgtCard.row
+
+      // Міняємо місцями і позиції в масиві, і номери рядів — інакше
+      // міжрядовий перенос не змінював getRowCards(row).
+      nextCards[srcIdx] = { ...tgtCard, row: srcRow }
+      nextCards[tgtIdx] = { ...srcCard, row: tgtRow }
 
       const nextFlexes = { ...prev.flexes }
-      const srcFlex = prev.flexes[sourceId]
-      const tgtFlex = prev.flexes[targetId]
-      if (srcFlex !== undefined) nextFlexes[targetId] = srcFlex
-      else delete nextFlexes[targetId]
-      if (tgtFlex !== undefined) nextFlexes[sourceId] = tgtFlex
-      else delete nextFlexes[sourceId]
+      if (srcRow === tgtRow) {
+        const srcFlex = prev.flexes[sourceId]
+        const tgtFlex = prev.flexes[targetId]
+        if (srcFlex !== undefined) nextFlexes[targetId] = srcFlex
+        else delete nextFlexes[targetId]
+        if (tgtFlex !== undefined) nextFlexes[sourceId] = tgtFlex
+        else delete nextFlexes[sourceId]
+      } else {
+        // При переміщенні між рядами з різною кількістю карток скидаємо
+        // закріплені px-ширини обох зачеплених рядів, щоб не ламати пропорції.
+        nextCards.forEach((c) => {
+          if (c.row === srcRow || c.row === tgtRow) {
+            delete nextFlexes[c.id]
+          }
+        })
+      }
 
       return { ...prev, cards: nextCards, flexes: nextFlexes }
     })

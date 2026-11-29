@@ -4,6 +4,7 @@ import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import DescriptionIcon from '@mui/icons-material/Description'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import RelationshipList from '../shared/RelationshipList'
+import { useLocations } from '../shared/locationData'
 import {
   formatWikiDate,
   INFOBOX_SCHEMAS,
@@ -30,6 +31,7 @@ export default function WikiPageDetail({
   onCreateMissing,
 }) {
   const TypeIcon = PAGE_TYPE_ICONS[page.page_type] || DescriptionIcon
+  const { data: locations = [] } = useLocations(worldId)
   const inf = page.infobox || {}
   const infoboxEntries = (INFOBOX_SCHEMAS[page.page_type] || [])
     .map((field) => ({ field, value: inf[field.key] }))
@@ -128,7 +130,9 @@ export default function WikiPageDetail({
           {infoboxEntries.map(({ field, value }) => (
             <div key={field.key} className={styles.infoboxRow}>
               <span className={styles.infoboxLabel}>{field.label}</span>
-              <span className={styles.infoboxValue}>{renderTitles(value)}</span>
+              <span className={styles.infoboxValue}>
+                {field.options ? field.options[value] || value : renderTitles(value)}
+              </span>
             </div>
           ))}
         </div>
@@ -151,6 +155,7 @@ export default function WikiPageDetail({
             titleIndex,
             onOpenPage,
             canEdit ? onCreateMissing : undefined,
+            { worldId, locations },
           )}
         </div>
       )}

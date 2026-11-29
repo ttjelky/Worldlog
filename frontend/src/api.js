@@ -91,8 +91,11 @@ async function refreshTokens() {
   return refreshPromise
 }
 
+const isPublicAuthUrl = (url) =>
+  Boolean(url?.includes('/auth/token') || url?.includes('/auth/register'))
+
 api.interceptors.request.use(async (config) => {
-  if (config.url?.includes('/auth/token')) {
+  if (isPublicAuthUrl(config.url)) {
     return config
   }
 
@@ -118,7 +121,7 @@ api.interceptors.response.use(
   async (error) => {
     const original = error.config
 
-    if (error.response?.status !== 401 || original._retry || original.url?.includes('/auth/token')) {
+    if (error.response?.status !== 401 || original._retry || isPublicAuthUrl(original.url)) {
       return Promise.reject(error)
     }
 

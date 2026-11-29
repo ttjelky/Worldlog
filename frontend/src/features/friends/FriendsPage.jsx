@@ -1,7 +1,15 @@
 import { useState, useEffect } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { LinearProgress, TextField } from '@mui/material'
+import {
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  LinearProgress,
+  TextField,
+} from '@mui/material'
 import PeopleIcon from '@mui/icons-material/People'
 import MailIcon from '@mui/icons-material/Mail'
 import SearchIcon from '@mui/icons-material/Search'
@@ -25,6 +33,7 @@ export default function FriendsPage() {
   const qc = useQueryClient()
   const { user: currentUser } = useAuth()
   const [tab, setTab] = useState(searchParams.get('tab') === 'requests' ? 1 : 0)
+  const [confirmRemove, setConfirmRemove] = useState(null)
   const { notify } = useFeedback()
   const [userSearch, setUserSearch] = useState('')
   const debouncedSearch = useDebouncedValue(userSearch.trim(), 300)
@@ -73,8 +82,7 @@ export default function FriendsPage() {
         return next
       }, { replace: true })
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [searchParams, setSearchParams])
 
   const {
     data: friendships = [],
@@ -140,7 +148,7 @@ export default function FriendsPage() {
         onNavigate={(id) => goSection(id, navigate)}
       />
 
-      <div className={styles.page}>
+      <main id="main-content" className={styles.page}>
         <div className={styles.topBlock}>
           <div className={styles.tabsWrap}>
             <div className={styles.tabs} role="tablist" aria-label="Розділи друзів">
@@ -248,7 +256,7 @@ export default function FriendsPage() {
             </div>
             <FriendsList
               friends={friends}
-              onRemove={removeFriend.mutate}
+              onRemove={(friendship) => setConfirmRemove(friendship)}
               loading={removeFriend.isPending}
             />
           </>
@@ -262,7 +270,38 @@ export default function FriendsPage() {
             loading={acceptRequest.isPending || rejectRequest.isPending || cancelRequest.isPending}
           />
         )}
-      </div>
+      </main>
+
+      <Dialog
+        open={Boolean(confirmRemove)}
+        onClose={() => !removeFriend.isPending && setConfirmRemove(null)}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle>Видалити з друзів?</DialogTitle>
+        <DialogContent>
+          Ви впевнені, що хочете видалити{' '}
+          <strong>@{confirmRemove?.other_user?.username}</strong> зі списку друзів?
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setConfirmRemove(null)} disabled={removeFriend.isPending}>
+            Скасувати
+          </Button>
+          <Button
+            color="error"
+            variant="contained"
+            disabled={removeFriend.isPending}
+            onClick={() => {
+              if (!confirmRemove) return
+              removeFriend.mutate(confirmRemove.id, {
+                onSettled: () => setConfirmRemove(null),
+              })
+            }}
+          >
+            {removeFriend.isPending ? 'Видалення…' : 'Видалити'}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </div>
   )
 }

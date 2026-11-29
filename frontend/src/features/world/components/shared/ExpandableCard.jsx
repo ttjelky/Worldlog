@@ -1,7 +1,9 @@
 import { createContext, useContext, useMemo, useRef, useState, useCallback, useEffect } from 'react'
 import { createPortal } from 'react-dom'
-import OpenInFullIcon from '@mui/icons-material/OpenInFull'
+import CloseIcon from '@mui/icons-material/Close'
 import FullscreenIcon from '@mui/icons-material/Fullscreen'
+import FullscreenExitIcon from '@mui/icons-material/FullscreenExit'
+import OpenInFullIcon from '@mui/icons-material/OpenInFull'
 import {
   hasMuiModalOpen,
   isTopModal,
@@ -70,6 +72,22 @@ export default function ExpandableCard({
   const [full, setFull] = useState(false)
   const [fullAnim, setFullAnim] = useState(null)
   const fullTimer = useRef(null)
+  // На ≤768px розгорнута картка вже займає весь екран — передаємо full=true,
+  // щоб пошук і фільтри у секціях були доступні на мобільних.
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(max-width: 768px)').matches
+      : false,
+  )
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined
+    const mq = window.matchMedia('(max-width: 768px)')
+    const onChange = (e) => setIsMobile(e.matches)
+    setIsMobile(mq.matches)
+    mq.addEventListener?.('change', onChange)
+    return () => mq.removeEventListener?.('change', onChange)
+  }, [])
+  const effectiveFull = full || isMobile
   // Страховка закриття: якщо кастомний клас модалки (modalClassName)
   // перебиває анімацію стиснення, її animationend не прийде — тоді
   // йдемо у фазу фейду таймером. Нормальний шлях встигає раніше.
@@ -241,8 +259,8 @@ export default function ExpandableCard({
     [expanded, open],
   )
   const modalCtx = useMemo(
-    () => ({ expanded: true, open, modal: true, full }),
-    [open, full],
+    () => ({ expanded: true, open, modal: true, full: effectiveFull }),
+    [open, effectiveFull],
   )
 
   return (
@@ -259,6 +277,7 @@ export default function ExpandableCard({
           {children}
           {showExpandBtn && (
             <button
+              type="button"
               className={styles.expandBtn}
               onClick={(e) => {
                 e.stopPropagation()
@@ -302,7 +321,7 @@ export default function ExpandableCard({
                 onAnimationEnd={onModalAnimEnd}
                 onTransitionEnd={onModalTransitionEnd}
               >
-                {!full && (
+                <div className={styles.modalControls}>
                   <button
                     type="button"
                     className={styles.fullBtn}
@@ -310,13 +329,25 @@ export default function ExpandableCard({
                       e.stopPropagation()
                       toggleFull()
                     }}
-                    aria-label="На весь екран"
-                    title="На весь екран"
+                    aria-label={full ? 'Згорнути з повного екрана' : 'На весь екран'}
+                    title={full ? 'Згорнути з повного екрана' : 'На весь екран'}
                   >
-                    <FullscreenIcon fontSize="small" />
+                    {full ? <FullscreenExitIcon fontSize="small" /> : <FullscreenIcon fontSize="small" />}
                   </button>
-                )}
-                <div className={`${styles.modalContent} ${full ? 'wl-modal-full' : ''}`}>
+                  <button
+                    type="button"
+                    className={styles.closeBtn}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      close()
+                    }}
+                    aria-label="Закрити"
+                    title="Закрити"
+                  >
+                    <CloseIcon fontSize="small" />
+                  </button>
+                </div>
+                <div className={`${styles.modalContent} ${effectiveFull ? 'wl-modal-full' : ''}`}>
                   {typeof expandedContent === 'function'
                     ? expandedContent({ close })
                     : (expandedContent ?? children)}

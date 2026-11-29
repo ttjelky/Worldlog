@@ -15,6 +15,7 @@ export default function WorldEditDialog({ open, onClose, world, worldId }) {
   const navigate = useNavigate()
   const { notify } = useFeedback()
   const { deleteWorld } = useUndo()
+  const [confirmDelete, setConfirmDelete] = useState(false)
   const [form, setForm] = useState({
     name: '',
     description: '',
@@ -57,12 +58,14 @@ export default function WorldEditDialog({ open, onClose, world, worldId }) {
 
   const submit = (e) => {
     e.preventDefault()
+    if (updateMutation.isPending) return
     updateMutation.mutate()
   }
 
   const paperStyle = themeDialogStyle(world?.theme)
 
   return (
+    <>
     <Dialog
       open={open}
       onClose={onClose}
@@ -118,31 +121,67 @@ export default function WorldEditDialog({ open, onClose, world, worldId }) {
                 checked={!!form.is_public}
                 onChange={(e) => setForm((f) => ({ ...f, is_public: e.target.checked }))}
               />
-              Публічний світ (видно в пошуку)
+              Публічний світ (відкритий для перегляду в пошуку)
             </label>
           </div>
         </DialogContent>
         <DialogActions className={sharedStyles.dialogActions}>
           <Button
-            onClick={() => {
-              onClose()
-              deleteWorld({ id: worldId, name: world?.name })
-              navigate('/app')
-            }}
+            onClick={() => setConfirmDelete(true)}
             startIcon={<DeleteOutlinedIcon />}
             className={sharedStyles.dialogBtnCancel}
+            disabled={updateMutation.isPending}
           >
             Видалити світ
           </Button>
           <div style={{ flex: 1 }} />
-          <Button onClick={onClose} className={sharedStyles.dialogBtnCancel}>
+          <Button
+            onClick={onClose}
+            className={sharedStyles.dialogBtnCancel}
+            disabled={updateMutation.isPending}
+          >
             Скасувати
           </Button>
-          <Button type="submit" className={sharedStyles.dialogBtnSubmit}>
-            Зберегти
+          <Button
+            type="submit"
+            className={sharedStyles.dialogBtnSubmit}
+            disabled={updateMutation.isPending}
+          >
+            {updateMutation.isPending ? 'Збереження…' : 'Зберегти'}
           </Button>
         </DialogActions>
       </form>
     </Dialog>
+
+    <Dialog
+      open={confirmDelete}
+      onClose={() => setConfirmDelete(false)}
+      maxWidth="xs"
+      slotProps={{ paper: { className: sharedStyles.dialogPaper, style: paperStyle } }}
+    >
+      <DialogTitle>Видалити світ?</DialogTitle>
+      <DialogContent>
+        <p style={{ margin: 0 }}>
+          Світ <strong>{world?.name}</strong> та всі його записи буде видалено.
+        </p>
+      </DialogContent>
+      <DialogActions className={sharedStyles.dialogActions}>
+        <Button onClick={() => setConfirmDelete(false)} className={sharedStyles.dialogBtnCancel}>
+          Скасувати
+        </Button>
+        <Button
+          onClick={() => {
+            setConfirmDelete(false)
+            onClose()
+            deleteWorld({ id: worldId, name: world?.name })
+            navigate('/app')
+          }}
+          className={sharedStyles.dialogBtnSubmit}
+        >
+          Видалити
+        </Button>
+      </DialogActions>
+    </Dialog>
+    </>
   )
 }

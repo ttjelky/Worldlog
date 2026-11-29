@@ -1,5 +1,6 @@
 from django.db.models import Count, IntegerField, OuterRef, Prefetch, Subquery, Value
 from django.db.models.functions import Coalesce
+from django.utils import timezone
 from rest_framework import permissions
 from rest_framework.exceptions import NotFound
 
@@ -126,8 +127,22 @@ class RelatedViewSetMixin:
             queryset = queryset.filter(world_id=world_id)
         return queryset
 
+    def _touch_world(self, world_id):
+        if world_id:
+            World.objects.filter(pk=world_id).update(updated_at=timezone.now())
+
     def perform_create(self, serializer):
         world_id = self.kwargs['world_id']
         if not World.objects.filter(pk=world_id).exists():
-            raise NotFound('World not found.')
+            raise NotFound('Світ не знайдено.')
         serializer.save(world_id=world_id)
+        self._touch_world(world_id)
+
+    def perform_update(self, serializer):
+        serializer.save()
+        self._touch_world(self.kwargs.get('world_id'))
+
+    def perform_destroy(self, instance):
+        world_id = getattr(instance, 'world_id', None) or self.kwargs.get('world_id')
+        instance.delete()
+        self._touch_world(world_id)

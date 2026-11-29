@@ -32,6 +32,8 @@ class IsOwnerOrMember(BasePermission):
         world = _get_world(obj)
         if world is None:
             return False
+        if request.method in SAFE_METHODS and world.is_public:
+            return True
         if world.owner_id == request.user.id:
             return True
         return world.memberships.filter(
@@ -50,6 +52,8 @@ class IsOwnerOrMember(BasePermission):
         if world is None:
             # Світу з таким id нема — queryset і так буде порожнім,
             # а create поверне 404. Витоку тут бути не може.
+            return True
+        if request.method in SAFE_METHODS and world.is_public:
             return True
         if world.owner_id == request.user.id:
             return True
@@ -97,20 +101,3 @@ class IsWorldEditorOrAbove(BasePermission):
             return get_user_role(request.user, world) is not None
         role = get_user_role(request.user, world)
         return role in (Membership.Role.OWNER, Membership.Role.EDITOR)
-
-
-class IsWorldViewerOrAbove(BasePermission):
-    def has_object_permission(self, request, view, obj):
-        world = _get_world(obj)
-        if world is None:
-            return False
-        role = get_user_role(request.user, world)
-        return role is not None
-
-    def has_permission(self, request, view):
-        if not request.user.is_authenticated:
-            return False
-        world = _get_world_from_view(view)
-        if world is None:
-            return True
-        return get_user_role(request.user, world) is not None

@@ -114,6 +114,33 @@ class RelationshipTests(APITestCaseBase):
         )
         self.assertNotIn('Дракон', [e['name'] for e in resp.data])
 
+    def test_duplicate_relationship_returns_400_and_invalid_ids_do_not_500(self):
+        """A6: дубль зв'язку дає 400 (не 500), нечислові ID у фільтрах не падають."""
+        payload = {
+            'source_type': 'wiki_page',
+            'source_id': self.wiki.pk,
+            'target_type': 'location',
+            'target_id': self.location.pk,
+            'label': 'поруч',
+        }
+        r1 = self.client.post(self.url(), payload, format='json')
+        self.assertEqual(r1.status_code, status.HTTP_201_CREATED)
+
+        r2 = self.client.post(self.url(), payload, format='json')
+        self.assertEqual(r2.status_code, status.HTTP_400_BAD_REQUEST)
+
+        bad_rel = self.client.get(
+            self.url(), {'source_type': 'wiki_page', 'source_id': 'not-a-number'}
+        )
+        self.assertEqual(bad_rel.status_code, status.HTTP_200_OK)
+        self.assertEqual(bad_rel.data, [])
+
+        bad_ent = self.client.get(
+            f'/api/worlds/{self.world.pk}/entities/',
+            {'exclude_type': 'wiki_page', 'exclude_id': 'abc'},
+        )
+        self.assertEqual(bad_ent.status_code, status.HTTP_200_OK)
+
 
 class WikiTests(APITestCaseBase):
     def setUp(self):

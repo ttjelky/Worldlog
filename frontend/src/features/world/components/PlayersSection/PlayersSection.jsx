@@ -11,6 +11,7 @@ import ExpandableCard, { AutoOpen, useExpandableCard } from '../shared/Expandabl
 import sharedStyles from '../shared/section.module.css'
 import RelationshipButton from '../shared/RelationshipButton'
 import { useUndo } from '../../../../shared/undo/UndoProvider'
+import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
 import LocationRichTextEditor from '../shared/LocationRichTextEditor'
 import LocationBadgeText from '../shared/LocationBadgeText'
 import { useLocations } from '../shared/locationData'
@@ -433,6 +434,7 @@ export default function PlayersSection({ worldId, accent, userRole }) {
     return data
   }
 
+  const { notify } = useFeedback()
   const mutation = useMutation({
     mutationFn: ({ id, payload }) =>
       id
@@ -441,6 +443,12 @@ export default function PlayersSection({ worldId, accent, userRole }) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.players(worldId) })
       qc.invalidateQueries({ queryKey: queryKeys.world(worldId) })
+    },
+    onError: (err) => {
+      const data = err?.response?.data
+      const msg =
+        data?.nickname?.[0] || data?.avatar?.[0] || data?.detail || 'Не вдалося зберегти гравця'
+      notify(msg)
     },
   })
 
@@ -494,7 +502,7 @@ export default function PlayersSection({ worldId, accent, userRole }) {
   return (
     <div className={sharedStyles.card} style={{ '--accent': accent }}>
       <div className={sharedStyles.sectionHeader}>
-        <h3 className={sharedStyles.sectionTitle}>Гравці ({players.length})</h3>
+        <h3 className={sharedStyles.sectionTitle}>Персонажі ({players.length})</h3>
         {canEdit && (
           <Button
             variant="contained"

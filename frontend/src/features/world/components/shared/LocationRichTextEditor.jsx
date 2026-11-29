@@ -2,9 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined'
 import { useLocations, categoryLabel } from './locationData'
+import { segmentLocationText } from './locationSegments'
 import { useLocationViewer } from './LocationViewer'
 import styles from './LocationRichTextEditor.module.css'
-import sharedStyles from './section.module.css'
 
 const ENTER = 'Enter'
 const TAB = 'Tab'
@@ -16,32 +16,53 @@ const ESCAPE = 'Escape'
 // Дає змогу ставити каретку й друкувати одразу до/після/між бейджами,
 // бо бейдж сам по собі contenteditable=false. Очищається зі значення.
 const ZWS = '\u200B'
+const ZWS_RE = /\u200B/g
+const WORD_CHAR_RE = /[\p{L}\p{N}_]/u
 
 const isZWSNode = (node) => node.nodeType === Node.TEXT_NODE && node.data === ZWS
-const plainText = (el) => ((el && el.textContent) || '').replace(new RegExp(ZWS, 'g'), '')
 
-// Ділимо введений текст на сегменти: звичайний текст і локації (бейджі).
-// Назви збігаються регістронезалежно, довші назви мають пріоритет.
-function segmentsOf(value, locList) {
-  const list = (locList || []).filter((l) => l.name)
-  if (!value || list.length === 0) return [{ type: 'text', value }]
-  const sorted = [...list].sort((a, b) => b.name.length - a.name.length)
-  const escaped = sorted.map((l) => l.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-  const re = new RegExp(`(${escaped.join('|')})`, 'gi')
-  const out = []
-  let lastIndex = 0
-  let m
-  while ((m = re.exec(value)) !== null) {
-    const matched = m[0]
-    const found = sorted.find((l) => l.name.toLowerCase() === matched.toLowerCase())
-    if (m.index > lastIndex) out.push({ type: 'text', value: value.slice(lastIndex, m.index) })
-    out.push({ type: 'loc', value: matched, location: found })
-    lastIndex = m.index + matched.length
-    if (m.index === re.lastIndex) re.lastIndex++
+// Витягуємо плоский текст із contentEditable зі збереженням переносів рядків (<br>, <div>, <p>).
+function plainText(el) {
+  if (!el) return ''
+  let out = ''
+  const walk = (node, isRoot = false) => {
+    for (let i = 0; i < node.childNodes.length; i++) {
+      const child = node.childNodes[i]
+      if (child.nodeType === Node.TEXT_NODE) {
+        out += child.data.replace(ZWS_RE, '')
+      } else if (child.nodeType === Node.ELEMENT_NODE) {
+        const tag = child.tagName
+        if (tag === 'BR') {
+          // Службовий <br> у кінці блоку або порожнього редактора не додає зайвого \n.
+          const isTrailingSentinel =
+            i === node.childNodes.length - 1 &&
+            (out === '' || out.endsWith('\n'))
+          if (!isTrailingSentinel) out += '\n'
+        } else if (child.isContentEditable === false) {
+          out += (child.textContent || '').replace(ZWS_RE, '')
+        } else if (tag === 'DIV' || tag === 'P') {
+          if (!isRoot || (i > 0 && !out.endsWith('\n'))) out += '\n'
+          walk(child, false)
+        } else {
+          walk(child, false)
+        }
+      }
+    }
   }
-  if (lastIndex < value.length) out.push({ type: 'text', value: value.slice(lastIndex) })
+  walk(el, true)
   return out
 }
+
+const badgeSignature = (segments) =>
+  segments
+    .filter((s) => s.type === 'loc')
+    .map((s) => s.value.toLowerCase())
+    .join('\u0000')
+
+const domBadgeSignature = (el) =>
+  Array.from(el.querySelectorAll('[data-loc-badge="true"]'))
+    .map((n) => (n.textContent || '').toLowerCase())
+    .join('\u0000')
 
 // Walk-фільтр для редагувального вмісту: враховуємо «живі» текстові вузли
 // та бейджі (нередаговані елементи) як атомарні юніти. Нульові роздільники
@@ -226,42 +247,70 @@ export default function LocationRichTextEditor({
 
   const editableRef = useRef(null)
   const popupRef = useRef(null)
+  const isComposingRef = useRef(false)
+  const forceSyncRef = useRef(true)
   const [focused, setFocused] = useState(false)
   const [caretIdx, setCaretIdx] = useState(null)
   const [query, setQuery] = useState('')
   const [highlight, setHighlight] = useState(0)
   const [popupPos, setPopupPos] = useState({ top: 0, left: 0, width: 0 })
-  // Рендер сегментів у DOM (баджів) — керований зовнішнім value.
+
+  const rebuildDom = useCallback(
+    (el, plain, caretTarget) => {
+      el.innerHTML = ''
+      const segments = segmentLocationText(plain, locations)
+      for (const seg of segments) {
+        if (seg.type === 'text') {
+          if (seg.value) el.appendChild(document.createTextNode(seg.value))
+        } else if (seg.location) {
+          el.appendChild(document.createTextNode(ZWS))
+          const b = document.createElement('span')
+          b.className = styles.badge
+          b.dataset.locBadge = 'true'
+          b.contentEditable = 'false'
+          b.textContent = seg.value
+          b.title = `Відкрити локацію «${seg.value}» (${categoryLabel(seg.location.category)})`
+          b.addEventListener('click', (e) => {
+            e.stopPropagation()
+            openLocation(seg.location)
+          })
+          el.appendChild(b)
+          el.appendChild(document.createTextNode(ZWS))
+        }
+      }
+      if (document.activeElement === el) {
+        placeCaret(el, caretTarget ?? countUnits(el))
+      }
+    },
+    [locations, openLocation],
+  )
+
+  // Синхронізуємо DOM лише при зовнішній зміні value/locations або коли реально
+  // змінився набір бейджів після завершення слова — так не ламаються Ctrl+Z, IME та Enter.
   useEffect(() => {
     const el = editableRef.current
-    if (!el) return
-    const prevCaret = caretIdx
+    if (!el || isComposingRef.current) return
     const plain = value ?? ''
-    el.innerHTML = ''
-    const segments = segmentsOf(plain, locations)
-    for (const seg of segments) {
-      if (seg.type === 'text') {
-        if (seg.value) el.appendChild(document.createTextNode(seg.value))
-      } else if (seg.location) {
-        // Нульовий роздільник до та після бейджа забезпечує редагувану
-        // позицію, щоб каретку можна було ставити/друкувати навколо бейджа.
-        el.appendChild(document.createTextNode(ZWS))
-        const b = document.createElement('span')
-        b.className = styles.badge
-        b.contentEditable = 'false'
-        b.textContent = seg.value
-        b.title = `Відкрити локацію «${seg.value}» (${categoryLabel(seg.location.category)})`
-        b.addEventListener('click', (e) => {
-          e.stopPropagation()
-          openLocation(seg.location)
-        })
-        el.appendChild(b)
-        el.appendChild(document.createTextNode(ZWS))
+    const currentText = plainText(el)
+    const targetSegments = segmentLocationText(plain, locations)
+    const textMatches = currentText === plain
+    const badgesMatch = domBadgeSignature(el) === badgeSignature(targetSegments)
+
+    if (!forceSyncRef.current && textMatches && badgesMatch) {
+      return
+    }
+
+    // Під час активного набору всередині слова не перебудовуємо DOM до пробілу/розділового знаку чи blur.
+    if (!forceSyncRef.current && textMatches && document.activeElement === el) {
+      const idx = caretPlainIndex(el)
+      const prevChar = idx != null && idx > 0 ? plain[idx - 1] : ''
+      if (prevChar && WORD_CHAR_RE.test(prevChar)) {
+        return
       }
     }
-    if (document.activeElement === el) {
-      placeCaret(el, prevCaret ?? countUnits(el))
-    }
+
+    forceSyncRef.current = false
+    rebuildDom(el, plain, caretIdx)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, locations])
 
@@ -290,6 +339,7 @@ export default function LocationRichTextEditor({
   }, [])
 
   const handleInput = useCallback(() => {
+    if (isComposingRef.current) return
     const el = editableRef.current
     if (!el) return
     setCaretIdx(caretUnit(el))
@@ -304,6 +354,15 @@ export default function LocationRichTextEditor({
     setHighlight(0)
   }, [onChange])
 
+  const onCompositionStart = useCallback(() => {
+    isComposingRef.current = true
+  }, [])
+
+  const onCompositionEnd = useCallback(() => {
+    isComposingRef.current = false
+    handleInput()
+  }, [handleInput])
+
   const commitToken = useCallback(
     (replacement) => {
       const el = editableRef.current
@@ -315,6 +374,7 @@ export default function LocationRichTextEditor({
       const next = `${text.slice(0, start)}${replacement}${text.slice(plainIdx)}`
       const curUnit = caretUnit(el) ?? countUnits(el)
       const unitStart = curUnit - (plainIdx - start)
+      forceSyncRef.current = true
       setCaretIdx(unitStart + 1)
       setQuery('')
       onChange?.({ target: { value: next } })
@@ -361,6 +421,9 @@ export default function LocationRichTextEditor({
       }
       if (suggestions.length === 0) {
         if (e.key === ESCAPE) setQuery('')
+        if (e.key === ENTER && !multiline && !e.metaKey && !e.ctrlKey && !e.altKey) {
+          e.preventDefault()
+        }
         return
       }
       if (e.key === DOWN) {
@@ -381,7 +444,7 @@ export default function LocationRichTextEditor({
         setQuery('')
       }
     },
-    [suggestions, highlight, commitToken, removeBadge],
+    [suggestions, highlight, commitToken, removeBadge, multiline],
   )
 
   const onFocus = useCallback(() => {
@@ -392,7 +455,15 @@ export default function LocationRichTextEditor({
   const onBlur = useCallback(() => {
     setFocused(false)
     setQuery('')
-  }, [])
+    const el = editableRef.current
+    if (el && !isComposingRef.current) {
+      const plain = plainText(el)
+      const targetSegments = segmentLocationText(plain, locations)
+      if (domBadgeSignature(el) !== badgeSignature(targetSegments)) {
+        rebuildDom(el, plain, null)
+      }
+    }
+  }, [locations, rebuildDom])
   const onMouseUp = useCallback(() => {
     updateCaretAndQuery()
   }, [updateCaretAndQuery])
@@ -455,6 +526,8 @@ export default function LocationRichTextEditor({
         data-placeholder={placeholder}
         style={{ ...rowStyle, ...editableStyle }}
         onInput={handleInput}
+        onCompositionStart={onCompositionStart}
+        onCompositionEnd={onCompositionEnd}
         onKeyDown={handleKeyDown}
         onKeyUp={onKeyUp}
         onFocus={onFocus}

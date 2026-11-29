@@ -1,8 +1,10 @@
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
+import { auth } from '../../../../api'
 import Reveal from '../Reveal/Reveal'
 import styles from './FinalCTA.module.css'
 
 export default function FinalCTA({ onStart }) {
+  const loggedIn = auth.isAuthenticated()
   return (
     <section className={styles.section}>
       <div className={styles.inner}>
@@ -14,7 +16,7 @@ export default function FinalCTA({ onStart }) {
               пригоди.
             </p>
             <button onClick={onStart} className={styles.ctaBtn}>
-              Створити перший світ
+              {loggedIn ? 'Відкрити кабінет' : 'Створити перший світ'}
               <ArrowForwardIcon style={{ fontSize: 18, marginLeft: 4 }} />
             </button>
           </div>

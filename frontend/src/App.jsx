@@ -1,6 +1,6 @@
 import { Suspense, lazy } from 'react'
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { LinearProgress } from '@mui/material'
+import { Button, LinearProgress } from '@mui/material'
 import { auth } from './api'
 import { useAuth } from './auth'
 import UndoProvider from './shared/undo/UndoProvider'
@@ -27,11 +27,41 @@ function RouteFallback() {
 
 function PrivateRoute({ children }) {
   const location = useLocation()
-  const { hydrating } = useAuth()
+  const { user, hydrating, hydrationError, retryAuth, logout } = useAuth()
 
   if (hydrating) return <LinearProgress sx={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 2000 }} />
   if (!auth.isAuthenticated()) {
     return <Navigate to="/login" state={{ from: location }} replace />
+  }
+  if (hydrationError && !user) {
+    return (
+      <div
+        role="alert"
+        style={{
+          minHeight: '100vh',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 12,
+          padding: 24,
+          textAlign: 'center',
+        }}
+      >
+        <h2 style={{ margin: 0 }}>Не вдалося завантажити профіль</h2>
+        <p style={{ margin: 0, opacity: 0.75, maxWidth: 420 }}>
+          Сервер тимчасово недоступний або зник інтернет. Спробуй повторити запит.
+        </p>
+        <div style={{ display: 'flex', gap: 10, marginTop: 8 }}>
+          <Button variant="contained" onClick={retryAuth}>
+            Спробувати ще
+          </Button>
+          <Button variant="outlined" onClick={logout}>
+            Вийти
+          </Button>
+        </div>
+      </div>
+    )
   }
   return children
 }
@@ -78,6 +108,9 @@ function WorldDetailRoute({ onBack }) {
 function AppRoutes({ start, back }) {
   return (
     <>
+      <a href="#main-content" className="skip-link">
+        Перейти до вмісту
+      </a>
       <ScrollToTop />
       <Suspense fallback={<RouteFallback />}>
       <Routes>

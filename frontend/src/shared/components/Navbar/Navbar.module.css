@@ -16,11 +16,21 @@
   gap: 32px;
 }
 
+.logoBtn {
+  padding: 0;
+  border: none;
+  background: transparent;
+  border-radius: var(--r-sm);
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
 .logoImg {
   height: 40px;
   width: auto;
   display: block;
-  cursor: pointer;
 }
 
 .navLinks {
@@ -247,4 +257,43 @@
   color: #000000;
   opacity: 0.7;
   display: flex;
+}
+
+@media (max-width: 768px) {
+  .navbar {
+    padding: 14px 16px;
+    gap: 10px;
+  }
+
+  .navGroup {
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .logoImg {
+    height: 32px;
+  }
+
+  .navLink {
+    padding: 8px 12px !important;
+    font-size: 14px !important;
+  }
+
+  .navLinkActive {
+    font-size: 14px !important;
+  }
+
+  .profileName,
+  .chevron {
+    display: none;
+  }
+
+  .profileButton {
+    padding: 6px !important;
+  }
+
+  .notificationsBtn {
+    padding: 9px !important;
+  }
 }

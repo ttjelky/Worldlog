@@ -114,7 +114,8 @@ export default function ProfileHeader({
           {editForm.errors.cover}
         </p>
       )}
-      <div className={styles.avatarWrap}>
+      <div className={styles.headerBody}>
+        <div className={styles.avatarWrap}>
         {avatarPreview ? (
           <div className={styles.previewWrap}>
             <img src={avatarPreview} alt="Перегляд нового аватара" className={styles.avatarImg} />
@@ -288,6 +289,7 @@ export default function ProfileHeader({
         ) : (
           <FriendActionButton friendship={friendship} actions={actions} />
         )}
+      </div>
       </div>
 
       <Dialog

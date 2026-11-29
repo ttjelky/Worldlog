@@ -1,9 +1,11 @@
 import { Button, IconButton } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import FlagIcon from '@mui/icons-material/Flag'
 import HistoryEventCard from './HistoryEventCard'
 import { fmtHistoryDate, roman } from './historyMeta'
+import { plural } from '../../../../shared/utils/plural'
 import styles from './HistorySection.module.css'
 
 export default function EpochBlock({
@@ -16,6 +18,7 @@ export default function EpochBlock({
   canEdit,
   hasActiveFilters,
   deletingImage,
+  onEditEpoch,
   onCloseEpoch,
   onDeleteEpoch,
   onAddEvent,
@@ -36,6 +39,16 @@ export default function EpochBlock({
               <span className={styles.epochName}>{epoch.name}</span>
             </div>
             <div className={styles.epochHeaderActions}>
+              {canEdit && onEditEpoch && (
+                <IconButton
+                  size="small"
+                  onClick={() => onEditEpoch(epoch)}
+                  className={styles.epochDeleteBtn}
+                  aria-label="Редагувати розділ"
+                >
+                  <EditOutlinedIcon fontSize="small" />
+                </IconButton>
+              )}
               {canEdit && epoch.is_active && (
                 <Button
                   size="small"
@@ -64,7 +77,9 @@ export default function EpochBlock({
               {fmtHistoryDate(epoch.start_date)}
               {epoch.end_date ? ` — ${fmtHistoryDate(epoch.end_date)}` : ''}
             </span>
-            <span>· {events.length} подій</span>
+            <span>
+              · {events.length} {plural(events.length, ['подія', 'події', 'подій'])}
+            </span>
           </div>
           {epoch.description && <p className={styles.epochDesc}>{epoch.description}</p>}
         </div>

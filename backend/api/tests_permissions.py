@@ -92,11 +92,15 @@ class WorldPermissionsTests(TestCase):
         resp = self.client.delete(f'/api/worlds/{self.world.pk}/')
         self.assertEqual(resp.status_code, status.HTTP_204_NO_CONTENT)
 
-    def test_stranger_cannot_list_todos(self):
-        # Витік списків закрито: чужий отримує 403, а не дані.
+    def test_stranger_cannot_list_private_world_todos_but_can_view_public(self):
+        # Приватний світ закрито для чужих (403), публічний — доступний у read-only (200).
+        private_world = self.owner.worlds.create(name='Приватний світ', is_public=False)
         self.auth(self.stranger)
-        resp = self.client.get(self.todos_url())
-        self.assertEqual(resp.status_code, status.HTTP_403_FORBIDDEN)
+        resp_priv = self.client.get(f'/api/worlds/{private_world.pk}/todos/')
+        self.assertEqual(resp_priv.status_code, status.HTTP_403_FORBIDDEN)
+
+        resp_pub = self.client.get(self.todos_url())
+        self.assertEqual(resp_pub.status_code, status.HTTP_200_OK)
 
     def test_viewer_can_list_todos(self):
         self.auth(self.viewer)

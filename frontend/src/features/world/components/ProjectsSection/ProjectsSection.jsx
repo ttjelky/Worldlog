@@ -6,6 +6,7 @@ import SearchIcon from '@mui/icons-material/Search'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import { useUndo } from '../../../../shared/undo/UndoProvider'
+import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
 import sharedStyles from '../shared/section.module.css'
 import { useExpandableCard } from '../shared/ExpandableCard'
 import { useLocations } from '../shared/locationData'
@@ -41,6 +42,7 @@ export default function ProjectsSection({ worldId, accent, userRole }) {
     return true
   })
 
+  const { notify } = useFeedback()
   const mutation = useMutation({
     mutationFn: ({ id, payload }) =>
       id
@@ -49,6 +51,10 @@ export default function ProjectsSection({ worldId, accent, userRole }) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.projects(worldId) })
       qc.invalidateQueries({ queryKey: queryKeys.world(worldId) })
+    },
+    onError: (err) => {
+      const data = err?.response?.data
+      notify(data?.title?.[0] || data?.detail || 'Не вдалося зберегти проєкт')
     },
   })
 

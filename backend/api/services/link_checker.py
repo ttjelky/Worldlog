@@ -61,8 +61,20 @@ def build_safe_opener():
     return urllib.request.build_opener(_SafeRedirectHandler())
 
 
-def check_url(url):
-    """Перевіряє доступність URL (HEAD з fallback на GET, таймаут 5с, SSRF-захист)."""
+# Реалістичні заголовки зменшують хибні блокування на Cloudflare / Modrinth / Wiki.gg.
+_BASE_HEADERS = {
+    'User-Agent': (
+        'Mozilla/5.0 (compatible; WorldLogLinkCheck/1.0; +https://worldlog.app)'
+    ),
+    'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+    'Accept-Language': 'uk,en;q=0.8',
+}
+# 401/403/429 означають, що сайт працює, але захищений авторизацією чи антиботом (WAF/Cloudflare).
+_ALIVE_PROTECTED_STATUSES = {401, 403, 429}
+
+
+def check_url(url, timeout=3):
+    """Перевіряє доступність URL (HEAD з fallback на GET, таймаут 3с, SSRF-захист)."""
     try:
         if urlparse(url).scheme not in ('http', 'https'):
             return {'ok': False, 'status': 0}
@@ -70,20 +82,34 @@ def check_url(url):
         return {'ok': False, 'status': 0}
     if not is_url_allowed(url):
         return {'ok': False, 'status': 0}
-    headers = {'User-Agent': 'WorldLog/1.0 link-check', 'Range': 'bytes=0-0'}
+
+    last_status = 0
     for method in ('HEAD', 'GET'):
+        headers = dict(_BASE_HEADERS)
+        if method == 'GET':
+            headers['Range'] = 'bytes=0-1023'
         try:
             req = urllib.request.Request(url, method=method, headers=headers)
             opener = build_safe_opener()
-            with opener.open(req, timeout=5) as resp:
-                code = resp.getcode()
+            with opener.open(req, timeout=timeout) as resp:
+                code = resp.getcode() or 200
                 if 200 <= code < 400:
                     return {'ok': True, 'status': code}
+                last_status = code
                 if method == 'HEAD':
                     continue
                 return {'ok': False, 'status': code}
+        except urllib.error.HTTPError as exc:
+            code = getattr(exc, 'code', 0) or 0
+            last_status = code
+            if method == 'HEAD':
+                # Багато сайтів відхиляють HEAD (403/405/501) — пробуємо GET.
+                continue
+            if code in _ALIVE_PROTECTED_STATUSES:
+                return {'ok': True, 'status': code, 'protected': True}
+            return {'ok': False, 'status': code}
         except Exception:
             if method == 'HEAD':
                 continue
-            return {'ok': False, 'status': 0}
-    return {'ok': False, 'status': 0}
+            return {'ok': False, 'status': last_status}
+    return {'ok': False, 'status': last_status}
