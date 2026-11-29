@@ -1,4 +1,4 @@
-import CloseIcon from '@mui/icons-material/Close'
+import { Close as CloseIcon } from '../../../../shared/components/PixelIcon/icons'
 import sharedStyles from '../shared/section.module.css'
 import ExpandableCard, { AutoOpen } from '../shared/ExpandableCard'
 import LocationRichTextEditor from '../shared/LocationRichTextEditor'
@@ -10,13 +10,13 @@ const titleTextStyle = {
   fontWeight: 500,
   letterSpacing: '-0.03em',
   lineHeight: 1.15,
-  color: '#ffffff',
+  color: 'var(--card-ink)',
 }
 
 const descTextStyle = {
   fontSize: '15px',
   lineHeight: 1.45,
-  color: 'rgba(255, 255, 255, 0.85)',
+  color: 'var(--card-muted)',
 }
 
 export default function ProjectEditor({

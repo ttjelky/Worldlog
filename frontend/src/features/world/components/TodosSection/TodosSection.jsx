@@ -11,15 +11,7 @@ import {
   MenuItem,
   TextField,
 } from '@mui/material'
-import AddIcon from '@mui/icons-material/Add'
-import CalendarTodayIcon from '@mui/icons-material/CalendarToday'
-import CheckIcon from '@mui/icons-material/Check'
-import ChevronLeftIcon from '@mui/icons-material/ChevronLeft'
-import ChevronRightIcon from '@mui/icons-material/ChevronRight'
-import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
-import DragIndicatorIcon from '@mui/icons-material/DragIndicator'
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined'
+import { Add as AddIcon, CalendarToday as CalendarTodayIcon, Check as CheckIcon, ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon, DeleteOutlined as DeleteOutlinedIcon, DragIndicator as DragIndicatorIcon, EditOutlined as EditOutlinedIcon, FolderOutlined as FolderOutlinedIcon, CheckCircleOutline as CheckCircleOutlineIcon, PixelCheckbox, PixelCheckboxChecked } from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import { useFlipList } from '../../../../shared/hooks/useFlipList'
@@ -31,6 +23,7 @@ import {
   tomorrowLocal,
 } from '../../../../shared/utils/dates'
 import { useExpandableCard } from '../shared/ExpandableCard'
+import SectionHeading, { SectionAddButton } from '../shared/SectionHeading'
 import sharedStyles from '../shared/section.module.css'
 import RelationshipButton from '../shared/RelationshipButton'
 import { useUndo } from '../../../../shared/undo/UndoProvider'
@@ -353,9 +346,11 @@ export default function TodosSection({ worldId, accent, userRole }) {
   return (
     <div className={sharedStyles.card} style={{ '--accent': accent }}>
       <div className={sharedStyles.sectionHeader}>
-        <h3 className={sharedStyles.sectionTitle}>
-          Задачі ({doneAll}/{allTodos.length})
-        </h3>
+        <SectionHeading
+          icon={<CheckCircleOutlineIcon fontSize="small" />}
+          title="Задачі"
+          count={`${doneAll}/${allTodos.length}`}
+        />
         <div className={styles.headerActions}>
           {section.modal && (
             <div className={styles.viewSwitch} role="group" aria-label="Режим відображення">
@@ -391,16 +386,7 @@ export default function TodosSection({ worldId, accent, userRole }) {
               </span>
             </button>
           )}
-          {canEdit && (
-            <Button
-              variant="contained"
-              size="small"
-              startIcon={<AddIcon />}
-              onClick={openNew}
-            >
-              Нова задача
-            </Button>
-          )}
+          {canEdit && <SectionAddButton label="Нова задача" onClick={openNew} />}
         </div>
       </div>
 
@@ -611,6 +597,8 @@ export default function TodosSection({ worldId, accent, userRole }) {
                 <DragIndicatorIcon className={styles.dragHandle} aria-hidden="true" />
               )}
               <Checkbox
+                icon={<PixelCheckbox />}
+                checkedIcon={<PixelCheckboxChecked />}
                 className={styles.todoCheckbox}
                 checked={t.is_done}
                 disabled={!canEdit}

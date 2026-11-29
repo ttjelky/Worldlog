@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@mui/material'
-import AddIcon from '@mui/icons-material/Add'
+import { Add as AddIcon, History as HistoryIcon } from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import { useExpandableCard } from '../shared/ExpandableCard'
+import SectionHeading, { SectionAddButton } from '../shared/SectionHeading'
 import sharedStyles from '../shared/section.module.css'
 import { useUndo } from '../../../../shared/undo/UndoProvider'
 import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
@@ -312,12 +313,12 @@ export default function HistorySection({ worldId, accent, userRole }) {
   return (
     <div className={sharedStyles.card} style={{ '--accent': accent }}>
       <div className={sharedStyles.sectionHeader}>
-        <h3 className={sharedStyles.sectionTitle}>Історія світу ({events.length})</h3>
-        {canEdit && (
-          <Button variant="contained" size="small" startIcon={<AddIcon />} onClick={() => openNew()}>
-            Нова подія
-          </Button>
-        )}
+        <SectionHeading
+          icon={<HistoryIcon fontSize="small" />}
+          title="Історія світу"
+          count={events.length}
+        />
+        {canEdit && <SectionAddButton label="Нова подія" onClick={() => openNew()} />}
       </div>
 
       {section.modal && (

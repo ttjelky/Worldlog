@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
+import { StrictMode } from 'react'
 import { describe, it, expect, afterEach } from 'vitest'
 import { render, screen, fireEvent, cleanup } from '@testing-library/react'
 import { segmentLocationText } from './locationSegments'
-import ExpandableCard, { useExpandableCard } from './ExpandableCard'
+import ExpandableCard, { AutoOpen, useExpandableCard } from './ExpandableCard'
 
 afterEach(() => {
   cleanup()
@@ -62,8 +63,27 @@ describe('ExpandableCard mobile close and filters (A2)', () => {
       const closeBtn = screen.getByRole('button', { name: 'Закрити' })
       fireEvent.click(closeBtn)
       expect(screen.queryByRole('dialog')).toBeNull()
+      expect(document.body.style.overflow).toBe('')
     } finally {
       window.matchMedia = origMatchMedia
     }
+  })
+
+  it('restores body scroll after closing AutoOpen modal under StrictMode', () => {
+    render(
+      <StrictMode>
+        <ExpandableCard instant>
+          <AutoOpen />
+          <span>AutoContent</span>
+        </ExpandableCard>
+      </StrictMode>,
+    )
+
+    expect(screen.getByRole('dialog')).not.toBeNull()
+    expect(document.body.style.overflow).toBe('hidden')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Закрити' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.body.style.overflow).toBe('')
   })
 })

@@ -1,13 +1,7 @@
 import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, LinearProgress } from '@mui/material'
-import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded'
-import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded'
-import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined'
-import NorthEastRoundedIcon from '@mui/icons-material/NorthEastRounded'
-import PhotoCameraOutlinedIcon from '@mui/icons-material/PhotoCameraOutlined'
+import { ChevronRightRounded as ChevronRightRoundedIcon, ContentCopyRounded as ContentCopyRoundedIcon, DeleteOutlined as DeleteOutlinedIcon, EditOutlined as EditOutlinedIcon, GroupOutlined as GroupOutlinedIcon, NorthEastRounded as NorthEastRoundedIcon, PhotoCameraOutlined as PhotoCameraOutlinedIcon } from '../../shared/components/PixelIcon/icons'
 import api from '../../api'
 import { queryKeys } from '../../shared/api/queryKeys'
 import { getWorldCoverUrl } from '../../shared/stockImages'
@@ -229,7 +223,7 @@ export default function InfoCard({ world, worldId, userRole, accent, onJumpToSec
       >
         <DialogTitle>Команда та доступ</DialogTitle>
         <DialogContent>
-          <div style={{ '--accent': accent, background: accent, borderRadius: 20, padding: '8px 18px 18px', color: '#ffffff' }}>
+          <div className={sharedStyles.card} style={{ '--accent': accent, padding: '12px 18px 18px', height: 'auto', boxShadow: 'none' }}>
             <WorldAccessList worldId={worldId} userRole={userRole} world={world} accent={accent} />
           </div>
         </DialogContent>

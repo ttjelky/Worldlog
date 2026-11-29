@@ -15,13 +15,13 @@ const titleTextStyle = {
   fontWeight: 500,
   letterSpacing: '-0.03em',
   lineHeight: 1.15,
-  color: '#ffffff',
+  color: 'var(--card-ink)',
 }
 
 const contentTextStyle = {
   fontSize: '15px',
   lineHeight: 1.55,
-  color: 'rgba(255, 255, 255, 0.88)',
+  color: 'var(--card-muted)',
 }
 
 export default function WikiEditor({

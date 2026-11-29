@@ -144,7 +144,7 @@ function buildGraph(svg, canvas, viewport, nodes, edges, pinned) {
     const path = make('path', {
       class: styles.edge,
       fill: 'none',
-      stroke: e.kind === 'rel' ? 'rgba(255, 255, 255, 0.65)' : 'rgba(255, 255, 255, 0.32)',
+      stroke: e.kind === 'rel' ? 'var(--card-border-strong)' : 'var(--card-border)',
       'stroke-width': e.kind === 'rel' ? 2 : 1.5,
     })
     path.__nodes = [e.source, e.target]
@@ -157,7 +157,7 @@ function buildGraph(svg, canvas, viewport, nodes, edges, pinned) {
       const lbl = make('text', {
         'text-anchor': 'middle',
         'dominant-baseline': 'central',
-        fill: 'rgba(255, 255, 255, 0.85)',
+        fill: 'var(--card-muted)',
         'font-size': '11',
         'font-weight': '600',
         style: 'pointer-events: none; user-select: none;',

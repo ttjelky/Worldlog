@@ -1,12 +1,4 @@
-import PlaceIcon from '@mui/icons-material/Place'
-import PersonIcon from '@mui/icons-material/Person'
-import GroupsIcon from '@mui/icons-material/Groups'
-import AccountBalanceIcon from '@mui/icons-material/AccountBalance'
-import PublicIcon from '@mui/icons-material/Public'
-import ExtensionIcon from '@mui/icons-material/Extension'
-import EventIcon from '@mui/icons-material/Event'
-import SecurityIcon from '@mui/icons-material/Security'
-import DescriptionIcon from '@mui/icons-material/Description'
+import { Place as PlaceIcon, Person as PersonIcon, Groups as GroupsIcon, AccountBalance as AccountBalanceIcon, Public as PublicIcon, Extension as ExtensionIcon, Event as EventIcon, Security as SecurityIcon, Description as DescriptionIcon } from '../../../../shared/components/PixelIcon/icons'
 import LocationBadgeText from '../shared/LocationBadgeText'
 import styles from './WikiSection.module.css'
 

@@ -1,10 +1,4 @@
-import LocalFireDepartmentIcon from '@mui/icons-material/LocalFireDepartment'
-import EmojiEventsIcon from '@mui/icons-material/EmojiEvents'
-import SportsMmaIcon from '@mui/icons-material/SportsMma'
-import ConstructionIcon from '@mui/icons-material/Construction'
-import DangerousIcon from '@mui/icons-material/Dangerous'
-import TravelExploreIcon from '@mui/icons-material/TravelExplore'
-import MoreHorizIcon from '@mui/icons-material/MoreHoriz'
+import { LocalFireDepartment as LocalFireDepartmentIcon, EmojiEvents as EmojiEventsIcon, SportsMma as SportsMmaIcon, Construction as ConstructionIcon, Dangerous as DangerousIcon, TravelExplore as TravelExploreIcon, MoreHoriz as MoreHorizIcon } from '../../../../shared/components/PixelIcon/icons'
 import { todayLocal } from '../../../../shared/utils/dates'
 
 export const TITLE_MAX = 200

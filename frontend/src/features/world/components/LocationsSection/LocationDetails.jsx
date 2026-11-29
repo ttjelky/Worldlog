@@ -1,11 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, IconButton } from '@mui/material'
-import AddPhotoAlternateOutlinedIcon from '@mui/icons-material/AddPhotoAlternateOutlined'
-import ChevronLeftIcon from '@mui/icons-material/ChevronLeft'
-import ChevronRightIcon from '@mui/icons-material/ChevronRight'
-import ContentCopyIcon from '@mui/icons-material/ContentCopy'
-import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
+import { AddPhotoAlternateOutlined as AddPhotoAlternateOutlinedIcon, ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon, ContentCopy as ContentCopyIcon, DeleteOutlined as DeleteOutlinedIcon, EditOutlined as EditOutlinedIcon } from '../../../../shared/components/PixelIcon/icons'
 import { STOCK_LOCATION_IMAGES } from '../../../../shared/stockImages'
 import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
 import { formatTpCommand, toNetherCoords } from '../../../../shared/utils/minecraft'
@@ -95,7 +90,7 @@ export default function LocationDetails({
             className={styles.detailsCoords}
             style={{
               border: 'none',
-              background: 'rgba(255, 255, 255, 0.14)',
+              background: 'var(--card-tile)',
               borderRadius: 999,
               padding: '4px 10px',
               display: 'inline-flex',
@@ -117,7 +112,7 @@ export default function LocationDetails({
             className={styles.detailsCoords}
             style={{
               border: 'none',
-              background: 'rgba(255, 255, 255, 0.1)',
+              background: 'var(--card-tile)',
               borderRadius: 999,
               padding: '4px 10px',
               display: 'inline-flex',

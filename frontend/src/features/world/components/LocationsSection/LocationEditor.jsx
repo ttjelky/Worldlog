@@ -1,8 +1,6 @@
 import { useRef } from 'react'
 import { IconButton } from '@mui/material'
-import AddPhotoAlternateOutlinedIcon from '@mui/icons-material/AddPhotoAlternateOutlined'
-import CloseIcon from '@mui/icons-material/Close'
-import PhotoCameraOutlinedIcon from '@mui/icons-material/PhotoCameraOutlined'
+import { AddPhotoAlternateOutlined as AddPhotoAlternateOutlinedIcon, Close as CloseIcon, PhotoCameraOutlined as PhotoCameraOutlinedIcon } from '../../../../shared/components/PixelIcon/icons'
 import { locationCategories } from '../shared/locationData'
 import sharedStyles from '../shared/section.module.css'
 import ExpandableCard, { AutoOpen } from '../shared/ExpandableCard'
@@ -17,13 +15,13 @@ const nameTextStyle = {
   fontWeight: 500,
   letterSpacing: '-0.03em',
   lineHeight: 1.15,
-  color: '#ffffff',
+  color: 'var(--card-ink)',
 }
 
 const descTextStyle = {
   fontSize: '15px',
   lineHeight: 1.55,
-  color: 'rgba(255, 255, 255, 0.85)',
+  color: 'var(--card-muted)',
 }
 
 export default function LocationEditor({

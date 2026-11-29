@@ -1,15 +1,10 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, IconButton } from '@mui/material'
-import AddIcon from '@mui/icons-material/Add'
-import CloseIcon from '@mui/icons-material/Close'
-import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import PushPinIcon from '@mui/icons-material/PushPin'
-import PushPinOutlinedIcon from '@mui/icons-material/PushPinOutlined'
-import SearchIcon from '@mui/icons-material/Search'
+import { Add as AddIcon, Close as CloseIcon, DeleteOutlined as DeleteOutlinedIcon, EditOutlined as EditOutlinedIcon, PushPin as PushPinIcon, PushPinOutlined as PushPinOutlinedIcon, Search as SearchIcon, StickyNote2Outlined as StickyNote2OutlinedIcon } from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
+import SectionHeading, { SectionAddButton } from '../shared/SectionHeading'
 import sharedStyles from '../shared/section.module.css'
 import ExpandableCard, { AutoOpen, useExpandableCard } from '../shared/ExpandableCard'
 import RelationshipButton from '../shared/RelationshipButton'
@@ -100,13 +95,13 @@ const titleTextStyle = {
   fontWeight: 500,
   letterSpacing: '-0.03em',
   lineHeight: 1.15,
-  color: '#ffffff',
+  color: 'var(--card-ink)',
 }
 
 const contentTextStyle = {
   fontSize: '15px',
   lineHeight: 1.55,
-  color: 'rgba(255, 255, 255, 0.88)',
+  color: 'var(--card-muted)',
 }
 
 // Заголовок — один рядок: переноси з contenteditable зливаємо в пробіли.
@@ -291,7 +286,11 @@ function NoteRow({ note, worldId, locations, accent, canEdit, onEdit, onDelete, 
     >
       <div className={styles.noteContent}>
         <div className={styles.noteTitle}>
-          {note.is_pinned && <span title="Закріплено">📌 </span>}
+          {note.is_pinned && (
+            <span title="Закріплено" className={styles.pinnedMark}>
+              <PushPinIcon fontSize="inherit" />
+            </span>
+          )}
           <LocationBadgeText text={note.title} worldId={worldId} locations={locations} />
         </div>
         {note.content && (
@@ -559,19 +558,12 @@ export default function NotesSection({ worldId, accent, userRole }) {
   return (
     <div className={sharedStyles.card} style={{ '--accent': accent }}>
       <div className={sharedStyles.sectionHeader}>
-        <h3 className={sharedStyles.sectionTitle}>
-          Нотатки ({notes.length})
-        </h3>
-        {canEdit && (
-          <Button
-            variant="contained"
-            size="small"
-            startIcon={<AddIcon />}
-            onClick={openNew}
-          >
-            Нова нотатка
-          </Button>
-        )}
+        <SectionHeading
+          icon={<StickyNote2OutlinedIcon fontSize="small" />}
+          title="Нотатки"
+          count={notes.length}
+        />
+        {canEdit && <SectionAddButton label="Нова нотатка" onClick={openNew} />}
       </div>
 
       {allTags.length > 0 && (

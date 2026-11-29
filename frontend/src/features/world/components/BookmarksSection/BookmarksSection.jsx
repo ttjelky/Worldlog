@@ -9,17 +9,11 @@ import {
   IconButton,
   TextField,
 } from '@mui/material'
-import AddIcon from '@mui/icons-material/Add'
-import ContentCopyIcon from '@mui/icons-material/ContentCopy'
-import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import OpenInNewIcon from '@mui/icons-material/OpenInNew'
-import PushPinIcon from '@mui/icons-material/PushPin'
-import PushPinOutlinedIcon from '@mui/icons-material/PushPinOutlined'
-import SearchIcon from '@mui/icons-material/Search'
+import { Add as AddIcon, ContentCopy as ContentCopyIcon, DeleteOutlined as DeleteOutlinedIcon, EditOutlined as EditOutlinedIcon, OpenInNew as OpenInNewIcon, PushPin as PushPinIcon, PushPinOutlined as PushPinOutlinedIcon, Search as SearchIcon, BookmarkBorder as BookmarkBorderIcon } from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import { useExpandableCard } from '../shared/ExpandableCard'
+import SectionHeading, { SectionAddButton } from '../shared/SectionHeading'
 import sharedStyles from '../shared/section.module.css'
 import RelationshipButton from '../shared/RelationshipButton'
 import { useUndo } from '../../../../shared/undo/UndoProvider'
@@ -183,19 +177,12 @@ export default function BookmarksSection({ worldId, accent, userRole }) {
   return (
     <div className={sharedStyles.card} style={{ '--accent': accent }}>
       <div className={sharedStyles.sectionHeader}>
-        <h3 className={sharedStyles.sectionTitle}>
-          Посилання ({bookmarks.length})
-        </h3>
-        {canEdit && (
-          <Button
-            variant="contained"
-            size="small"
-            startIcon={<AddIcon />}
-            onClick={openNew}
-          >
-            Додати
-          </Button>
-        )}
+        <SectionHeading
+          icon={<BookmarkBorderIcon fontSize="small" />}
+          title="Посилання"
+          count={bookmarks.length}
+        />
+        {canEdit && <SectionAddButton label="Додати посилання" onClick={openNew} />}
       </div>
 
       {section.full && (

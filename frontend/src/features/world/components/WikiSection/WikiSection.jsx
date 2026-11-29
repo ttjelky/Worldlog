@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@mui/material'
-import AddIcon from '@mui/icons-material/Add'
+import { Add as AddIcon, MenuBookOutlined as MenuBookOutlinedIcon } from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
+import SectionHeading, { SectionAddButton } from '../shared/SectionHeading'
 import sharedStyles from '../shared/section.module.css'
 import { useExpandableCard } from '../shared/ExpandableCard'
 import { useUndo } from '../../../../shared/undo/UndoProvider'
@@ -235,12 +236,12 @@ export default function WikiSection({ worldId, accent, userRole }) {
   return (
     <div className={sharedStyles.card} style={{ '--accent': accent }}>
       <div className={sharedStyles.sectionHeader}>
-        <h3 className={sharedStyles.sectionTitle}>Вікі ({pages.length})</h3>
-        {canEdit && (
-          <Button variant="contained" size="small" startIcon={<AddIcon />} onClick={openNew}>
-            Нова сторінка
-          </Button>
-        )}
+        <SectionHeading
+          icon={<MenuBookOutlinedIcon fontSize="small" />}
+          title="Вікі"
+          count={pages.length}
+        />
+        {canEdit && <SectionAddButton label="Нова сторінка" onClick={openNew} />}
       </div>
 
       <div

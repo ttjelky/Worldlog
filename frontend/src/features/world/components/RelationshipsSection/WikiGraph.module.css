@@ -7,7 +7,7 @@
 .empty {
   text-align: center;
   padding: 48px 24px;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--card-muted);
 }
 
 /* ---------- Полотно графа ---------- */
@@ -16,7 +16,7 @@
   position: relative;
   height: 520px;
   border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--card-border);
   background:
     radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.06) 1px, transparent 0) 0 0 / 22px 22px,
     rgba(255, 255, 255, 0.04);
@@ -49,7 +49,7 @@
 
 /* Видимий фокус для клавіатурної навігації (замість знятого outline) */
 .node:focus-visible {
-  outline: 2px solid #ffffff;
+  outline: 2px solid var(--accent);
   outline-offset: 6px;
 }
 
@@ -68,29 +68,29 @@
 }
 
 .node circle {
-  fill: rgba(255, 255, 255, 0.16);
-  stroke: rgba(255, 255, 255, 0.55);
+  fill: var(--card-subtle);
+  stroke: var(--card-border-strong);
   stroke-width: 2;
 }
 
 .node:hover circle,
 .node:focus-visible circle {
-  stroke: #ffffff;
-  fill: rgba(255, 255, 255, 0.3);
+  stroke: var(--accent);
+  fill: var(--card-subtle);
   transform: scale(1.08);
 }
 
 .nodeExternal circle {
-  fill: rgba(255, 255, 255, 0.3);
-  stroke: rgba(255, 255, 255, 0.75);
+  fill: var(--card-subtle);
+  stroke: var(--card-border-strong);
   stroke-width: 2;
   stroke-dasharray: 3 3;
 }
 
 .nodeExternal:hover circle,
 .nodeExternal:focus-visible circle {
-  stroke: #ffffff;
-  fill: rgba(255, 255, 255, 0.4);
+  stroke: var(--accent);
+  fill: var(--card-subtle);
 }
 
 .nodeEmoji {
@@ -101,7 +101,7 @@
 .nodeLabel {
   font-size: 12px;
   font-weight: 600;
-  fill: rgba(255, 255, 255, 0.95);
+  fill: var(--card-ink);
   pointer-events: none;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
@@ -118,9 +118,9 @@
   gap: 8px;
   padding: 4px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.18);
+  background: var(--card-tile-hover);
   backdrop-filter: blur(6px);
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  border: 1px solid var(--card-border-strong);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
   z-index: 5;
 }
@@ -133,7 +133,7 @@
 
 .controlsGroup + .controlsGroup {
   padding-left: 8px;
-  border-left: 1px solid rgba(255, 255, 255, 0.25);
+  border-left: 1px solid var(--card-border-strong);
 }
 
 /* ---------- Легенда ---------- */
@@ -147,12 +147,12 @@
   gap: 10px;
   padding: 6px 12px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--card-tile);
   backdrop-filter: blur(6px);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
   font-size: 12px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.9);
+  color: var(--card-ink);
   z-index: 5;
   pointer-events: none;
 }
@@ -173,17 +173,17 @@
 }
 
 .legendDotWiki {
-  background: rgba(255, 255, 255, 0.16);
-  border: 2px solid rgba(255, 255, 255, 0.55);
+  background: var(--card-tile);
+  border: 2px solid var(--card-border-strong);
 }
 
 .legendDotExt {
-  background: rgba(255, 255, 255, 0.3);
-  border: 2px dashed rgba(255, 255, 255, 0.75);
+  background: var(--card-tile-strong);
+  border: 2px dashed var(--card-border-strong);
 }
 
 .legendCount {
-  color: rgba(255, 255, 255, 0.65);
+  color: var(--card-muted);
   white-space: nowrap;
 }
 
@@ -196,7 +196,7 @@
   border: none;
   border-radius: 8px;
   background: transparent;
-  color: #ffffff;
+  color: var(--card-ink);
   font-family: inherit;
   font-size: 18px;
   line-height: 1;
@@ -205,7 +205,7 @@
 }
 
 .ctrlBtn:hover {
-  background: rgba(255, 255, 255, 0.28);
+  background: var(--card-tile-hover);
 }
 
 .ctrlBtn:disabled {

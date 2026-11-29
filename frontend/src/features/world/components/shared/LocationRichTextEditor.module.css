@@ -160,48 +160,48 @@
    Плаваючий label підфарбовуємо кольором картки (var(--accent) — це фон
    картки-секції), щоб перекрити рамку так само, як світлий фон у діалозі. */
 .dark {
-  border-color: rgba(255, 255, 255, 0.35);
-  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--card-border-strong);
+  background: var(--card-tile);
 }
 
 .dark:hover {
-  border-color: rgba(255, 255, 255, 0.7);
+  border-color: var(--card-border-strong);
 }
 
 .dark.focused {
-  border-color: #ffffff;
+  border-color: var(--accent);
 }
 
 .dark .editable {
-  color: #ffffff;
+  color: var(--card-ink);
 }
 
 .dark .editable:empty::before {
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--card-subtle);
 }
 
 .dark .label {
   background: var(--accent, transparent);
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--card-muted);
 }
 
 .dark:hover .label {
-  color: #ffffff;
+  color: var(--card-ink);
 }
 
 .dark.focused .label,
 .dark .labelFloat {
   background: var(--accent, transparent);
-  color: #ffffff;
+  color: var(--card-ink);
 }
 
 .dark .badge {
-  background: rgba(255, 255, 255, 0.22);
-  color: #ffffff;
+  background: var(--card-tile-hover);
+  color: var(--card-ink);
 }
 
 .dark .badge:hover {
-  background: rgba(255, 255, 255, 0.32);
+  background: var(--card-tile-strong);
 }
 
 /* ---------- Bare-варіант: письмо прямо в контенті (Notion/Apple Notes) ----------
@@ -225,7 +225,7 @@
 }
 
 .dark.bare.focused {
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--card-tile);
 }
 
 .bare .editable {

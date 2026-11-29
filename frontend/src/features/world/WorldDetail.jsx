@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, ButtonGroup, LinearProgress } from '@mui/material'
-import ArrowBackIcon from '@mui/icons-material/ArrowBack'
-import DragIndicatorIcon from '@mui/icons-material/DragIndicator'
+import { ArrowBack as ArrowBackIcon, DragIndicator as DragIndicatorIcon } from '../../shared/components/PixelIcon/icons'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import api from '../../api'
 import { useAuth } from '../../auth'
@@ -28,65 +27,65 @@ import LocationViewerProvider from './components/shared/LocationViewer'
 import { getWorldTheme } from './themes'
 import styles from './WorldDetail.module.css'
 
-function buildCardContent({ world, worldId, red, green, userRole, onJumpToSection }) {
+function buildCardContent({ world, worldId, accent, userRole, onJumpToSection }) {
   return {
     info: () => (
       <InfoCard
         world={world}
         worldId={worldId}
         userRole={userRole}
-        accent={red}
+        accent={accent}
         onJumpToSection={onJumpToSection}
       />
     ),
     players: () => (
       <ExpandableCard>
-        <PlayersSection worldId={worldId} accent={green} userRole={userRole} />
+        <PlayersSection worldId={worldId} accent={accent} userRole={userRole} />
       </ExpandableCard>
     ),
     locations: () => (
       <ExpandableCard wide>
-        <LocationsSection worldId={worldId} accent={red} userRole={userRole} />
+        <LocationsSection worldId={worldId} accent={accent} userRole={userRole} />
       </ExpandableCard>
     ),
     todos: () => (
       <ExpandableCard wide>
-        <TodosSection worldId={worldId} accent={green} userRole={userRole} />
+        <TodosSection worldId={worldId} accent={accent} userRole={userRole} />
       </ExpandableCard>
     ),
     history: () => (
       <ExpandableCard modalClassName="wl-history-modal">
-        <HistorySection worldId={worldId} accent={red} userRole={userRole} world={world} />
+        <HistorySection worldId={worldId} accent={accent} userRole={userRole} world={world} />
       </ExpandableCard>
     ),
     notes: () => (
       <ExpandableCard>
-        <NotesSection worldId={worldId} accent={green} userRole={userRole} />
+        <NotesSection worldId={worldId} accent={accent} userRole={userRole} />
       </ExpandableCard>
     ),
     projects: () => (
       <ExpandableCard>
-        <ProjectsSection worldId={worldId} accent={red} userRole={userRole} />
+        <ProjectsSection worldId={worldId} accent={accent} userRole={userRole} />
       </ExpandableCard>
     ),
     bookmarks: () => (
       <ExpandableCard>
-        <BookmarksSection worldId={worldId} accent={red} userRole={userRole} />
+        <BookmarksSection worldId={worldId} accent={accent} userRole={userRole} />
       </ExpandableCard>
     ),
     ideas: () => (
       <ExpandableCard>
-        <IdeasSection worldId={worldId} accent={green} userRole={userRole} />
+        <IdeasSection worldId={worldId} accent={accent} userRole={userRole} />
       </ExpandableCard>
     ),
     wiki: () => (
       <ExpandableCard extraWide>
-        <WikiSection worldId={worldId} accent={green} userRole={userRole} />
+        <WikiSection worldId={worldId} accent={accent} userRole={userRole} />
       </ExpandableCard>
     ),
     relationships: () => (
       <ExpandableCard extraWide>
-        <RelationshipsSection worldId={worldId} accent={green} userRole={userRole} />
+        <RelationshipsSection worldId={worldId} accent={accent} userRole={userRole} />
       </ExpandableCard>
     ),
   }
@@ -252,14 +251,12 @@ export default function WorldDetail({ onBack }) {
   }
 
   const theme = getWorldTheme(world.theme)
-  const red = theme.accentRed
-  const green = theme.accentGreen
+  const accent = theme.accentRed
   const userRole = world.current_user_role
   const cardContent = buildCardContent({
     world,
     worldId,
-    red,
-    green,
+    accent,
     userRole,
     onJumpToSection: jumpToSection,
   })
@@ -322,7 +319,7 @@ export default function WorldDetail({ onBack }) {
   }
 
   return (
-    <LocationViewerProvider accent={red}>
+    <LocationViewerProvider accent={accent}>
       <div
         className={`${styles.page} ${editMode ? styles.editMode : ''} ${resize ? styles.resizing : ''}`}
         data-theme={theme.isDark ? 'dark' : 'light'}
@@ -419,8 +416,8 @@ export default function WorldDetail({ onBack }) {
           editMode={editMode}
           onToggleEditMode={() => setEditMode((v) => !v)}
           onResetLayout={resetLayout}
-          accentRed={red}
-          accentGreen={green}
+          accentRed={accent}
+          accentGreen={accent}
         />
       </div>
     </LocationViewerProvider>

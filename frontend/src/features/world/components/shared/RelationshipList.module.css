@@ -4,7 +4,7 @@
 }
 
 .cardVariant {
-  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  border-top: 1px solid var(--card-border);
 }
 
 .dialogVariant {
@@ -22,7 +22,7 @@
 }
 
 .cardVariant .sectionLabel {
-  color: rgba(255, 255, 255, 0.8);
+  color: var(--card-muted);
 }
 
 .dialogVariant .sectionLabel {
@@ -36,11 +36,11 @@
 }
 
 .cardVariant .addBtn {
-  color: rgba(255, 255, 255, 0.8) !important;
+  color: var(--card-muted) !important;
 }
 
 .cardVariant .addBtn:hover {
-  color: #ffffff !important;
+  color: var(--card-ink) !important;
 }
 
 .dialogVariant .addBtn {
@@ -67,11 +67,11 @@
 }
 
 .cardVariant .relItem {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--card-tile);
 }
 
 .cardVariant .relItem:hover {
-  background: rgba(255, 255, 255, 0.18);
+  background: var(--card-tile-hover);
 }
 
 .dialogVariant .relItem {
@@ -90,7 +90,7 @@
 }
 
 .cardVariant .relDirection {
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--card-muted);
 }
 
 .dialogVariant .relDirection {
@@ -115,8 +115,8 @@
 }
 
 .cardVariant .relType {
-  background: rgba(255, 255, 255, 0.16);
-  color: #ffffff;
+  background: var(--card-tile);
+  color: var(--card-ink);
 }
 
 .dialogVariant .relType {
@@ -133,7 +133,7 @@
 }
 
 .cardVariant .relName {
-  color: #ffffff;
+  color: var(--card-ink);
 }
 
 .dialogVariant .relName {
@@ -146,7 +146,7 @@
 }
 
 .cardVariant .relLabel {
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--card-muted);
 }
 
 .dialogVariant .relLabel {
@@ -158,12 +158,12 @@
 }
 
 .cardVariant .relDelete {
-  color: rgba(255, 255, 255, 0.6) !important;
+  color: var(--card-muted) !important;
 }
 
 .cardVariant .relDelete:hover {
-  color: #ffffff !important;
-  background: rgba(255, 255, 255, 0.16) !important;
+  color: var(--card-ink) !important;
+  background: var(--card-tile) !important;
 }
 
 .dialogVariant .relDelete {

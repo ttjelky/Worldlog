@@ -24,7 +24,7 @@
   gap: 6px;
   padding: 10px 12px;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--card-tile);
   transition: background 0.15s ease;
 }
 
@@ -34,19 +34,27 @@
 }
 
 .noteItem:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--card-tile-hover);
 }
 
 .noteTitle {
   font-family: inherit;
   font-weight: 700;
   font-size: 16px;
-  color: #ffffff;
+  color: var(--card-ink);
+}
+
+.pinnedMark {
+  display: inline-flex;
+  vertical-align: -0.2em;
+  margin-right: 6px;
+  color: var(--accent);
+  font-size: 18px;
 }
 
 .noteDesc {
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--card-muted);
   margin-top: 2px;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -65,8 +73,8 @@
   font-size: 11px;
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
-  color: #ffffff;
+  background: var(--card-tile);
+  color: var(--card-ink);
 }
 
 .colorRow {
@@ -79,8 +87,8 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.35);
-  background: rgba(255, 255, 255, 0.12);
+  border: 2px solid var(--card-border-strong);
+  background: var(--card-tile);
   padding: 0;
   cursor: pointer;
   transition: transform 0.15s ease, border-color 0.15s ease;
@@ -91,7 +99,7 @@
 }
 
 .colorSwatchActive {
-  border-color: #ffffff;
+  border-color: var(--accent);
   transform: scale(1.15);
 }
 
@@ -102,12 +110,12 @@
 }
 
 .rowActions :global(.MuiIconButton-root) {
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--card-muted);
   padding: 4px;
 }
 
 .rowActions :global(.MuiIconButton-root:hover) {
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--card-tile);
 }
 
 /* ---------- Фільтр тегів ---------- */
@@ -130,8 +138,8 @@
   font-weight: 600;
   padding: 12px 14px;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.16);
-  color: rgba(255, 255, 255, 0.85);
+  background: var(--card-tile);
+  color: var(--card-muted);
   transition:
     background 0.15s ease,
     color 0.15s ease,
@@ -139,19 +147,19 @@
 }
 
 .tagFilterBtn:hover {
-  background: rgba(255, 255, 255, 0.26);
-  color: #ffffff;
+  background: var(--card-tile-hover);
+  color: var(--card-ink);
 }
 
 .tagFilterActive {
-  background: #ffffff !important;
+  background: var(--accent) !important;
   border-radius: 26px;
-  color: #333 !important;
+  color: #ffffff !important;
 }
 
 .tagFilterActive:hover {
-  background: #e9e9e9 !important;
-  color: #1d1a22 !important;
+  background: var(--accent) !important;
+  color: #ffffff !important;
 }
 
 /* ---------- Розгорнутий вигляд нотатки ---------- */
@@ -186,7 +194,7 @@
   display: flex;
   align-items: center;
   gap: 2px;
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--card-tile);
   border-radius: 999px;
   padding: 2px 6px;
   box-shadow: 0 4px 16px rgba(13, 13, 15, 0.25);
@@ -202,8 +210,8 @@
   min-width: 44px !important;
   padding: 0 !important;
   border-radius: 50% !important;
-  background: #ffffff !important;
-  color: #1d1a22 !important;
+  background: var(--accent) !important;
+  color: #ffffff !important;
   box-shadow: 0 1px 4px rgba(13, 13, 15, 0.28);
 }
 
@@ -219,14 +227,14 @@
 }
 
 .detailsFooter .actionBtn {
-  color: rgba(255, 255, 255, 0.85) !important;
+  color: var(--card-muted) !important;
   min-width: 44px !important;
   min-height: 44px !important;
   border-radius: 999px !important;
 }
 
 .detailsFooter .actionBtn:hover {
-  background: rgba(255, 255, 255, 0.16) !important;
+  background: var(--card-tile) !important;
 }
 
 .detailsTitle {
@@ -235,7 +243,7 @@
   font-size: clamp(24px, 4vw, 36px);
   letter-spacing: -0.03em;
   line-height: 1.15;
-  color: #ffffff;
+  color: var(--card-ink);
   overflow-wrap: anywhere;
 }
 
@@ -249,15 +257,15 @@
   font-size: 13px;
   padding: 3px 10px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.18);
-  color: #ffffff;
+  background: var(--card-tile-hover);
+  color: var(--card-ink);
 }
 
 .detailsContent {
   margin: 0;
   font-size: 15px;
   line-height: 1.55;
-  color: rgba(255, 255, 255, 0.88);
+  color: var(--card-ink);
   white-space: pre-wrap;
 }
 
@@ -293,8 +301,8 @@
   font-size: 13px;
   padding: 0 6px 0 12px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.18);
-  color: #ffffff;
+  background: var(--card-tile-hover);
+  color: var(--card-ink);
 }
 
 .tagRemove {
@@ -303,7 +311,7 @@
   justify-content: center;
   border: none;
   background: transparent;
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--card-muted);
   border-radius: 50%;
   padding: 2px;
   cursor: pointer;
@@ -313,8 +321,8 @@
 }
 
 .tagRemove:hover {
-  background: rgba(255, 255, 255, 0.22);
-  color: #ffffff;
+  background: var(--card-tile-hover);
+  color: var(--card-ink);
 }
 
 .addTagBtn {
@@ -326,8 +334,8 @@
   box-sizing: border-box;
   border: none;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.12);
-  color: rgba(255, 255, 255, 0.85);
+  background: var(--card-tile);
+  color: var(--card-muted);
   padding: 0;
   cursor: pointer;
   transition:
@@ -336,16 +344,16 @@
 }
 
 .addTagBtn:hover {
-  background: rgba(255, 255, 255, 0.22);
-  color: #ffffff;
+  background: var(--card-tile-hover);
+  color: var(--card-ink);
 }
 
 .tagInput {
   height: 32px;
   box-sizing: border-box;
   border: none;
-  background: rgba(255, 255, 255, 0.08);
-  color: #ffffff;
+  background: var(--card-tile);
+  color: var(--card-ink);
   font-family: inherit;
   font-size: 13px;
   border-radius: 999px;
@@ -355,11 +363,11 @@
 }
 
 .tagInput::placeholder {
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--card-subtle);
 }
 
 .tagInput:focus {
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--card-tile);
 }
 
 .editorFooter {
@@ -372,7 +380,7 @@
 
 .editorHint {
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--card-subtle);
 }
 
 .editorActions {
@@ -384,8 +392,8 @@
 
 .cancelBtn {
   border: none;
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
+  background: var(--card-tile);
+  color: var(--card-ink);
   font-family: inherit;
   font-weight: 600;
   font-size: 14px;
@@ -396,13 +404,13 @@
 }
 
 .cancelBtn:hover {
-  background: rgba(255, 255, 255, 0.22);
+  background: var(--card-tile-hover);
 }
 
 .saveBtn {
   border: none;
-  background: #ffffff;
-  color: #1d1a22;
+  background: var(--accent);
+  color: #ffffff;
   font-family: inherit;
   font-weight: 600;
   font-size: 14px;
@@ -413,7 +421,7 @@
 }
 
 .saveBtn:hover:not(:disabled) {
-  background: #e9e9e9;
+  background: var(--accent);
 }
 
 .saveBtn:disabled {
@@ -422,7 +430,7 @@
 }
 
 .draftTitle {
-  color: rgba(255, 255, 255, 0.65);
+  color: var(--card-muted);
   font-weight: 500;
 }
 

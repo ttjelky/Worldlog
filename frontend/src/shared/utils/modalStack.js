@@ -1,22 +1,33 @@
-// Спільний стек відкритих модалок та лічильник блокування скролу body.
-// Гарантує, що Escape закриває лише верхню модалку, а закриття вкладеної
-// не розблоковує скрол і не перезаписує overflow, доки відкрита зовнішня.
+// Спільний стек відкритих модалок та ідемпотентний набір блокувань скролу body.
+// Використання Set<id> гарантує, що повторний виклик lockBody(id) (напр. у React StrictMode
+// або при подвійному відкритті) не створює «витоку» блокування скролу після закриття.
 
-let openModalCount = 0
+const bodyLocks = new Set()
+let anonLockCount = 0
 const modalStack = []
 
-export function lockBody() {
-  openModalCount += 1
-  if (typeof document !== 'undefined') {
-    document.body.style.overflow = 'hidden'
-  }
+function syncBodyOverflow() {
+  if (typeof document === 'undefined') return
+  const locked = bodyLocks.size > 0 || anonLockCount > 0
+  document.body.style.overflow = locked ? 'hidden' : ''
 }
 
-export function unlockBody() {
-  openModalCount = Math.max(0, openModalCount - 1)
-  if (openModalCount === 0 && typeof document !== 'undefined') {
-    document.body.style.overflow = ''
+export function lockBody(id) {
+  if (id !== undefined) {
+    bodyLocks.add(id)
+  } else {
+    anonLockCount += 1
   }
+  syncBodyOverflow()
+}
+
+export function unlockBody(id) {
+  if (id !== undefined) {
+    bodyLocks.delete(id)
+  } else {
+    anonLockCount = Math.max(0, anonLockCount - 1)
+  }
+  syncBodyOverflow()
 }
 
 export function pushModal(id) {

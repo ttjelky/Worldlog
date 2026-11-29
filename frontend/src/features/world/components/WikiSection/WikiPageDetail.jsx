@@ -1,8 +1,5 @@
 import { IconButton } from '@mui/material'
-import ArrowBackIcon from '@mui/icons-material/ArrowBack'
-import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
-import DescriptionIcon from '@mui/icons-material/Description'
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
+import { ArrowBack as ArrowBackIcon, DeleteOutlined as DeleteOutlinedIcon, Description as DescriptionIcon, EditOutlined as EditOutlinedIcon } from '../../../../shared/components/PixelIcon/icons'
 import RelationshipList from '../shared/RelationshipList'
 import { useLocations } from '../shared/locationData'
 import {
@@ -97,7 +94,7 @@ export default function WikiPageDetail({
               {statusColor && (
                 <span
                   className={styles.statusBadge}
-                  style={{ backgroundColor: `${statusColor}30`, color: '#ffffff' }}
+                  style={{ backgroundColor: `${statusColor}30`, color: 'var(--card-ink)' }}
                 >
                   {STATUS_OPTIONS[statusValue]}
                 </span>

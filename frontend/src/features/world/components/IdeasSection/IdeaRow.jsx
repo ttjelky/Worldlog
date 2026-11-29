@@ -1,6 +1,5 @@
 import { IconButton } from '@mui/material'
-import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
+import { DeleteOutlined as DeleteOutlinedIcon, EditOutlined as EditOutlinedIcon } from '../../../../shared/components/PixelIcon/icons'
 import ExpandableCard, { useExpandableCard } from '../shared/ExpandableCard'
 import RelationshipButton from '../shared/RelationshipButton'
 import LocationBadgeText from '../shared/LocationBadgeText'

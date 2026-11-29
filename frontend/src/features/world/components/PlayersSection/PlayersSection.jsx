@@ -1,13 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Avatar, Button, IconButton } from '@mui/material'
-import AddIcon from '@mui/icons-material/Add'
-import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import SearchIcon from '@mui/icons-material/Search'
+import { Add as AddIcon, DeleteOutlined as DeleteOutlinedIcon, EditOutlined as EditOutlinedIcon, Search as SearchIcon, GroupOutlined as GroupOutlinedIcon } from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import ExpandableCard, { AutoOpen, useExpandableCard } from '../shared/ExpandableCard'
+import SectionHeading, { SectionAddButton } from '../shared/SectionHeading'
 import sharedStyles from '../shared/section.module.css'
 import RelationshipButton from '../shared/RelationshipButton'
 import { useUndo } from '../../../../shared/undo/UndoProvider'
@@ -31,13 +29,13 @@ const titleTextStyle = {
   fontWeight: 500,
   letterSpacing: '-0.03em',
   lineHeight: 1.15,
-  color: '#ffffff',
+  color: 'var(--card-ink)',
 }
 
 const roleTextStyle = {
   fontSize: '15px',
   lineHeight: 1.55,
-  color: 'rgba(255, 255, 255, 0.85)',
+  color: 'var(--card-muted)',
 }
 
 function PlayerAvatar({ src, name, size, dead }) {
@@ -502,17 +500,12 @@ export default function PlayersSection({ worldId, accent, userRole }) {
   return (
     <div className={sharedStyles.card} style={{ '--accent': accent }}>
       <div className={sharedStyles.sectionHeader}>
-        <h3 className={sharedStyles.sectionTitle}>Персонажі ({players.length})</h3>
-        {canEdit && (
-          <Button
-            variant="contained"
-            size="small"
-            startIcon={<AddIcon />}
-            onClick={openNew}
-          >
-            Новий персонаж
-          </Button>
-        )}
+        <SectionHeading
+          icon={<GroupOutlinedIcon fontSize="small" />}
+          title="Персонажі"
+          count={players.length}
+        />
+        {canEdit && <SectionAddButton label="Новий персонаж" onClick={openNew} />}
       </div>
 
       {section.full && (

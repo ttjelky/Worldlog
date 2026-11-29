@@ -1,6 +1,5 @@
 import { IconButton, InputAdornment, MenuItem, TextField } from '@mui/material'
-import ClearIcon from '@mui/icons-material/Clear'
-import SearchIcon from '@mui/icons-material/Search'
+import { Clear as ClearIcon, Search as SearchIcon } from '../../../../shared/components/PixelIcon/icons'
 import { PAGE_TYPES, SORT_OPTIONS } from './wikiSchemas'
 import styles from './WikiSection.module.css'
 

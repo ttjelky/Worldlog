@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined'
+import { PlaceOutlined as PlaceOutlinedIcon } from '../../../../shared/components/PixelIcon/icons'
 import { useLocations, categoryLabel } from './locationData'
 import { segmentLocationText } from './locationSegments'
 import { useLocationViewer } from './LocationViewer'

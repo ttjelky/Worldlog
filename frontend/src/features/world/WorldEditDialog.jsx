@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle, TextField } from '@mui/material'
-import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
+import { DeleteOutlined as DeleteOutlinedIcon } from '../../shared/components/PixelIcon/icons'
 import { useNavigate } from 'react-router-dom'
 import api from '../../api'
 import { queryKeys } from '../../shared/api/queryKeys'

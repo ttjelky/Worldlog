@@ -1,11 +1,6 @@
 import { createContext, useContext, useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import ChevronLeftIcon from '@mui/icons-material/ChevronLeft'
-import ChevronRightIcon from '@mui/icons-material/ChevronRight'
-import CloseIcon from '@mui/icons-material/Close'
-import PhotoCameraOutlinedIcon from '@mui/icons-material/PhotoCameraOutlined'
-import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined'
-import LocationOnIcon from '@mui/icons-material/LocationOn'
+import { ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon, Close as CloseIcon, PhotoCameraOutlined as PhotoCameraOutlinedIcon, PlaceOutlined as PlaceOutlinedIcon, LocationOn as LocationOnIcon } from '../../../../shared/components/PixelIcon/icons'
 import { categoryLabel } from './locationData'
 import {
   hasMuiModalOpen,
@@ -50,7 +45,7 @@ export default function LocationViewerProvider({ accent = '#A63C39', children })
     if (!location) return undefined
     const modalId = modalIdRef.current
     pushModal(modalId)
-    lockBody()
+    lockBody(modalId)
     const onKey = (e) => {
       if (e.key === 'Escape') {
         if (e.defaultPrevented || !isTopModal(modalId) || hasMuiModalOpen()) return
@@ -62,7 +57,7 @@ export default function LocationViewerProvider({ accent = '#A63C39', children })
     return () => {
       document.removeEventListener('keydown', onKey)
       popModal(modalId)
-      unlockBody()
+      unlockBody(modalId)
     }
   }, [location, close])
 

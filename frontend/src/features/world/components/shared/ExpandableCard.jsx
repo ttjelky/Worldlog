@@ -1,9 +1,6 @@
 import { createContext, useContext, useMemo, useRef, useState, useCallback, useEffect } from 'react'
 import { createPortal } from 'react-dom'
-import CloseIcon from '@mui/icons-material/Close'
-import FullscreenIcon from '@mui/icons-material/Fullscreen'
-import FullscreenExitIcon from '@mui/icons-material/FullscreenExit'
-import OpenInFullIcon from '@mui/icons-material/OpenInFull'
+import { Close as CloseIcon, Fullscreen as FullscreenIcon, FullscreenExit as FullscreenExitIcon, OpenInFull as OpenInFullIcon } from '../../../../shared/components/PixelIcon/icons'
 import {
   hasMuiModalOpen,
   isTopModal,
@@ -66,6 +63,7 @@ export default function ExpandableCard({
   // так рух і розчинення ніколи не накладаються одне на одне.
   const [fading, setFading] = useState(false)
   const [rect, setRect] = useState(null)
+  const [portalTheme, setPortalTheme] = useState('light')
   const prevFocusRef = useRef(null)
   // Режим «на весь екран»: full — цільовий стан, fullAnim — активна
   // анімація переходу ('in' | 'out' | null)
@@ -103,6 +101,7 @@ export default function ExpandableCard({
     const el = cardRef.current
     if (!el) return
     prevFocusRef.current = document.activeElement
+    setPortalTheme(el.closest('[data-theme]')?.getAttribute('data-theme') || 'light')
     setRect(el.getBoundingClientRect())
     setClosing(false)
     setFading(false)
@@ -111,11 +110,9 @@ export default function ExpandableCard({
     if (fullTimer.current) clearTimeout(fullTimer.current)
     clearCloseTimer()
     setExpanded(true)
-    lockBody()
   }, [clearCloseTimer])
 
   const close = useCallback(() => {
-    unlockBody()
     if (instant) {
       clearCloseTimer()
       if (fullTimer.current) clearTimeout(fullTimer.current)
@@ -162,15 +159,16 @@ export default function ExpandableCard({
     [],
   )
 
-  // Анмаунт з відкритою модалкою (навігація) — повертаємо скрол.
-  const expandedRef = useRef(false)
-  expandedRef.current = expanded
-  useEffect(
-    () => () => {
-      if (expandedRef.current) unlockBody()
-    },
-    [],
-  )
+  // Блокування скролу body прив'язане до життєвого циклу відкритої модалки
+  // (знімається одразу на початку закриття або при анмаунті — без витоків у StrictMode).
+  useEffect(() => {
+    if (!expanded || closing) return undefined
+    const modalId = modalIdRef.current
+    lockBody(modalId)
+    return () => {
+      unlockBody(modalId)
+    }
+  }, [expanded, closing])
 
   // Сповіщаємо батька про повне закриття модалки (після анімації),
   // щоб можна було скинути внутрішній стан (редагування, чернетка).
@@ -297,6 +295,7 @@ export default function ExpandableCard({
           <ExpandableCardContext.Provider value={modalCtx}>
             <div
               className={`${styles.backdrop} ${closing ? styles.backdropClosing : ''}`}
+              data-theme={portalTheme}
               onClick={onBackdropClick}
             >
               <div

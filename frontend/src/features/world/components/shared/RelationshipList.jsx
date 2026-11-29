@@ -10,9 +10,7 @@ import {
   IconButton,
   TextField,
 } from '@mui/material'
-import AddIcon from '@mui/icons-material/Add'
-import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
-import LinkIcon from '@mui/icons-material/Link'
+import { Add as AddIcon, DeleteOutlined as DeleteOutlinedIcon, Link as LinkIcon } from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import { useDebouncedValue } from '../../../../shared/hooks/useDebouncedValue'

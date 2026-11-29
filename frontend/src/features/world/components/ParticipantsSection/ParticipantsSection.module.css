@@ -22,7 +22,7 @@
   font-size: 14px;
   font-weight: 700;
   letter-spacing: -0.01em;
-  color: rgba(255, 255, 255, 0.8);
+  color: var(--card-muted);
 }
 
 .requestsBlock {
@@ -31,18 +31,18 @@
   gap: 8px;
   margin-top: 4px;
   padding-top: 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  border-top: 1px solid var(--card-border);
 }
 
 .accessHeader :global(.MuiIconButton-root) {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.14);
+  color: var(--card-ink);
+  background: var(--card-tile);
   width: 30px;
   height: 30px;
 }
 
 .accessHeader :global(.MuiIconButton-root:hover) {
-  background: rgba(255, 255, 255, 0.26);
+  background: var(--card-tile-hover);
 }
 
 .row {
@@ -51,12 +51,12 @@
   gap: 12px;
   padding: 10px 12px;
   border-radius: 18px;
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--card-tile);
   transition: background 0.15s ease;
 }
 
 .row:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--card-tile-hover);
 }
 
 .info {
@@ -71,7 +71,7 @@
   font-family: inherit;
   font-weight: 700;
   font-size: 16px;
-  color: #ffffff;
+  color: var(--card-ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -91,13 +91,13 @@
 }
 
 .roleEditor {
-  background: rgba(255, 255, 255, 0.2);
-  color: #ffffff;
+  background: var(--card-tile-hover);
+  color: var(--card-ink);
 }
 
 .roleViewer {
-  background: rgba(255, 255, 255, 0.1);
-  color: rgba(255, 255, 255, 0.75);
+  background: var(--card-tile);
+  color: var(--card-muted);
 }
 
 .actions {
@@ -107,11 +107,11 @@
 }
 
 .actions :global(.MuiIconButton-root) {
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--card-muted);
 }
 
 .actions :global(.MuiIconButton-root:hover) {
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--card-tile);
 }
 
 /* Search results dropdown */
@@ -164,7 +164,7 @@
   font-size: 11px;
   font-weight: 600;
   background: #e8855a;
-  color: #ffffff;
+  color: var(--card-ink);
 }
 
 /* Selected user chip */

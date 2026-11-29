@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@mui/material'
-import AddIcon from '@mui/icons-material/Add'
-import SearchIcon from '@mui/icons-material/Search'
+import { Add as AddIcon, Search as SearchIcon, LightbulbOutlined as LightbulbOutlinedIcon } from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import { useUndo } from '../../../../shared/undo/UndoProvider'
 import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
+import SectionHeading, { SectionAddButton } from '../shared/SectionHeading'
 import sharedStyles from '../shared/section.module.css'
 import { useExpandableCard } from '../shared/ExpandableCard'
 import { useLocations } from '../shared/locationData'
@@ -225,12 +225,12 @@ export default function IdeasSection({ worldId, accent, userRole }) {
   return (
     <div className={sharedStyles.card} style={{ '--accent': accent }}>
       <div className={sharedStyles.sectionHeader}>
-        <h3 className={sharedStyles.sectionTitle}>Ідеї ({ideas.length})</h3>
-        {canEdit && (
-          <Button variant="contained" size="small" startIcon={<AddIcon />} onClick={openNew}>
-            Нова ідея
-          </Button>
-        )}
+        <SectionHeading
+          icon={<LightbulbOutlinedIcon fontSize="small" />}
+          title="Ідеї"
+          count={ideas.length}
+        />
+        {canEdit && <SectionAddButton label="Нова ідея" onClick={openNew} />}
       </div>
 
       {section.full && (

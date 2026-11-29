@@ -1,9 +1,10 @@
 import { Suspense, lazy, useCallback, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { IconButton } from '@mui/material'
-import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
+import { DeleteOutlined as DeleteOutlinedIcon, HubOutlined as HubOutlinedIcon } from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
+import SectionHeading from '../shared/SectionHeading'
 import sharedStyles from '../shared/section.module.css'
 import { useExpandableCard } from '../shared/ExpandableCard'
 import { useLocationViewer } from '../shared/LocationViewer'
@@ -88,8 +89,11 @@ export default function RelationshipsSection({ worldId, accent, userRole }) {
   return (
     <div className={sharedStyles.card} style={{ '--accent': accent }}>
       <div className={sharedStyles.sectionHeader}>
-        <h3 className={sharedStyles.sectionTitle}>Зв&apos;язки</h3>
-        <div style={{ display: 'inline-flex', gap: 4, background: 'rgba(255,255,255,0.16)', padding: 3, borderRadius: 999 }}>
+        <SectionHeading
+          icon={<HubOutlinedIcon fontSize="small" />}
+          title="Звʼязки"
+        />
+        <div style={{ display: 'inline-flex', gap: 4, background: 'var(--card-accent-soft)', padding: 3, borderRadius: 999 }}>
           {[
             ['graph', 'Граф'],
             ['list', 'Список'],
@@ -106,8 +110,8 @@ export default function RelationshipsSection({ worldId, accent, userRole }) {
                 fontSize: 12,
                 fontWeight: 600,
                 cursor: 'pointer',
-                background: view === mode ? '#ffffff' : 'transparent',
-                color: view === mode ? '#1d1a22' : 'rgba(255,255,255,0.85)',
+                background: view === mode ? 'var(--accent)' : 'transparent',
+                color: view === mode ? '#ffffff' : 'var(--card-ink)',
               }}
             >
               {label}
@@ -151,8 +155,8 @@ export default function RelationshipsSection({ worldId, accent, userRole }) {
                     gap: 8,
                     padding: '10px 12px',
                     borderRadius: 14,
-                    background: 'rgba(255,255,255,0.12)',
-                    color: '#ffffff',
+                    background: 'var(--card-tile)',
+                    color: 'var(--card-ink)',
                     fontSize: 14,
                   }}
                 >
@@ -168,7 +172,7 @@ export default function RelationshipsSection({ worldId, accent, userRole }) {
                       size="small"
                       aria-label="Видалити зв'язок"
                       onClick={() => deleteRel.mutate(r.id)}
-                      sx={{ color: 'rgba(255,255,255,0.85)' }}
+                      sx={{ color: 'var(--card-muted)' }}
                     >
                       <DeleteOutlinedIcon fontSize="small" />
                     </IconButton>

@@ -1,16 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Button, IconButton } from '@mui/material'
-import AddIcon from '@mui/icons-material/Add'
-import ChevronLeftIcon from '@mui/icons-material/ChevronLeft'
-import ChevronRightIcon from '@mui/icons-material/ChevronRight'
-import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import SearchIcon from '@mui/icons-material/Search'
+import { Add as AddIcon, ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon, DeleteOutlined as DeleteOutlinedIcon, EditOutlined as EditOutlinedIcon, Search as SearchIcon, PlaceOutlined as PlaceOutlinedIcon } from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import { useUndo } from '../../../../shared/undo/UndoProvider'
 import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
+import SectionHeading, { SectionAddButton } from '../shared/SectionHeading'
 import sharedStyles from '../shared/section.module.css'
 import ExpandableCard, { useExpandableCard } from '../shared/ExpandableCard'
 import { categoryLabel, locationCategories, useLocations } from '../shared/locationData'
@@ -347,7 +343,11 @@ export default function LocationsSection({ worldId, accent, userRole }) {
       onMouseLeave={() => setPaused(false)}
     >
       <div className={sharedStyles.sectionHeader}>
-        <h3 className={sharedStyles.sectionTitle}>Локації ({locations.length})</h3>
+        <SectionHeading
+          icon={<PlaceOutlinedIcon fontSize="small" />}
+          title="Локації"
+          count={locations.length}
+        />
         <div className={styles.headerActions}>
           {isCarousel && (
             <div className={styles.carouselNav}>
@@ -369,11 +369,7 @@ export default function LocationsSection({ worldId, accent, userRole }) {
               </button>
             </div>
           )}
-          {canEdit && (
-            <Button variant="contained" size="small" startIcon={<AddIcon />} onClick={openNew}>
-              Нова локація
-            </Button>
-          )}
+          {canEdit && <SectionAddButton label="Нова локація" onClick={openNew} />}
         </div>
       </div>
 
