@@ -1,4 +1,3 @@
-import { IconButton, InputAdornment, MenuItem, TextField } from '@mui/material'
 import { Clear as ClearIcon, Search as SearchIcon } from '../../../../shared/components/PixelIcon/icons'
 import { PAGE_TYPES, SORT_OPTIONS } from './wikiSchemas'
 import styles from './WikiSection.module.css'
@@ -16,48 +15,42 @@ export default function WikiToolbar({
   return (
     <div className={styles.toolbar}>
       <div className={styles.toolbarRow}>
-        <TextField
-          className={styles.searchInput}
-          size="small"
-          placeholder="Пошук у вікі…"
-          value={search}
-          onChange={(e) => onSearchChange(e.target.value)}
-          slotProps={{
-            input: {
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon />
-                </InputAdornment>
-              ),
-              endAdornment: search ? (
-                <InputAdornment position="end">
-                  <IconButton
-                    size="small"
-                    aria-label="Очистити пошук"
-                    onClick={() => onSearchChange('')}
-                  >
-                    <ClearIcon fontSize="small" />
-                  </IconButton>
-                </InputAdornment>
-              ) : null,
-            },
-          }}
-        />
-        <TextField
+        <label className={styles.searchWrap}>
+          <SearchIcon className={styles.searchIcon} aria-hidden="true" />
+          <input
+            type="text"
+            className={styles.searchField}
+            placeholder="Пошук у книзі…"
+            aria-label="Пошук у вікі"
+            value={search}
+            onChange={(e) => onSearchChange(e.target.value)}
+          />
+          {search && (
+            <button
+              type="button"
+              className={styles.searchClearBtn}
+              aria-label="Очистити пошук"
+              onClick={() => onSearchChange('')}
+            >
+              <ClearIcon sx={{ fontSize: 15 }} />
+            </button>
+          )}
+        </label>
+
+        <select
           className={styles.sortSelect}
-          select
-          size="small"
           value={sort}
           onChange={(e) => onSortChange(e.target.value)}
           aria-label="Сортування сторінок"
         >
           {SORT_OPTIONS.map((o) => (
-            <MenuItem key={o.value} value={o.value}>
+            <option key={o.value} value={o.value}>
               {o.label}
-            </MenuItem>
+            </option>
           ))}
-        </TextField>
+        </select>
       </div>
+
       <div className={styles.filterChips} role="group" aria-label="Фільтр за типом">
         {PAGE_TYPES.map(([value, label]) => (
           <button

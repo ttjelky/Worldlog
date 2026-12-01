@@ -1,18 +1,10 @@
 // @vitest-environment jsdom
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  within,
-  cleanup,
-} from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import api from '../../../../api'
-import ExpandableCard from '../shared/ExpandableCard'
 import UndoProvider from '../../../../shared/undo/UndoProvider'
 import FeedbackProvider from '../../../../shared/feedback/FeedbackProvider'
 import WikiSection from './WikiSection'
@@ -35,6 +27,19 @@ const pages = [
     created_at: '2026-01-01',
     updated_at: '2026-01-02',
   },
+  {
+    id: 2,
+    world: 1,
+    title: 'Замок',
+    page_type: 'location',
+    emoji: '',
+    infobox: {},
+    tags: '',
+    world_date: '',
+    content: 'Стародавня фортеця на півночі.',
+    created_at: '2026-01-01',
+    updated_at: '2026-01-01',
+  },
 ]
 
 function mockApi() {
@@ -51,9 +56,11 @@ function setup() {
       <QueryClientProvider client={qc}>
         <UndoProvider>
           <FeedbackProvider>
-            <ExpandableCard>
-              <WikiSection worldId="1" accent="#a33" userRole="owner" />
-            </ExpandableCard>
+            <WikiSection
+              worldId="1"
+              userRole="owner"
+              world={{ name: 'Світ Елдер', owner_username: 'steve' }}
+            />
           </FeedbackProvider>
         </UndoProvider>
       </QueryClientProvider>
@@ -61,49 +68,64 @@ function setup() {
   )
 }
 
-async function openModal() {
-  fireEvent.click(screen.getByLabelText('Розгорнути картку'))
-  return screen.findByRole('dialog')
-}
-
-describe('WikiSection', () => {
+describe('WikiSection (Minecraft Book)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockApi()
   })
   afterEach(() => cleanup())
 
-  it('warns about duplicate title and blocks save', async () => {
+  it('renders cover page and table of contents with dotted entries', async () => {
     setup()
-    const dialog = await openModal()
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Нова сторінка' }))
-    // Редактор чернетки — окремим порталом, назва — bare-редактор
+    expect(screen.getByText('Світ Елдер')).not.toBeNull()
+    expect(screen.getByText('Зміст:')).not.toBeNull()
+    expect(await screen.findByText('Дракон')).not.toBeNull()
+    expect(screen.getByText('Замок')).not.toBeNull()
+  })
+
+  it('warns about duplicate title and blocks save in inline book editor', async () => {
+    setup()
+    await screen.findByText('Дракон')
+    fireEvent.click(screen.getByRole('button', { name: /Нова сторінка/ }))
+
     const titleEl = await screen.findByLabelText('Назва сторінки')
     titleEl.textContent = 'дракон'
     fireEvent.input(titleEl, {})
+
     await waitFor(() => {
-      expect(screen.getByText('Сторінка з такою назвою вже існує — обери іншу.'))
-        .not.toBeNull()
+      expect(screen.getByText('Сторінка з такою назвою вже існує — обери іншу.')).not.toBeNull()
     })
     expect(screen.getByRole('button', { name: 'Створити' }).disabled).toBe(true)
     expect(api.post).not.toHaveBeenCalled()
-    // Іконка типу — зліва від назви, емодзі-пікера більше немає
     expect(screen.queryByLabelText('Емодзі')).toBeNull()
     expect(screen.getByRole('group', { name: 'Тип сторінки' })).not.toBeNull()
   })
 
-  it('creates a page from a broken link with prefilled title', async () => {
+  it('opens article spread from TOC and creates page from a broken link with prefilled title', async () => {
     setup()
-    const dialog = await openModal()
-    await within(dialog).findByText('Дракон')
-    fireEvent.click(within(dialog).getByText('Дракон'))
-    // Деталі сторінки відкрились у модалці (кнопка «Назад» є лише там)
-    await within(dialog).findByRole('button', { name: 'Назад' })
-    fireEvent.click(within(dialog).getByText('Нова'))
-    // Чернетка з підставленою назвою — окремим порталом
+    fireEvent.click(await screen.findByRole('button', { name: 'Відкрити сторінку «Дракон»' }))
+
+    // Розворот статті відкрився (є кнопка повернення до Змісту)
+    await screen.findByRole('button', { name: 'Зміст' })
+    fireEvent.click(screen.getByText('Нова'))
+
     const titleEl = await screen.findByLabelText('Назва сторінки')
     await waitFor(() => {
       expect(titleEl.textContent).toBe('Нова')
     })
+  })
+
+  it('flips between articles using bottom page corners', async () => {
+    setup()
+    fireEvent.click(await screen.findByRole('button', { name: 'Відкрити сторінку «Дракон»' }))
+    await screen.findByRole('button', { name: 'Зміст' })
+
+    // Перегортаємо правим куточком на наступну статтю («Замок»)
+    fireEvent.click(screen.getByRole('button', { name: 'Наступна: Замок' }))
+    expect(await screen.findByText('Стародавня фортеця на півночі.')).not.toBeNull()
+
+    // Перегортаємо лівим куточком назад на «Дракон»
+    fireEvent.click(screen.getByRole('button', { name: 'Попередня: Дракон' }))
+    expect(await screen.findByText('Нова')).not.toBeNull()
   })
 })

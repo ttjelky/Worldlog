@@ -1,37 +1,27 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { MenuBookOutlined as MenuBookOutlinedIcon } from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
-import SectionHeading, { SectionAddButton, SectionExpandButton } from '../shared/SectionHeading'
-import sharedStyles from '../shared/section.module.css'
-import { useExpandableCard } from '../shared/ExpandableCard'
 import { useUndo } from '../../../../shared/undo/UndoProvider'
 import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
 import RelationshipsSection, {
   OPEN_WIKI_PAGE_EVENT,
 } from '../RelationshipsSection/RelationshipsSection'
-import WikiEditor, { NewPageCard } from './WikiEditor'
-import WikiPageDetail from './WikiPageDetail'
-import WikiToolbar from './WikiToolbar'
-import {
-  cleanWikiTitle,
-  emptyWikiForm,
-  extractTitles,
-  formatWikiDate,
-  INFOBOX_SCHEMAS,
-  PAGE_TYPE_LABELS,
-  renderWikiContent,
-  snippetOf,
-  WikiTypeIcon,
-} from './wikiSchemas'
-import styles from './WikiSection.module.css'
+import WikiBookFrame from './WikiBookFrame'
+import { WikiBookCoverPage, WikiBookTocPage } from './WikiBookToc'
+import { WikiEditorLeft, WikiEditorRight } from './WikiEditor'
+import { WikiPageDetailLeft, WikiPageDetailRight } from './WikiPageDetail'
+import { cleanWikiTitle, emptyWikiForm, extractTitles, INFOBOX_SCHEMAS } from './wikiSchemas'
 
-export default function WikiSection({ worldId, accent, userRole }) {
+const TOC_PAGE_SIZE = 10
+const BOOK_ACCENT = '#74361C'
+
+export default function WikiSection({ worldId, userRole, world = null }) {
   const qc = useQueryClient()
-  const section = useExpandableCard()
+  const sectionRef = useRef(null)
 
   const [tab, setTab] = useState('pages') // 'pages' | 'graph' | 'list'
+  const [tocPage, setTocPage] = useState(0)
   const [selectedPage, setSelectedPage] = useState(null)
   const [editingPage, setEditingPage] = useState(null)
   const [creating, setCreating] = useState(false)
@@ -43,17 +33,7 @@ export default function WikiSection({ worldId, accent, userRole }) {
   const [search, setSearch] = useState('')
   const [activeTypes, setActiveTypes] = useState([])
   const [sort, setSort] = useState('updated')
-  const canEdit = userRole && userRole !== 'viewer'
-  const prevModal = useRef(section.modal)
-
-  useEffect(() => {
-    if (prevModal.current && !section.modal) {
-      setSelectedPage(null)
-      setEditingPage(null)
-      setCreating(false)
-    }
-    prevModal.current = section.modal
-  }, [section.modal])
+  const canEdit = Boolean(userRole && userRole !== 'viewer')
 
   const { data: pages = [] } = useQuery({
     queryKey: queryKeys.wiki(worldId),
@@ -77,7 +57,12 @@ export default function WikiSection({ worldId, accent, userRole }) {
     },
     onError: (err) => {
       const data = err?.response?.data
-      notify(data?.title?.[0] || data?.cover_image?.[0] || data?.detail || 'Не вдалося зберегти сторінку вікі')
+      notify(
+        data?.title?.[0] ||
+          data?.cover_image?.[0] ||
+          data?.detail ||
+          'Не вдалося зберегти сторінку вікі',
+      )
     },
   })
 
@@ -118,22 +103,35 @@ export default function WikiSection({ worldId, accent, userRole }) {
     })
   }, [pages, activeTypes, search, sort])
 
-  const referencedBy = useMemo(() => {
-    if (!selectedPage) return []
-    const title = selectedPage.title.toLowerCase()
-    return pages.filter(
-      (p) =>
-        p.id !== selectedPage.id &&
-        extractTitles(p.content).some((t) => t.toLowerCase() === title),
-    )
+  const totalTocPages = Math.max(1, Math.ceil(filteredPages.length / TOC_PAGE_SIZE))
+  const safeTocPage = Math.min(tocPage, totalTocPages - 1)
+  const tocSlice = useMemo(
+    () => filteredPages.slice(safeTocPage * TOC_PAGE_SIZE, (safeTocPage + 1) * TOC_PAGE_SIZE),
+    [filteredPages, safeTocPage],
+  )
+
+  // Актуальний об'єкт вибраної сторінки (одразу підхоплює оновлення з кешу)
+  const activePage = useMemo(() => {
+    if (!selectedPage) return null
+    return pages.find((p) => p.id === selectedPage.id) || selectedPage
   }, [pages, selectedPage])
 
+  const referencedBy = useMemo(() => {
+    if (!activePage) return []
+    const title = activePage.title.toLowerCase()
+    return pages.filter(
+      (p) =>
+        p.id !== activePage.id &&
+        extractTitles(p.content).some((t) => t.toLowerCase() === title),
+    )
+  }, [pages, activePage])
+
   const nestedChildren = useMemo(() => {
-    if (!selectedPage) return []
-    const title = selectedPage.title.toLowerCase()
+    if (!activePage) return []
+    const title = activePage.title.toLowerCase()
     const out = []
     pages.forEach((p) => {
-      if (p.id === selectedPage.id) return
+      if (p.id === activePage.id) return
       const inf = p.infobox || {}
       ;(INFOBOX_SCHEMAS[p.page_type] || []).forEach((field) => {
         const tokens = String(inf[field.key] || '')
@@ -143,9 +141,7 @@ export default function WikiSection({ worldId, accent, userRole }) {
       })
     })
     return out
-  }, [pages, selectedPage])
-
-  const visiblePages = section.modal ? filteredPages : filteredPages.slice(0, 4)
+  }, [pages, activePage])
 
   const openNew = () => {
     setTab('pages')
@@ -153,13 +149,16 @@ export default function WikiSection({ worldId, accent, userRole }) {
     setForm({ ...emptyWikiForm, cover_image: null, cover_image_clear: false })
     setCreating(true)
   }
+
   const openNewWithTitle = (title) => {
     setTab('pages')
     setEditingPage(null)
     setForm({ ...emptyWikiForm, title, cover_image: null, cover_image_clear: false })
     setCreating(true)
   }
+
   const openEdit = (page) => {
+    setTab('pages')
     setCreating(false)
     setEditingPage(page)
     setForm({
@@ -174,6 +173,7 @@ export default function WikiSection({ worldId, accent, userRole }) {
       cover_image_clear: false,
     })
   }
+
   const discardEdit = () => setEditingPage(null)
   const discardCreate = () => {
     setCreating(false)
@@ -228,32 +228,34 @@ export default function WikiSection({ worldId, accent, userRole }) {
       { onSuccess: () => setEditingPage(null) },
     )
   }
-  const saveCreate = (close) => {
+
+  const saveCreate = () => {
     if (!cleanWikiTitle(form.title) || mutation.isPending || isDuplicateTitle) return
     mutation.mutate(
       { id: null, payload: buildPayload(form) },
       {
         onSuccess: (res) => {
           setCreating(false)
-          if (res?.data && section.modal) setSelectedPage(res.data)
-          close?.()
+          if (res?.data) setSelectedPage(res.data)
         },
       },
     )
   }
 
-  const openPage = (page) => {
+  const openPage = useCallback((page) => {
     setTab('pages')
     setCreating(false)
     setEditingPage(null)
     setSelectedPage(page)
-    if (!section.modal) section.open()
-  }
+  }, [])
 
-  const openPageById = (id) => {
-    const page = pages.find((p) => p.id === id)
-    if (page) openPage(page)
-  }
+  const openPageById = useCallback(
+    (id) => {
+      const page = pages.find((p) => p.id === id)
+      if (page) openPage(page)
+    },
+    [pages, openPage],
+  )
 
   useEffect(() => {
     const handler = (e) => {
@@ -262,276 +264,264 @@ export default function WikiSection({ worldId, accent, userRole }) {
       if (page) {
         if (typeof e.detail === 'object' && e.detail) e.detail.handled = true
         openPage(page)
+        sectionRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
       }
     }
     window.addEventListener(OPEN_WIKI_PAGE_EVENT, handler)
     return () => window.removeEventListener(OPEN_WIKI_PAGE_EVENT, handler)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pages, section])
+  }, [pages, openPage])
 
-  const toggleType = (value) =>
-    setActiveTypes(
-      activeTypes.includes(value)
-        ? activeTypes.filter((t) => t !== value)
-        : [...activeTypes, value],
+  const toggleType = (value) => {
+    setTocPage(0)
+    setActiveTypes((cur) =>
+      cur.includes(value) ? cur.filter((t) => t !== value) : [...cur, value],
     )
+  }
+
+  const handleSearchChange = (val) => {
+    setTocPage(0)
+    setSearch(val)
+  }
+
+  const handleSortChange = (val) => {
+    setTocPage(0)
+    setSort(val)
+  }
 
   const hasActiveFilters = activeTypes.length > 0 || search.trim() !== ''
   const resetFilters = () => {
+    setTocPage(0)
     setActiveTypes([])
     setSearch('')
   }
 
+  const handleTabChange = (nextTab) => {
+    setTab(nextTab)
+    if (nextTab !== 'pages') {
+      setEditingPage(null)
+      setCreating(false)
+    }
+  }
+
+  // Навігація перегортанням куточків книги
+  const navList = filteredPages.length > 0 ? filteredPages : pages
+  const activeIdx = activePage ? navList.findIndex((p) => p.id === activePage.id) : -1
+  const isEditing = creating || Boolean(editingPage)
+
+  let onPrev = null
+  let onNext = null
+  let prevLabel = 'Попередня сторінка'
+  let nextLabel = 'Наступна сторінка'
+  let leftPageNum = 1
+  let rightPageNum = 2
+
+  if (tab === 'pages' && !isEditing) {
+    if (activePage) {
+      const spreadIndex = activeIdx >= 0 ? activeIdx : 0
+      const baseNum = totalTocPages * 2 + 1 + spreadIndex * 2
+      leftPageNum = baseNum
+      rightPageNum = baseNum + 1
+
+      if (activeIdx > 0) {
+        onPrev = () => openPage(navList[activeIdx - 1])
+        prevLabel = `Попередня: ${navList[activeIdx - 1].title}`
+      } else {
+        onPrev = () => setSelectedPage(null)
+        prevLabel = 'Повернутися до змісту'
+      }
+
+      if (activeIdx >= 0 && activeIdx < navList.length - 1) {
+        onNext = () => openPage(navList[activeIdx + 1])
+        nextLabel = `Наступна: ${navList[activeIdx + 1].title}`
+      }
+    } else {
+      leftPageNum = safeTocPage * 2 + 1
+      rightPageNum = safeTocPage * 2 + 2
+
+      if (safeTocPage > 0) {
+        onPrev = () => setTocPage((p) => Math.max(0, p - 1))
+        prevLabel = 'Попередній аркуш змісту'
+      }
+      if (safeTocPage < totalTocPages - 1) {
+        onNext = () => setTocPage((p) => Math.min(totalTocPages - 1, p + 1))
+        nextLabel = 'Наступний аркуш змісту'
+      } else if (filteredPages.length > 0) {
+        onNext = () => openPage(filteredPages[0])
+        nextLabel = `Читати: ${filteredPages[0].title}`
+      }
+    }
+  } else if (isEditing) {
+    leftPageNum = null
+    rightPageNum = null
+  }
+
+  // Клавіатурне перегортання (ArrowLeft / ArrowRight), коли фокус не в полі введення
+  useEffect(() => {
+    if (tab !== 'pages' || isEditing) return undefined
+    const onKeyDown = (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+      const tag = document.activeElement?.tagName
+      if (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        document.activeElement?.isContentEditable
+      ) {
+        return
+      }
+      if (e.key === 'ArrowLeft' && onPrev) {
+        onPrev()
+      } else if (e.key === 'ArrowRight' && onNext) {
+        onNext()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [tab, isEditing, onPrev, onNext])
+
+  let leftPage = null
+  let rightPage = null
+  let fullSpread = null
+
+  if (tab !== 'pages') {
+    fullSpread = (
+      <RelationshipsSection
+        worldId={worldId}
+        accent={BOOK_ACCENT}
+        userRole={userRole}
+        embedded
+        forcedView={tab}
+        onOpenWikiPage={openPageById}
+      />
+    )
+  } else if (creating) {
+    leftPage = (
+      <WikiEditorLeft
+        worldId={worldId}
+        form={form}
+        setForm={setForm}
+        isNew
+        duplicate={isDuplicateTitle}
+        onCtrlEnter={saveCreate}
+      />
+    )
+    rightPage = (
+      <WikiEditorRight
+        worldId={worldId}
+        form={form}
+        setForm={setForm}
+        saving={mutation.isPending}
+        isNew
+        duplicate={isDuplicateTitle}
+        existingPages={pages}
+        onSave={saveCreate}
+        onCancel={discardCreate}
+      />
+    )
+  } else if (editingPage) {
+    leftPage = (
+      <WikiEditorLeft
+        worldId={worldId}
+        form={form}
+        setForm={setForm}
+        isNew={false}
+        duplicate={isDuplicateTitle}
+        currentCoverUrl={editingPage.cover_image || null}
+        onCtrlEnter={saveEdit}
+      />
+    )
+    rightPage = (
+      <WikiEditorRight
+        worldId={worldId}
+        form={form}
+        setForm={setForm}
+        saving={mutation.isPending}
+        isNew={false}
+        duplicate={isDuplicateTitle}
+        existingPages={pages}
+        onSave={saveEdit}
+        onCancel={discardEdit}
+      />
+    )
+  } else if (activePage) {
+    leftPage = (
+      <WikiPageDetailLeft
+        page={activePage}
+        worldId={worldId}
+        canEdit={canEdit}
+        titleIndex={titleIndex}
+        nestedChildren={nestedChildren}
+        referencedBy={referencedBy}
+        onBack={() => setSelectedPage(null)}
+        onEdit={openEdit}
+        onDelete={(p) => {
+          deletePage(p)
+          setSelectedPage(null)
+        }}
+        onOpenPage={openPage}
+      />
+    )
+    rightPage = (
+      <WikiPageDetailRight
+        page={activePage}
+        worldId={worldId}
+        canEdit={canEdit}
+        titleIndex={titleIndex}
+        onOpenPage={openPage}
+        onCreateMissing={openNewWithTitle}
+        onEdit={openEdit}
+      />
+    )
+  } else {
+    const firstArticlePageNum = totalTocPages * 2 + 1 + safeTocPage * TOC_PAGE_SIZE * 2
+    leftPage = (
+      <WikiBookCoverPage
+        world={world}
+        totalPages={pages.length}
+        canEdit={canEdit}
+        onCreateNew={openNew}
+        search={search}
+        onSearchChange={handleSearchChange}
+        sort={sort}
+        onSortChange={handleSortChange}
+        activeTypes={activeTypes}
+        onToggleType={toggleType}
+        hasActiveFilters={hasActiveFilters}
+        onResetFilters={resetFilters}
+      />
+    )
+    rightPage = (
+      <WikiBookTocPage
+        pages={tocSlice}
+        totalCount={pages.length}
+        tocPageIndex={safeTocPage}
+        totalTocPages={totalTocPages}
+        pageNumberOffset={firstArticlePageNum}
+        canEdit={canEdit}
+        hasActiveFilters={hasActiveFilters}
+        onOpenPage={openPage}
+        onResetFilters={resetFilters}
+        onCreateNew={openNew}
+      />
+    )
+  }
+
   return (
-    <div className={sharedStyles.card} style={{ '--accent': accent }}>
-      <div className={sharedStyles.sectionHeader}>
-        <SectionHeading
-          icon={<MenuBookOutlinedIcon fontSize="small" />}
-          title="Вікі"
-          count={pages.length}
-        />
-        <div className={sharedStyles.sectionActions}>
-          <div
-            role="tablist"
-            aria-label="Режим Вікі"
-            style={{
-              display: 'inline-flex',
-              background: 'var(--card-tile)',
-              borderRadius: 999,
-              padding: 2,
-              gap: 2,
-            }}
-          >
-            {[
-              ['pages', 'Сторінки'],
-              ['graph', 'Граф'],
-              ['list', "Зв'язки"],
-            ].map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={tab === id}
-                onClick={() => {
-                  setTab(id)
-                  if (id !== 'pages') {
-                    setSelectedPage(null)
-                    setEditingPage(null)
-                    setCreating(false)
-                  }
-                }}
-                style={{
-                  border: 'none',
-                  borderRadius: 999,
-                  padding: '4px 10px',
-                  fontSize: 12,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  fontFamily: 'inherit',
-                  background: tab === id ? 'var(--accent)' : 'transparent',
-                  color: tab === id ? '#fff' : 'var(--card-muted)',
-                  transition: 'background 0.15s ease, color 0.15s ease',
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          {tab === 'pages' && canEdit && (
-            <SectionAddButton label="Нова сторінка" onClick={openNew} />
-          )}
-          <SectionExpandButton />
-        </div>
-      </div>
-
-      {tab !== 'pages' ? (
-        <RelationshipsSection
-          worldId={worldId}
-          accent={accent}
-          userRole={userRole}
-          embedded
-          forcedView={tab}
-          onOpenWikiPage={openPageById}
-        />
-      ) : (
-        <div
-          className={`${sharedStyles.body} ${styles.wikiContent} ${
-            section.modal ? styles.wikiContentFull : ''
-          }`}
-        >
-          {section.modal && creating ? (
-            <WikiEditor
-              worldId={worldId}
-              accent={accent}
-              form={form}
-              setForm={setForm}
-              saving={mutation.isPending}
-              isNew
-              duplicate={isDuplicateTitle}
-              existingPages={pages}
-              onSave={() => saveCreate()}
-              onCancel={discardCreate}
-            />
-          ) : section.modal && selectedPage ? (
-            editingPage ? (
-              <WikiEditor
-                worldId={worldId}
-                accent={accent}
-                form={form}
-                setForm={setForm}
-                saving={mutation.isPending}
-                isNew={false}
-                duplicate={isDuplicateTitle}
-                currentCoverUrl={editingPage.cover_image || null}
-                existingPages={pages}
-                onSave={saveEdit}
-                onCancel={discardEdit}
-              />
-            ) : (
-              <WikiPageDetail
-                page={selectedPage}
-                worldId={worldId}
-                canEdit={canEdit}
-                titleIndex={titleIndex}
-                nestedChildren={nestedChildren}
-                referencedBy={referencedBy}
-                onBack={() => setSelectedPage(null)}
-                onEdit={openEdit}
-                onDelete={(p) => {
-                  deletePage(p)
-                  setSelectedPage(null)
-                }}
-                onOpenPage={openPage}
-                onCreateMissing={openNewWithTitle}
-              />
-            )
-          ) : (
-            <>
-              {(section.modal || section.full) && (
-                <WikiToolbar
-                  search={search}
-                  onSearchChange={setSearch}
-                  sort={sort}
-                  onSortChange={setSort}
-                  activeTypes={activeTypes}
-                  onToggleType={toggleType}
-                  hasActiveFilters={hasActiveFilters}
-                  onResetFilters={resetFilters}
-                />
-              )}
-
-              <div className={`${styles.pagesGrid} ${section.full ? styles.pagesGridWide : ''}`}>
-                {canEdit && creating && !section.modal && (
-                  <NewPageCard
-                    worldId={worldId}
-                    accent={accent}
-                    form={form}
-                    setForm={setForm}
-                    saving={mutation.isPending}
-                    duplicate={isDuplicateTitle}
-                    onSave={saveCreate}
-                    onDiscard={discardCreate}
-                  />
-                )}
-                {visiblePages.map((page) => (
-                  <div
-                    key={page.id}
-                    className={styles.pageCard}
-                    role="link"
-                    tabIndex={0}
-                    aria-label={`Відкрити сторінку «${page.title}»`}
-                    onClick={() => openPage(page)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault()
-                        openPage(page)
-                      }
-                    }}
-                  >
-                    <div
-                      className={styles.pageCardThumb}
-                      style={
-                        page.cover_image
-                          ? {
-                              backgroundImage: `linear-gradient(to top, rgba(0,0,0,0.6), rgba(0,0,0,0.15)), url(${page.cover_image})`,
-                              backgroundSize: 'cover',
-                              backgroundPosition: 'center',
-                            }
-                          : undefined
-                      }
-                    >
-                      {!page.cover_image && (
-                        <span className={styles.pageCardEmoji}>
-                          <WikiTypeIcon type={page.page_type} fontSize={34} />
-                        </span>
-                      )}
-                      <span className={styles.pageCardType}>
-                        {PAGE_TYPE_LABELS[page.page_type] || page.page_type}
-                      </span>
-                    </div>
-                    <div className={styles.pageCardTitle}>{page.title}</div>
-                    {page.content && (
-                      <div className={styles.pageCardSnippet}>
-                        {renderWikiContent(
-                          snippetOf(page.content),
-                          titleIndex,
-                          openPage,
-                          canEdit ? openNewWithTitle : undefined,
-                        )}
-                      </div>
-                    )}
-                    <div className={styles.pageCardFooter}>
-                      {page.tags && (
-                        <span className={styles.tagRow}>
-                          {page.tags
-                            .split(',')
-                            .map((t) => t.trim())
-                            .filter(Boolean)
-                            .slice(0, 2)
-                            .map((t, i) => (
-                              <span key={i} className={styles.tag}>
-                                #{t}
-                              </span>
-                            ))}
-                        </span>
-                      )}
-                      <span className={styles.pageCardUpdated}>
-                        {formatWikiDate(page.updated_at)}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-                {filteredPages.length === 0 && !creating && (
-                  <p className={styles.emptyState}>
-                    {pages.length === 0
-                      ? canEdit
-                        ? 'Вікі ще порожня. Додай першу сторінку.'
-                        : 'Вікі ще порожня.'
-                      : 'Нічого не знайдено.'}
-                    {pages.length > 0 && hasActiveFilters && (
-                      <button
-                        type="button"
-                        className={styles.emptyReset}
-                        onClick={resetFilters}
-                      >
-                        Скинути пошук і фільтри
-                      </button>
-                    )}
-                  </p>
-                )}
-              </div>
-
-              {!section.modal && filteredPages.length > 4 && (
-                <div className={styles.showAllWrap}>
-                  <button type="button" className={styles.showAllBtn} onClick={section.open}>
-                    Показати всі ({filteredPages.length})
-                  </button>
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      )}
+    <div ref={sectionRef}>
+      <WikiBookFrame
+        tab={tab}
+        onTabChange={handleTabChange}
+        pagesCount={pages.length}
+        leftPage={leftPage}
+        rightPage={rightPage}
+        fullSpread={fullSpread}
+        leftPageNum={leftPageNum}
+        rightPageNum={rightPageNum}
+        onPrev={onPrev}
+        onNext={onNext}
+        prevLabel={prevLabel}
+        nextLabel={nextLabel}
+      />
     </div>
   )
 }

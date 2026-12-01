@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
-import sharedStyles from '../shared/section.module.css'
-import ExpandableCard, { AutoOpen } from '../shared/ExpandableCard'
 import LocationRichTextEditor from '../shared/LocationRichTextEditor'
 import {
   cleanWikiTitle,
@@ -13,31 +11,32 @@ import {
 import styles from './WikiSection.module.css'
 
 const titleTextStyle = {
-  fontSize: 'clamp(24px, 4vw, 36px)',
-  fontWeight: 500,
-  letterSpacing: '-0.03em',
+  fontFamily: "'Minecraft Ten', 'Inter', sans-serif",
+  fontSize: 'clamp(22px, 2.4vw, 32px)',
+  fontWeight: 400,
+  letterSpacing: '0.02em',
   lineHeight: 1.15,
-  color: 'var(--card-ink)',
+  color: '#7B583D',
 }
 
 const contentTextStyle = {
-  fontSize: '15px',
-  lineHeight: 1.55,
-  color: 'var(--card-muted)',
+  fontFamily: "'Minecraft 1.1', 'Inter', sans-serif",
+  fontSize: 'clamp(15px, 1.35vw, 20px)',
+  lineHeight: 1.65,
+  color: '#7B583D',
 }
 
-export default function WikiEditor({
+/**
+ * Ліва сторінка редактора «Книга з пером»: обкладинка, назва, тип, інфобокс, теги та ігрова дата.
+ */
+export function WikiEditorLeft({
   worldId,
-  accent,
   form,
   setForm,
-  saving,
   isNew,
   duplicate,
   currentCoverUrl = null,
-  existingPages = [],
-  onSave,
-  onCancel,
+  onCtrlEnter,
 }) {
   const { notify } = useFeedback()
   const coverRef = useRef(null)
@@ -55,17 +54,6 @@ export default function WikiEditor({
 
   const shownCover = coverPreview || (!form.cover_image_clear ? currentCoverUrl : null)
 
-  const canSave = cleanWikiTitle(form.title).length > 0 && !saving && !duplicate
-  const submit = (e) => {
-    e.preventDefault()
-    if (canSave) onSave()
-  }
-  const onKeyDown = (e) => {
-    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-      e.preventDefault()
-      if (canSave) onSave()
-    }
-  }
   const pickType = (nextType) => {
     const allowedKeys = new Set((INFOBOX_SCHEMAS[nextType] || []).map((f) => f.key))
     setForm((f) => ({
@@ -92,110 +80,94 @@ export default function WikiEditor({
     setForm((f) => ({ ...f, cover_image: file, cover_image_clear: false }))
   }
 
-  // Живе автодоповнення для [[Посилань]] на існуючі сторінки Вікі
-  const wikiSuggestMatch = useMemo(() => {
-    const content = form.content || ''
-    const m = content.match(/\[\[([^[\]|]*)$/)
-    if (!m) return null
-    const q = m[1].trim().toLowerCase()
-    const matches = existingPages
-      .filter((p) => (p.title || '').toLowerCase().includes(q))
-      .slice(0, 6)
-    return matches.length > 0 ? { query: m[1], matches } : null
-  }, [form.content, existingPages])
-
-  const insertWikiLink = (title) => {
-    setForm((f) => ({
-      ...f,
-      content: (f.content || '').replace(/\[\[([^[\]|]*)$/, `[[${title}]]`),
-    }))
+  const onKeyDown = (e) => {
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+      e.preventDefault()
+      onCtrlEnter?.()
+    }
   }
 
   return (
-    <div className={`${sharedStyles.card} ${styles.details}`} style={{ '--accent': accent }}>
-      <form onSubmit={submit} onKeyDown={onKeyDown} className={styles.editorForm}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <input
-            ref={coverRef}
-            type="file"
-            accept="image/*"
-            hidden
-            aria-label="Обрати обкладинку сторінки"
-            onChange={handleCoverPick}
+    <div className={styles.editorCol} onKeyDown={onKeyDown}>
+      <div className={styles.editorBadge}>
+        {isNew ? '✎ Новий запис у книзі' : '✎ Редагування запису'}
+      </div>
+
+      <div className={styles.titleRow}>
+        <span className={styles.typeIconPreview} title={PAGE_TYPE_LABELS[form.page_type]}>
+          <WikiTypeIcon type={form.page_type} fontSize={26} />
+        </span>
+        <div className={styles.titleGrow}>
+          <LocationRichTextEditor
+            bare
+            worldId={worldId}
+            label="Назва сторінки"
+            value={form.title}
+            onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
+            autoFocus
+            placeholder="Назва сторінки…"
+            editableStyle={titleTextStyle}
           />
-          {shownCover && (
-            <div style={{ position: 'relative', borderRadius: 14, overflow: 'hidden', maxHeight: 200 }}>
-              <img
-                src={shownCover}
-                alt=""
-                style={{ width: '100%', height: 180, objectFit: 'cover', display: 'block' }}
-              />
-              <button
-                type="button"
-                className={styles.cancelBtn}
-                onClick={() =>
-                  setForm((f) => ({ ...f, cover_image: null, cover_image_clear: true }))
-                }
-                style={{ position: 'absolute', top: 8, right: 8, background: 'rgba(0,0,0,0.65)', color: '#fff' }}
-              >
-                Прибрати обкладинку
-              </button>
-            </div>
-          )}
-          <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
+        </div>
+      </div>
+
+      {duplicate && (
+        <p className={styles.dupWarningInline}>
+          Сторінка з такою назвою вже існує — обери іншу.
+        </p>
+      )}
+
+      <div className={styles.editorCoverRow}>
+        <input
+          ref={coverRef}
+          type="file"
+          accept="image/*"
+          hidden
+          aria-label="Обрати обкладинку сторінки"
+          onChange={handleCoverPick}
+        />
+        {shownCover && (
+          <div className={styles.pageCoverFrame}>
+            <img src={shownCover} alt="" className={styles.pageCoverImg} />
             <button
               type="button"
-              className={styles.cancelBtn}
-              onClick={() => coverRef.current?.click()}
+              className={styles.coverRemoveBtn}
+              onClick={() =>
+                setForm((f) => ({ ...f, cover_image: null, cover_image_clear: true }))
+              }
             >
-              {shownCover ? 'Змінити обкладинку' : '+ Додати обкладинку'}
+              Прибрати
             </button>
           </div>
-        </div>
-        <div className={styles.detailsHead}>
-          <div className={styles.titleRow}>
-            <span className={styles.typeIconPreview} title={PAGE_TYPE_LABELS[form.page_type]}>
-              <WikiTypeIcon type={form.page_type} fontSize={30} />
-            </span>
-            <div className={styles.titleGrow}>
-              <LocationRichTextEditor
-                bare
-                dark
-                worldId={worldId}
-                label="Назва сторінки"
-                value={form.title}
-                onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
-                autoFocus
-                placeholder="Назва"
-                editableStyle={titleTextStyle}
-              />
-            </div>
-          </div>
-          {duplicate && (
-            <p className={styles.dupWarningInline}>
-              Сторінка з такою назвою вже існує — обери іншу.
-            </p>
-          )}
-        </div>
+        )}
+        <button
+          type="button"
+          className={styles.cancelBtn}
+          onClick={() => coverRef.current?.click()}
+        >
+          {shownCover ? 'Змінити ілюстрацію' : '+ Додати ілюстрацію'}
+        </button>
+      </div>
 
-        <div className={styles.typePickRow} role="group" aria-label="Тип сторінки">
-          {PAGE_TYPES.map(([value, label, Icon]) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={form.page_type === value}
-              className={`${styles.filterChip} ${
-                form.page_type === value ? styles.filterChipActive : ''
-              }`}
-              onClick={() => pickType(value)}
-              title={label}
-            >
-              <Icon sx={{ fontSize: 14 }} />
-              {label}
-            </button>
-          ))}
-        </div>
+      <div className={styles.typePickRow} role="group" aria-label="Тип сторінки">
+        {PAGE_TYPES.map(([value, label, Icon]) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={form.page_type === value}
+            className={`${styles.filterChip} ${
+              form.page_type === value ? styles.filterChipActive : ''
+            }`}
+            onClick={() => pickType(value)}
+            title={label}
+          >
+            <Icon sx={{ fontSize: 13 }} />
+            {label}
+          </button>
+        ))}
+      </div>
 
+      {(INFOBOX_SCHEMAS[form.page_type] || []).length > 0 && (
         <div className={styles.infoGrid}>
           {(INFOBOX_SCHEMAS[form.page_type] || []).map((field) => (
             <label key={field.key} className={styles.infoField}>
@@ -236,119 +208,126 @@ export default function WikiEditor({
             </label>
           ))}
         </div>
+      )}
 
-        <div className={styles.editorMetaRow}>
-          <input
-            type="text"
-            className={styles.infoInput}
-            aria-label="Теги"
-            placeholder="Теги (через кому)"
-            value={form.tags}
-            onChange={(e) => setForm((f) => ({ ...f, tags: e.target.value }))}
-          />
-          <input
-            type="text"
-            className={styles.infoInput}
-            aria-label="Дата в ігровому світі"
-            placeholder="Дата в світі (Рік 3, Весна)"
-            value={form.world_date}
-            onChange={(e) => setForm((f) => ({ ...f, world_date: e.target.value }))}
-          />
-        </div>
-
-        <div className={styles.editorBody}>
-          <LocationRichTextEditor
-            bare
-            dark
-            worldId={worldId}
-            label="Зміст сторінки"
-            value={form.content}
-            onChange={(e) => setForm((f) => ({ ...f, content: e.target.value }))}
-            multiline
-            minRows={8}
-            placeholder="Підтримується Markdown (# Заголовок, **жирний**, - список) та посилання [[Назва]]"
-            editableStyle={contentTextStyle}
-          />
-          {wikiSuggestMatch && (
-            <div
-              role="listbox"
-              aria-label="Підказки сторінок Вікі"
-              style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                gap: 6,
-                marginTop: 8,
-                padding: '8px 10px',
-                borderRadius: 12,
-                background: 'var(--card-tile)',
-              }}
-            >
-              <span style={{ fontSize: 12, opacity: 0.7, alignSelf: 'center' }}>Вставити посилання:</span>
-              {wikiSuggestMatch.matches.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  className={styles.filterChip}
-                  onClick={() => insertWikiLink(p.title)}
-                >
-                  [[{p.title}]]
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className={styles.editorFooter}>
-          <span className={styles.editorHint}>Ctrl + Enter — зберегти</span>
-          <span className={styles.editorActions}>
-            <button type="button" className={styles.cancelBtn} onClick={onCancel}>
-              Скасувати
-            </button>
-            <button type="submit" className={styles.saveBtn} disabled={!canSave}>
-              {saving ? 'Збереження…' : isNew ? 'Створити' : 'Зберегти'}
-            </button>
-          </span>
-        </div>
-      </form>
+      <div className={styles.editorMetaRow}>
+        <input
+          type="text"
+          className={styles.infoInput}
+          aria-label="Теги"
+          placeholder="Теги (через кому)"
+          value={form.tags}
+          onChange={(e) => setForm((f) => ({ ...f, tags: e.target.value }))}
+        />
+        <input
+          type="text"
+          className={styles.infoInput}
+          aria-label="Дата в ігровому світі"
+          placeholder="Дата в світі (Рік 3, Весна)"
+          value={form.world_date}
+          onChange={(e) => setForm((f) => ({ ...f, world_date: e.target.value }))}
+        />
+      </div>
     </div>
   )
 }
 
-export function NewPageCard({ worldId, accent, form, setForm, saving, duplicate, onSave, onDiscard }) {
-  const draftTitle = cleanWikiTitle(form.title)
+/**
+ * Права сторінка редактора «Книга з пером»: текст статті, автодоповнення [[посилань]] та збереження.
+ */
+export function WikiEditorRight({
+  worldId,
+  form,
+  setForm,
+  saving,
+  isNew,
+  duplicate,
+  existingPages = [],
+  onSave,
+  onCancel,
+}) {
+  const canSave = cleanWikiTitle(form.title).length > 0 && !saving && !duplicate
+
+  const onKeyDown = (e) => {
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+      e.preventDefault()
+      if (canSave) onSave()
+    }
+  }
+
+  // Живе автодоповнення для [[Посилань]] на існуючі сторінки Вікі
+  const wikiSuggestMatch = useMemo(() => {
+    const content = form.content || ''
+    const m = content.match(/\[\[([^[\]|]*)$/)
+    if (!m) return null
+    const q = m[1].trim().toLowerCase()
+    const matches = existingPages
+      .filter((p) => (p.title || '').toLowerCase().includes(q))
+      .slice(0, 6)
+    return matches.length > 0 ? { query: m[1], matches } : null
+  }, [form.content, existingPages])
+
+  const insertWikiLink = (title) => {
+    setForm((f) => ({
+      ...f,
+      content: (f.content || '').replace(/\[\[([^[\]|]*)$/, `[[${title}]]`),
+    }))
+  }
 
   return (
-    <ExpandableCard
-      showExpandBtn={false}
-      onClose={onDiscard}
-      expandedContent={({ close }) => (
-        <WikiEditor
+    <div className={styles.editorRightCol} onKeyDown={onKeyDown}>
+      <div className={styles.editorBody}>
+        <LocationRichTextEditor
+          bare
           worldId={worldId}
-          accent={accent}
-          form={form}
-          setForm={setForm}
-          saving={saving}
-          isNew
-          duplicate={duplicate}
-          onSave={() => onSave(close)}
-          onCancel={close}
+          label="Зміст сторінки"
+          value={form.content}
+          onChange={(e) => setForm((f) => ({ ...f, content: e.target.value }))}
+          multiline
+          minRows={12}
+          placeholder="Пиши текст сторінки… Підтримується Markdown (# Заголовок, **жирний**, - список) та посилання [[Назва]]"
+          editableStyle={contentTextStyle}
         />
-      )}
-    >
-      <AutoOpen />
-      <div className={`${styles.pageCard} ${styles.pageCardDraft}`}>
-        <div className={styles.pageCardThumb}>
-          <span className={styles.pageCardEmoji}>
-            <WikiTypeIcon type={form.page_type} fontSize={34} />
-          </span>
-          <span className={styles.pageCardType}>
-            {PAGE_TYPE_LABELS[form.page_type] || form.page_type}
-          </span>
-        </div>
-        <div className={`${styles.pageCardTitle} ${draftTitle ? '' : styles.draftTitle}`}>
-          {draftTitle || 'Нова сторінка…'}
-        </div>
+
+        {wikiSuggestMatch && (
+          <div
+            role="listbox"
+            aria-label="Підказки сторінок Вікі"
+            className={styles.wikiSuggestBox}
+          >
+            <span className={styles.wikiSuggestLabel}>Вставити посилання:</span>
+            {wikiSuggestMatch.matches.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                className={styles.filterChip}
+                onClick={() => insertWikiLink(p.title)}
+              >
+                [[{p.title}]]
+              </button>
+            ))}
+          </div>
+        )}
       </div>
-    </ExpandableCard>
+
+      <div className={styles.editorFooter}>
+        <span className={styles.editorHint}>Ctrl + Enter — зберегти</span>
+        <span className={styles.editorActions}>
+          <button type="button" className={styles.cancelBtn} onClick={onCancel}>
+            Скасувати
+          </button>
+          <button
+            type="button"
+            className={styles.saveBtn}
+            disabled={!canSave}
+            onClick={() => canSave && onSave()}
+          >
+            {saving ? 'Збереження…' : isNew ? 'Створити' : 'Зберегти'}
+          </button>
+        </span>
+      </div>
+    </div>
   )
 }
+
+export default WikiEditorLeft

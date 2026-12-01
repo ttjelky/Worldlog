@@ -5,7 +5,7 @@
   min-height: 100vh;
   background: var(--page-bg, #F4FBC3);
   color: var(--page-ink, inherit);
-  padding: 0 var(--page-px) 80px;
+  padding: 0 var(--page-px) 0;
   font-family: inherit;
   overflow-x: clip;
 }
@@ -336,8 +336,16 @@
 .slotTypeProjects      { flex: 2; }
 .slotTypeBookmarks     { flex: 1; }
 .slotTypeIdeas         { flex: 1; }
-.slotTypeWiki          { flex: 2; }
 .slotTypeRelationships { flex: 1; }
+
+/* ---------- Окрема повноекранна секція Вікі (книга Minecraft) ---------- */
+
+.wikiBookBleed {
+  margin-top: 36px;
+  margin-left: calc(var(--page-px) * -1);
+  margin-right: calc(var(--page-px) * -1);
+  padding: 0;
+}
 
 .resizing .slot {
   transition: none !important;

@@ -20,7 +20,6 @@ export const CARD_META = {
   notes:     { row: 2, slotClass: 'slotTypeNotes', defaultWeight: 1 },
   players:   { row: 2, slotClass: 'slotTypePlayers', defaultWeight: 1 },
   projects:  { row: 3, slotClass: 'slotTypeProjects', defaultWeight: 1 },
-  wiki:      { row: 3, slotClass: 'slotTypeWiki', defaultWeight: 2 },
 }
 
 export const DEFAULT_CARDS = [
@@ -31,7 +30,6 @@ export const DEFAULT_CARDS = [
   { id: 'notes', row: 2 },
   { id: 'players', row: 2 },
   { id: 'projects', row: 3 },
-  { id: 'wiki', row: 3 },
 ]
 
 export const LAYOUT_PRESETS = {
@@ -43,14 +41,13 @@ export const LAYOUT_PRESETS = {
   },
   lore: {
     id: 'lore',
-    label: 'Лор і Вікі',
+    label: 'Лор і хроніка',
     cards: [
       { id: 'info', row: 0 },
-      { id: 'wiki', row: 1 },
       { id: 'history', row: 1 },
+      { id: 'notes', row: 1 },
       { id: 'locations', row: 2 },
       { id: 'players', row: 2 },
-      { id: 'notes', row: 3 },
       { id: 'projects', row: 3 },
       { id: 'todos', row: 3 },
     ],
@@ -67,7 +64,6 @@ export const LAYOUT_PRESETS = {
       { id: 'notes', row: 2 },
       { id: 'players', row: 3 },
       { id: 'history', row: 3 },
-      { id: 'wiki', row: 3 },
     ],
     rowHeights: { 1: 'lg' },
   },

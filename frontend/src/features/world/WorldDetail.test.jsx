@@ -155,7 +155,6 @@ describe('WorldDetail RBAC & layout isolation', () => {
         { id: 'history', row: 4, hidden: false },
         { id: 'notes', row: 5, hidden: false },
         { id: 'projects', row: 8, hidden: false },
-        { id: 'wiki', row: 9, hidden: false },
       ],
       flexes: {},
       rowConfigs: {},
@@ -167,6 +166,7 @@ describe('WorldDetail RBAC & layout isolation', () => {
       expect(screen.getByText('Світ #3')).not.toBeNull()
     })
     expect(screen.getByText('Projects')).not.toBeNull()
+    // Вікі рендериться як окрема секція в кінці сторінки незалежно від сітки
     expect(screen.getByText('Wiki')).not.toBeNull()
   })
 

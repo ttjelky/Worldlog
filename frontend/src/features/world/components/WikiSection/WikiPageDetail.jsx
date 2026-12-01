@@ -1,7 +1,9 @@
-import { IconButton } from '@mui/material'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import { ArrowBack as ArrowBackIcon, Description as DescriptionIcon } from '../../../../shared/components/PixelIcon/icons'
+import {
+  ArrowBack as ArrowBackIcon,
+  Description as DescriptionIcon,
+} from '../../../../shared/components/PixelIcon/icons'
 import RelationshipList from '../shared/RelationshipList'
 import MarkdownText from '../shared/MarkdownText'
 import { useLocations } from '../shared/locationData'
@@ -17,7 +19,10 @@ import {
 } from './wikiSchemas'
 import styles from './WikiSection.module.css'
 
-export default function WikiPageDetail({
+/**
+ * Ліва сторінка розвороту статті: навігація, заголовок, обкладинка, інфобокс, теги та зв'язки.
+ */
+export function WikiPageDetailLeft({
   page,
   worldId,
   canEdit,
@@ -28,17 +33,18 @@ export default function WikiPageDetail({
   onEdit,
   onDelete,
   onOpenPage,
-  onCreateMissing,
 }) {
   const TypeIcon = PAGE_TYPE_ICONS[page.page_type] || DescriptionIcon
-  const { data: locations = [] } = useLocations(worldId)
   const inf = page.infobox || {}
   const infoboxEntries = (INFOBOX_SCHEMAS[page.page_type] || [])
     .map((field) => ({ field, value: inf[field.key] }))
     .filter(({ value }) => String(value || '').trim() !== '')
   const statusValue = inf.status
   const statusColor = STATUS_COLORS[statusValue]
-  const tags = (page.tags || '').split(',').map((t) => t.trim()).filter(Boolean)
+  const tags = (page.tags || '')
+    .split(',')
+    .map((t) => t.trim())
+    .filter(Boolean)
 
   const renderTitles = (text) =>
     String(text || '')
@@ -78,60 +84,70 @@ export default function WikiPageDetail({
 
   return (
     <div className={styles.pageDetail}>
-      <button type="button" className={styles.backBtn} onClick={onBack}>
-        <ArrowBackIcon sx={{ fontSize: 18 }} />
-        Назад
-      </button>
-      {page.cover_image && (
-        <div style={{ borderRadius: 16, overflow: 'hidden', marginBottom: 14, maxHeight: 240 }}>
-          <img
-            src={page.cover_image}
-            alt={page.title}
-            style={{ width: '100%', height: 220, objectFit: 'cover', display: 'block' }}
-          />
-        </div>
-      )}
-      <div className={styles.pageDetailHeader}>
-        <div className={styles.pageDetailHeadline}>
-          <span className={styles.pageDetailEmoji}>
-            <WikiTypeIcon type={page.page_type} fontSize={46} />
-          </span>
-          <div>
-            <h3 className={styles.pageDetailTitle}>{page.title}</h3>
-            <div className={styles.pageDetailMeta}>
-              <span className={styles.pageDetailTypeChip}>
-                <TypeIcon sx={{ fontSize: 14 }} />
-                {PAGE_TYPE_LABELS[page.page_type] || page.page_type}
-              </span>
-              {statusColor && (
-                <span
-                  className={styles.statusBadge}
-                  style={{ backgroundColor: `${statusColor}30`, color: 'var(--card-ink)' }}
-                >
-                  {STATUS_OPTIONS[statusValue]}
-                </span>
-              )}
-              {page.world_date && (
-                <span className={styles.pageDetailDate}>📅 {page.world_date}</span>
-              )}
-              {page.updated_at && formatWikiDate(page.updated_at) && (
-                <span className={styles.pageDetailDates}>
-                  Оновлено: {formatWikiDate(page.updated_at)}
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
+      <div className={styles.pageTopBar}>
+        <button type="button" className={styles.backBtn} onClick={onBack}>
+          <ArrowBackIcon sx={{ fontSize: 16 }} />
+          Зміст
+        </button>
         {canEdit && (
           <div className={styles.pageDetailActions}>
-            <IconButton aria-label="Редагувати" onClick={() => onEdit(page)}>
-              <EditOutlinedIcon fontSize="small" />
-            </IconButton>
-            <IconButton aria-label="Видалити" onClick={() => onDelete(page)}>
-              <DeleteOutlinedIcon fontSize="small" />
-            </IconButton>
+            <button
+              type="button"
+              className={styles.bookIconBtn}
+              aria-label="Редагувати"
+              title="Редагувати сторінку"
+              onClick={() => onEdit(page)}
+            >
+              <EditOutlinedIcon sx={{ fontSize: 18 }} />
+            </button>
+            <button
+              type="button"
+              className={`${styles.bookIconBtn} ${styles.bookIconBtnDanger}`}
+              aria-label="Видалити"
+              title="Видалити сторінку"
+              onClick={() => onDelete(page)}
+            >
+              <DeleteOutlinedIcon sx={{ fontSize: 18 }} />
+            </button>
           </div>
         )}
+      </div>
+
+      {page.cover_image && (
+        <div className={styles.pageCoverFrame}>
+          <img src={page.cover_image} alt={page.title} className={styles.pageCoverImg} />
+        </div>
+      )}
+
+      <div className={styles.pageDetailHeadline}>
+        <span className={styles.pageDetailEmoji}>
+          <WikiTypeIcon type={page.page_type} fontSize={36} />
+        </span>
+        <div className={styles.pageDetailHeadingText}>
+          <h3 className={styles.pageDetailTitle}>{page.title}</h3>
+          <div className={styles.pageDetailMeta}>
+            <span className={styles.pageDetailTypeChip}>
+              <TypeIcon sx={{ fontSize: 13 }} />
+              {PAGE_TYPE_LABELS[page.page_type] || page.page_type}
+            </span>
+            {statusColor && (
+              <span
+                className={styles.statusBadge}
+                style={{ backgroundColor: `${statusColor}45` }}
+              >
+                {STATUS_OPTIONS[statusValue]}
+              </span>
+            )}
+            {page.world_date && (
+              <span className={styles.pageDetailDate}>{page.world_date}</span>
+            )}
+            {page.updated_at && formatWikiDate(page.updated_at) && (
+              <span className={styles.pageDetailDates}>
+                Оновлено: {formatWikiDate(page.updated_at)}
+              </span>
+            )}
+          </div>
+        </div>
       </div>
 
       {infoboxEntries.length > 0 && (
@@ -155,24 +171,6 @@ export default function WikiPageDetail({
             </span>
           ))}
         </div>
-      )}
-
-      {page.content && (
-        <MarkdownText
-          text={page.content}
-          worldId={worldId}
-          locations={locations}
-          className={styles.pageDetailContent}
-          renderText={(chunk) =>
-            renderWikiContent(
-              chunk,
-              titleIndex,
-              onOpenPage,
-              canEdit ? onCreateMissing : undefined,
-              { worldId, locations },
-            )
-          }
-        />
       )}
 
       {nestedChildren.length > 0 && (
@@ -212,12 +210,62 @@ export default function WikiPageDetail({
         </div>
       )}
 
-      <RelationshipList
-        worldId={worldId}
-        sourceType="wiki_page"
-        sourceId={page.id}
-        canEdit={canEdit}
-      />
+      <div className={styles.relationshipsWrap}>
+        <RelationshipList
+          worldId={worldId}
+          sourceType="wiki_page"
+          sourceId={page.id}
+          canEdit={canEdit}
+        />
+      </div>
     </div>
   )
 }
+
+/**
+ * Права сторінка розвороту статті: основний Markdown-текст із [[посиланнями]] та @Локаціями.
+ */
+export function WikiPageDetailRight({
+  page,
+  worldId,
+  canEdit,
+  titleIndex,
+  onOpenPage,
+  onCreateMissing,
+  onEdit,
+}) {
+  const { data: locations = [] } = useLocations(worldId)
+
+  return (
+    <div className={styles.pageBodyColumn}>
+      {page.content ? (
+        <MarkdownText
+          text={page.content}
+          worldId={worldId}
+          locations={locations}
+          className={styles.pageDetailContent}
+          renderText={(chunk) =>
+            renderWikiContent(
+              chunk,
+              titleIndex,
+              onOpenPage,
+              canEdit ? onCreateMissing : undefined,
+              { worldId, locations },
+            )
+          }
+        />
+      ) : (
+        <div className={styles.bookEmpty}>
+          <p className={styles.bookEmptyText}>Ця сторінка ще порожня…</p>
+          {canEdit && (
+            <button type="button" className={styles.bookLinkBtn} onClick={() => onEdit(page)}>
+              ✎ Додати текст
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default WikiPageDetailLeft

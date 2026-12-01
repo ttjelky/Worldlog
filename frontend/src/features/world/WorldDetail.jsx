@@ -68,11 +68,6 @@ function buildCardContent({ world, worldId, accent, userRole, onJumpToSection })
         <ProjectsSection worldId={worldId} accent={accent} userRole={userRole} />
       </ExpandableCard>
     ),
-    wiki: () => (
-      <ExpandableCard extraWide showExpandBtn={false}>
-        <WikiSection worldId={worldId} accent={accent} userRole={userRole} />
-      </ExpandableCard>
-    ),
   }
 }
 
@@ -452,6 +447,14 @@ export default function WorldDetail({ onBack }) {
             )
           })}
         </main>
+
+        <section
+          id="slot-wiki"
+          aria-label="Вікі світу"
+          className={`${styles.wikiBookBleed} ${highlightedSlot === 'wiki' ? styles.slotHighlighted : ''}`}
+        >
+          <WikiSection worldId={worldId} userRole={userRole} world={world} />
+        </section>
 
         <CardsMenu
           open={cardsMenuOpen}

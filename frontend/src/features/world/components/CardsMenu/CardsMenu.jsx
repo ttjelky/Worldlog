@@ -9,7 +9,6 @@ import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined'
 import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined'
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline'
 import HistoryIcon from '@mui/icons-material/History'
-import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined'
 import StickyNote2OutlinedIcon from '@mui/icons-material/StickyNote2Outlined'
 import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined'
 import { LAYOUT_PRESETS } from '../../useWorldLayout'
@@ -109,15 +108,6 @@ function buildCardDefs(accents) {
       icon: <HistoryIcon fontSize="small" />,
       variant: 'list',
       countKey: 'history_count',
-    },
-    {
-      id: 'wiki',
-      name: 'Вікі',
-      desc: 'База знань світу з Markdown, інфобоксами, інтерактивним графом і звʼязками',
-      accent: green,
-      icon: <MenuBookOutlinedIcon fontSize="small" />,
-      variant: 'graph',
-      countKey: 'wiki_count',
     },
     {
       id: 'notes',
