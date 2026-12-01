@@ -5,6 +5,7 @@ export const WORLD_THEMES = {
   sulfur_caves: {
     id: 'sulfur_caves',
     name: 'Сіркові печери',
+    tagline: 'Теплий пергамент і глибокий рубін',
     isDark: false,
     pageBg: '#F4FBC3',
     accentRed: '#A63C39',
@@ -31,6 +32,7 @@ export const WORLD_THEMES = {
   amethyst: {
     id: 'amethyst',
     name: 'Аметистовий кристал',
+    tagline: 'Кристальна лаванда й м’який фіолет',
     isDark: false,
     pageBg: '#dfcefd',
     accentRed: '#764BB0',
@@ -57,6 +59,7 @@ export const WORLD_THEMES = {
   trial_palace: {
     id: 'trial_palace',
     name: 'Палац випробувань',
+    tagline: 'Темний сланець із міддю та патиною',
     isDark: true,
     pageBg: '#1F2124',
     accentRed: '#A34637',
@@ -83,6 +86,7 @@ export const WORLD_THEMES = {
   dappled_forest: {
     id: 'dappled_forest',
     name: 'Строкатий ліс',
+    tagline: 'Сонячний бурштин і теракотова кора',
     isDark: false,
     pageBg: '#FAE9C6',
     accentRed: '#B84321',
@@ -109,6 +113,7 @@ export const WORLD_THEMES = {
   cherry_grove: {
     id: 'cherry_grove',
     name: 'Вишнева роща',
+    tagline: 'Пелюстковий рум’янець і темна слива',
     isDark: false,
     pageBg: '#F9DEE5',
     accentRed: '#9E3E53',
@@ -135,6 +140,7 @@ export const WORLD_THEMES = {
   skies: {
     id: 'skies',
     name: 'Небеса',
+    tagline: 'Хмарна блакить і глибокий горизонт',
     isDark: false,
     pageBg: '#DCEBF7',
     accentRed: '#2F6690',
@@ -161,6 +167,7 @@ export const WORLD_THEMES = {
   desert: {
     id: 'desert',
     name: 'Пустеля',
+    tagline: 'Пісковик, пряна охра й аметист',
     isDark: false,
     pageBg: '#F3E3B3',
     accentRed: '#8A6024',
@@ -187,6 +194,7 @@ export const WORLD_THEMES = {
   warm_ocean: {
     id: 'warm_ocean',
     name: 'Океан',
+    tagline: 'Морська прохолода й призмарин',
     isDark: false,
     pageBg: '#D2E9F2',
     accentRed: '#2F5D8A',
@@ -213,6 +221,7 @@ export const WORLD_THEMES = {
   pale_garden: {
     id: 'pale_garden',
     name: 'Блідий сад',
+    tagline: 'Туманний мох і приглушений камінь',
     isDark: false,
     pageBg: '#DBDED3',
     accentRed: '#4E4A44',

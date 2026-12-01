@@ -1,5 +1,4 @@
-import { Button, Dialog, DialogContent, IconButton } from '@mui/material'
-import CloseIcon from '@mui/icons-material/Close'
+import { Button } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded'
 import RestartAltIcon from '@mui/icons-material/RestartAlt'
@@ -11,7 +10,6 @@ import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline'
 import HistoryIcon from '@mui/icons-material/History'
 import StickyNote2OutlinedIcon from '@mui/icons-material/StickyNote2Outlined'
 import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined'
-import { LAYOUT_PRESETS } from '../../useWorldLayout'
 import styles from './CardsMenu.module.css'
 
 const DEFAULT_RED = '#A63C39'
@@ -136,7 +134,6 @@ export function CardsPanel({
   onToggle,
   editMode = false,
   onToggleEditMode,
-  onApplyPreset,
   onResetLayout,
   accentRed,
   accentGreen,
@@ -176,26 +173,6 @@ export function CardsPanel({
           )}
         </div>
       )}
-
-      {onApplyPreset && (
-        <div className={styles.presetsRow} role="group" aria-label="Пресети розкладки">
-          <span className={styles.presetsLabel}>Розкладка:</span>
-          {Object.values(LAYOUT_PRESETS).map((preset) => (
-            <button
-              key={preset.id}
-              type="button"
-              className={styles.presetChip}
-              onClick={() => onApplyPreset(preset.id)}
-            >
-              {preset.label}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <p className={styles.helperNote}>
-        Приховування картки лише прибирає її з твоєї дошки — усі записи світу зберігаються.
-      </p>
 
       <div className={styles.grid}>
         {CARD_DEFS.map((def) => {
@@ -252,71 +229,3 @@ export function CardsPanel({
   )
 }
 
-export default function CardsMenu({
-  open,
-  onClose,
-  world,
-  layout,
-  onToggle,
-  editMode = false,
-  onToggleEditMode,
-  onApplyPreset,
-  onResetLayout,
-  accentRed,
-  accentGreen,
-  paperStyle,
-}) {
-  return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      maxWidth="lg"
-      fullWidth
-      slotProps={{
-        paper: { className: styles.paper, style: paperStyle },
-      }}
-    >
-      <div className={styles.header}>
-        <h2 className={styles.title}>Сітка та картки</h2>
-        <div className={styles.headerActions}>
-          {onToggleEditMode && (
-            <Button
-              className={`${styles.gridActionBtn} ${styles.gridEditBtn} ${editMode ? styles.gridActionBtnActive : ''}`}
-              startIcon={<TuneIcon fontSize="small" />}
-              onClick={() => {
-                onToggleEditMode()
-                onClose()
-              }}
-            >
-              {editMode ? 'Завершити сітку' : 'Редагувати сітку'}
-            </Button>
-          )}
-          {onResetLayout && (
-            <Button
-              className={styles.gridActionBtn}
-              startIcon={<RestartAltIcon fontSize="small" />}
-              onClick={onResetLayout}
-            >
-              Скинути
-            </Button>
-          )}
-          <IconButton className={styles.closeBtn} onClick={onClose} aria-label="Закрити">
-            <CloseIcon />
-          </IconButton>
-        </div>
-      </div>
-      <DialogContent className={styles.content}>
-        <CardsPanel
-          world={world}
-          layout={layout}
-          onToggle={onToggle}
-          editMode={editMode}
-          onApplyPreset={onApplyPreset}
-          accentRed={accentRed}
-          accentGreen={accentGreen}
-          showToolbar={false}
-        />
-      </DialogContent>
-    </Dialog>
-  )
-}

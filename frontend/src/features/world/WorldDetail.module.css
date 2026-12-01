@@ -8,6 +8,7 @@
   padding: 0 var(--page-px) 0;
   font-family: inherit;
   overflow-x: clip;
+  transition: background-color 240ms ease, color 240ms ease;
 }
 
 /* ---------- Топ-бар (скролиться зі сторінкою; у режимі сітки — фіксований) ---------- */
@@ -139,42 +140,6 @@
 
 .topIconBtnActive:hover {
   background: rgba(255, 255, 255, 0.9) !important;
-}
-
-/* Вкладки у спільному діалозі налаштувань світу (Основне / Тема) */
-.settingsTabs {
-  display: inline-flex;
-  gap: 6px;
-  padding: 4px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--dialog-ink, #1d1a22) 8%, transparent);
-  margin-bottom: 18px;
-}
-
-.settingsTab {
-  border: none;
-  background: transparent;
-  color: var(--dialog-ink, #1d1a22);
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  padding: 7px 18px;
-  border-radius: 999px;
-  cursor: pointer;
-  transition: background 0.16s ease, color 0.16s ease;
-}
-
-.settingsTab:hover {
-  background: color-mix(in srgb, var(--dialog-ink, #1d1a22) 8%, transparent);
-}
-
-.settingsTabActive {
-  background: var(--dialog-ink, #1d1a22);
-  color: var(--dialog-bg, #fbf8ff);
-}
-
-.settingsTabActive:hover {
-  background: var(--dialog-ink, #1d1a22);
 }
 
 .publicBannerBtn {
@@ -1085,6 +1050,7 @@
     outline-offset: 3px;
   }
 
+  .page,
   .topBackBtn,
   .topIconBtn,
   .metaChipBtn,

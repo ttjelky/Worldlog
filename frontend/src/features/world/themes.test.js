@@ -4,6 +4,7 @@ import { DEFAULT_THEME_ID, WORLD_THEMES, getWorldTheme, themeDialogStyle } from 
 const REQUIRED_KEYS = [
   'id',
   'name',
+  'tagline',
   'pageBg',
   'accentRed',
   'accentGreen',

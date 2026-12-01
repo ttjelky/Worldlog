@@ -127,38 +127,68 @@
 }
 
 .confirmPaper {
-  border-radius: 28px !important;
+  position: relative !important;
+  border-radius: 32px !important;
   background: #fff9fb !important;
-  padding: 8px !important;
+  color: #541f2f !important;
+  box-shadow:
+    0 12px 44px rgba(15, 14, 20, 0.24),
+    0 2px 8px rgba(15, 14, 20, 0.12) !important;
+  overflow: hidden !important;
 }
 
 .confirmTitle {
-  font-family: var(--font-display) !important;
+  font-family: 'Minecraft 1.1', 'Inter', sans-serif !important;
   font-weight: 400 !important;
-  font-size: 24px !important;
+  font-size: clamp(20px, 2.4vw, 24px) !important;
   color: #541f2f !important;
+  padding: 22px 26px 18px !important;
+  border-bottom: 1px solid rgba(84, 31, 47, 0.1);
+}
+
+.confirmPaper :global(.MuiDialogContent-root) {
+  padding: 20px 26px 84px !important;
 }
 
 .confirmActions {
-  padding: 8px 20px 16px !important;
-  gap: 8px;
+  position: absolute !important;
+  right: 24px;
+  bottom: 20px;
+  left: 24px;
+  z-index: 10;
+  padding: 0 !important;
+  margin: 0 !important;
+  justify-content: flex-end !important;
+  gap: 8px !important;
+  pointer-events: none;
+}
+
+.confirmActions > * {
+  pointer-events: auto;
 }
 
 .confirmCancelBtn {
   border-radius: 999px !important;
-  padding: 8px 20px !important;
+  padding: 9px 18px !important;
   text-transform: none !important;
   font-weight: 600 !important;
+  font-size: 14px !important;
   color: #541f2f !important;
+  background: rgba(255, 249, 251, 0.88) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 4px 16px rgba(15, 14, 20, 0.14) !important;
 }
 
 .confirmDangerBtn {
   border-radius: 999px !important;
-  padding: 8px 22px !important;
+  padding: 9px 22px !important;
   text-transform: none !important;
-  font-weight: 700 !important;
-  background: #b3261e !important;
+  font-weight: 600 !important;
+  font-size: 14px !important;
+  background: #c62828 !important;
   color: #ffffff !important;
+  box-shadow: 0 4px 18px rgba(15, 14, 20, 0.22) !important;
 }
 
 /* ---------- Tabs ---------- */

@@ -13,7 +13,6 @@ import { useFeedback } from '../../shared/feedback/FeedbackProvider'
 import InfoCard from './InfoCard'
 import WorldEditDialog from './WorldEditDialog'
 import WorldTopBar from './WorldTopBar'
-import CardsMenu from './components/CardsMenu/CardsMenu'
 import { CARD_META, LOCKED_CARDS, ROW_HEIGHT_PRESETS, useWorldLayout } from './useWorldLayout'
 import PlayersSection from './components/PlayersSection/PlayersSection'
 import LocationsSection from './components/LocationsSection/LocationsSection'
@@ -24,7 +23,7 @@ import ProjectsSection from './components/ProjectsSection/ProjectsSection'
 import WikiSection from './components/WikiSection/WikiSection'
 import ExpandableCard from './components/shared/ExpandableCard'
 import LocationViewerProvider from './components/shared/LocationViewer'
-import { getWorldTheme, themeDialogStyle } from './themes'
+import { getWorldTheme } from './themes'
 import styles from './WorldDetail.module.css'
 
 function buildCardContent({ world, worldId, accent, userRole, onJumpToSection }) {
@@ -154,7 +153,7 @@ export default function WorldDetail({ onBack }) {
 
   const [editMode, setEditMode] = useState(false)
   const [editDialogOpen, setEditDialogOpen] = useState(false)
-  const [cardsMenuOpen, setCardsMenuOpen] = useState(false)
+  const [previewTheme, setPreviewTheme] = useState(null)
   const [highlightedSlot, setHighlightedSlot] = useState(null)
   const highlightTimerRef = useRef(null)
 
@@ -179,7 +178,6 @@ export default function WorldDetail({ onBack }) {
     onDragEnd,
     onResizeStart,
     onResizeEqualize,
-    applyPreset,
     resetLayout,
   } = useWorldLayout(worldId, editMode)
 
@@ -247,7 +245,7 @@ export default function WorldDetail({ onBack }) {
     )
   }
 
-  const theme = getWorldTheme(world.theme)
+  const theme = getWorldTheme(previewTheme || world.theme)
   const accent = theme.accentRed
   const userRole = world.current_user_role
   const cardContent = buildCardContent({
@@ -369,7 +367,6 @@ export default function WorldDetail({ onBack }) {
           onBack={handleBack}
           onShare={handleShare}
           onResetLayout={resetLayout}
-          onOpenCardsMenu={() => setCardsMenuOpen(true)}
           onOpenSettings={() => setEditDialogOpen(true)}
           onToggleEditMode={() => setEditMode((v) => !v)}
         />
@@ -456,34 +453,22 @@ export default function WorldDetail({ onBack }) {
           <WikiSection worldId={worldId} userRole={userRole} world={world} />
         </section>
 
-        <CardsMenu
-          open={cardsMenuOpen}
-          onClose={() => setCardsMenuOpen(false)}
-          world={world}
-          layout={layout}
-          onToggle={onToggleCard}
-          editMode={editMode}
-          onToggleEditMode={() => setEditMode((v) => !v)}
-          onApplyPreset={applyPreset}
-          onResetLayout={resetLayout}
-          accentRed={theme.accentRed}
-          accentGreen={theme.accentGreen}
-          paperStyle={themeDialogStyle(world.theme)}
-        />
-
         <WorldEditDialog
           open={editDialogOpen}
-          onClose={() => setEditDialogOpen(false)}
+          onClose={() => {
+            setEditDialogOpen(false)
+            setPreviewTheme(null)
+          }}
           world={world}
           worldId={worldId}
           layout={layout}
           onToggleCard={onToggleCard}
           editMode={editMode}
           onToggleEditMode={() => setEditMode((v) => !v)}
-          onApplyPreset={applyPreset}
           onResetLayout={resetLayout}
           accentRed={theme.accentRed}
           accentGreen={theme.accentGreen}
+          onPreviewTheme={setPreviewTheme}
         />
       </div>
     </LocationViewerProvider>

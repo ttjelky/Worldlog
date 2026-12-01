@@ -1,44 +1,8 @@
 .form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-}
-
-/* M3 outlined text field — matching Dashboard dialog style */
-.form :global(.MuiOutlinedInput-notchedOutline) {
-  display: none !important;
-}
-
-.form :global(.MuiOutlinedInput-root) {
-  border-radius: 12px;
-  background: transparent;
-  border: 1px solid var(--md-outline, #7d7188);
-  transition: border-color 150ms linear;
-}
-
-.form :global(.MuiOutlinedInput-root:hover) {
-  border-color: var(--md-on-surface, #1d1a22);
-}
-
-.form :global(.MuiOutlinedInput-root.Mui-focused) {
-  border-color: var(--md-primary, #247a57);
-  border-width: 2px;
-  margin: -1px;
-}
-
-.form :global(.MuiInputLabel-root) {
-  background: var(--md-surface, #fffaee);
-  padding: 0 4px;
-  margin-left: -4px;
-}
-
-.form :global(.MuiInputLabel-root) {
-  color: var(--md-on-surface-variant, rgba(94, 62, 38, 0.72));
-  font-weight: 400;
-}
-
-.form :global(.MuiInputLabel-root.Mui-focused) {
-  color: var(--md-primary, #247a57);
+  gap: 14px;
+  --accent: #247a57;
 }
 
 /* Submit button — emerald / oak pill */

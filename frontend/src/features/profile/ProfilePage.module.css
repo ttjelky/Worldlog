@@ -82,65 +82,97 @@
   background: #4A4540 !important;
 }
 
-/* Unsaved changes dialog */
+/* Unsaved changes dialog — єдиний стиль WorldLog */
 .confirmPaper {
-  background: #ffffff !important;
-  border-radius: 22px !important;
-  box-shadow: 0 8px 32px rgba(46, 43, 39, 0.25) !important;
+  position: relative !important;
+  background: #f9faf6 !important;
+  color: #2b2e26 !important;
+  border-radius: 32px !important;
+  box-shadow:
+    0 12px 44px rgba(15, 14, 20, 0.24),
+    0 2px 8px rgba(15, 14, 20, 0.12) !important;
+  overflow: hidden !important;
 }
 
 .confirmTitle {
-  font-size: 22px !important;
-  font-weight: 700 !important;
-  color: #2E2B27 !important;
+  font-family: 'Minecraft 1.1', 'Inter', sans-serif !important;
+  font-size: clamp(20px, 2.4vw, 24px) !important;
+  font-weight: 400 !important;
+  color: #2b2e26 !important;
+  padding: 22px 26px 18px !important;
+  border-bottom: 1px solid rgba(43, 46, 38, 0.1);
+}
+
+.confirmPaper :global(.MuiDialogContent-root) {
+  padding: 20px 26px 84px !important;
 }
 
 .confirmText {
   font-size: 15px;
-  color: rgba(46, 43, 39, 0.65);
+  color: rgba(46, 43, 39, 0.72);
   margin: 0;
 }
 
 .confirmActions {
-  padding: 12px 24px 20px !important;
-  gap: 12px !important;
+  position: absolute !important;
+  right: 24px;
+  bottom: 20px;
+  left: 24px;
+  z-index: 10;
+  padding: 0 !important;
+  margin: 0 !important;
+  justify-content: flex-end !important;
+  gap: 8px !important;
+  pointer-events: none;
+}
+
+.confirmActions > * {
+  pointer-events: auto;
 }
 
 .confirmCancelBtn {
-  color: rgba(46, 43, 39, 0.6) !important;
+  color: #2b2e26 !important;
+  background: rgba(249, 250, 246, 0.88) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   font-weight: 600 !important;
+  font-size: 14px !important;
   border-radius: 999px !important;
+  padding: 9px 18px !important;
   text-transform: none !important;
+  box-shadow: 0 4px 16px rgba(15, 14, 20, 0.14) !important;
 }
 
 .confirmCancelBtn:hover {
-  background: rgba(46, 43, 39, 0.08) !important;
-  color: #2E2B27 !important;
+  background: #f9faf6 !important;
 }
 
 .confirmDiscardBtn {
-  color: #b3261e !important;
+  background: #c62828 !important;
+  color: #ffffff !important;
   font-weight: 600 !important;
+  font-size: 14px !important;
   border-radius: 999px !important;
+  padding: 9px 22px !important;
   text-transform: none !important;
+  box-shadow: 0 4px 18px rgba(15, 14, 20, 0.22) !important;
 }
 
 .confirmDiscardBtn:hover {
-  background: rgba(179, 38, 30, 0.1) !important;
+  filter: brightness(0.92);
 }
 
-/* Unsaved-changes confirm: мобільна адаптивність.
-   Десктоп — без змін, лише вузькі екрани. */
+/* Unsaved-changes confirm: мобільна адаптивність */
 @media (max-width: 480px) {
   .confirmPaper {
     margin: 12px !important;
     max-height: calc(100vh - 24px) !important;
     max-height: calc(100dvh - 24px) !important;
-    border-radius: 20px !important;
+    border-radius: 24px !important;
   }
 
   .confirmTitle {
-    font-size: clamp(19px, 5vw, 22px) !important;
+    padding: 18px 18px 14px !important;
     overflow-wrap: break-word;
   }
 
@@ -149,15 +181,14 @@
   }
 
   .confirmActions {
-    flex-direction: column !important;
-    align-items: stretch !important;
-    padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+    right: 16px;
+    left: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   }
 
   .confirmCancelBtn,
   .confirmDiscardBtn {
-    min-height: 44px !important;
-    width: 100% !important;
+    min-height: 40px !important;
   }
 }
 
@@ -166,10 +197,7 @@
     margin: 8px !important;
     max-height: calc(100vh - 16px) !important;
     max-height: calc(100dvh - 16px) !important;
-  }
-
-  .confirmActions {
-    padding: 10px 12px calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+    border-radius: 20px !important;
   }
 }
 

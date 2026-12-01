@@ -514,10 +514,13 @@
   --md-outline: #7d7188;
   --md-outline-variant: #cdc0dd;
 
+  position: relative !important;
   background: var(--md-surface) !important;
   border-radius: 32px !important;
-  box-shadow: 0 1px 3px rgba(29, 26, 34, 0.15), 0 4px 24px rgba(29, 26, 34, 0.1) !important;
-  overflow: hidden;
+  box-shadow:
+    0 12px 44px rgba(15, 14, 20, 0.24),
+    0 2px 8px rgba(15, 14, 20, 0.12) !important;
+  overflow: hidden !important;
   /* Контент скролиться всередині, а не вилазить за краї. */
   max-height: calc(100vh - 48px) !important;
   max-height: calc(100dvh - 48px) !important;
@@ -528,8 +531,10 @@
 
 /* Форма всередині paper — колонка, що не розтягує діалог за межі екрана. */
 .dialogPaper form {
+  position: relative;
   display: flex;
   flex-direction: column;
+  flex: 1;
   min-height: 0;
   max-height: 100%;
   overflow: hidden;
@@ -605,27 +610,45 @@
 }
 
 .dialogTitle {
-  font-size: clamp(28px, 6vw, 50px) !important;
-  font-weight: 500 !important;
+  font-family: 'Minecraft 1.1', 'Inter', sans-serif !important;
+  font-size: clamp(20px, 2.4vw, 26px) !important;
+  font-weight: 400 !important;
   color: var(--md-on-surface) !important;
-  padding: 32px 32px 16px !important;
+  padding: 22px 26px 18px !important;
   line-height: 1.2 !important;
-  position: relative;
-  z-index: 2;
+  border-bottom: 1px solid color-mix(in srgb, var(--md-on-surface) 10%, transparent);
+  flex-shrink: 0;
   overflow-wrap: break-word;
 }
 
 .dialogContent {
-  padding: 12px 32px 20px !important;
+  padding: 20px 26px 86px !important;
   margin-top: 0;
   overflow-y: auto !important;
   overflow-x: hidden;
   min-height: 0;
   overscroll-behavior: contain;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(100% - 48px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(100% - 48px),
+    transparent 100%
+  );
+}
+
+.dialogContent::-webkit-scrollbar {
+  display: none;
 }
 
 .dialogDescription {
-  font-size: 18px;
+  font-size: 14px;
   font-weight: 400;
   color: var(--md-on-surface-variant);
   margin: 0 0 16px;
@@ -660,62 +683,6 @@
   .fieldDate {
     min-width: 0;
   }
-}
-
-/* M3 outlined text field: shape.xs (4dp) corners, 1dp outline at rest,
-   2dp primary outline on focus, regular-weight body text and label. */
-.formFields :global(.MuiOutlinedInput-root) {
-  border-radius: 12px;
-  background: transparent;
-}
-
-.formFields :global(.MuiOutlinedInput-input) {
-  font-weight: 400;
-  color: var(--md-on-surface);
-}
-
-/* Disable MUI's own fieldset-based outline entirely — it's proven
-   unreliable (notch desync, stray gaps, browser fieldset quirks affecting
-   height). Draw a plain border on the input's own div instead: no
-   fieldset, no legend, no special browser layout rules to fight. */
-.formFields :global(.MuiOutlinedInput-notchedOutline) {
-  display: none !important;
-}
-
-.formFields :global(.MuiOutlinedInput-root) {
-  border-radius: 12px;
-  background: transparent;
-  border: 1px solid var(--md-outline);
-  transition: border-color 150ms linear;
-}
-
-.formFields :global(.MuiOutlinedInput-root:hover) {
-  border-color: var(--md-on-surface);
-}
-
-.formFields :global(.MuiOutlinedInput-root.Mui-focused) {
-  border-color: var(--md-focus, var(--md-primary));
-  border-width: 2px;
-  margin: -1px;
-}
-
-/* Simpler than fighting the outline's notch/legend sync: give the floating
-   label its own background matching the dialog surface, so it visually
-   covers the border line sitting behind it instead of relying on the
-   outline to cut a gap for it. */
-.formFields :global(.MuiInputLabel-root) {
-  background: var(--md-surface);
-  padding: 0 4px;
-  margin-left: -4px;
-}
-
-.formFields :global(.MuiInputLabel-root) {
-  color: var(--md-on-surface-variant);
-  font-weight: 400;
-}
-
-.formFields :global(.MuiInputLabel-root.Mui-focused) {
-  color: var(--md-focus, var(--md-primary));
 }
 
 /* "OR" divider between the manual form and the file upload */
@@ -985,103 +952,109 @@
 }
 
 .dialogActions {
-  padding: 16px 24px 24px !important;
-  margin-top: 0;
-  position: relative;
-  z-index: 2;
+  position: absolute !important;
+  right: 24px;
+  bottom: 20px;
+  left: 24px;
+  z-index: 10;
+  padding: 0 !important;
+  margin: 0 !important;
   justify-content: flex-end !important;
   gap: 8px !important;
-  flex-shrink: 0;
+  pointer-events: none;
 }
 
-/* M3 text button: no fill, state-layer on hover, shape.full */
+.dialogActions > * {
+  pointer-events: auto;
+}
+
+/* Floating frosted-glass cancel button */
 .dialogBtnCancel {
-  color: var(--md-primary) !important;
-  font-weight: 500 !important;
-  font-size: 16px !important;
-  letter-spacing: 0.01em !important;
+  color: var(--md-on-surface) !important;
+  background: color-mix(in srgb, var(--md-surface) 86%, transparent) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  font-weight: 600 !important;
+  font-size: 14px !important;
+  letter-spacing: 0 !important;
   border-radius: 999px !important;
-  padding: 10px 20px !important;
+  padding: 9px 18px !important;
   text-transform: none !important;
-  transition: background 150ms linear !important;
-  position: relative;
-  overflow: hidden;
+  box-shadow: 0 4px 16px rgba(15, 14, 20, 0.14) !important;
+  transition: background 150ms ease !important;
 }
 
 .dialogBtnCancel:hover {
-  background: color-mix(in srgb, var(--md-primary) 10%, transparent) !important;
+  background: var(--md-surface) !important;
 }
 
-.dialogBtnCancel:active {
-  background: color-mix(in srgb, var(--md-primary) 16%, transparent) !important;
-}
-
-/* M3 filled button: elevation 0 at rest, shape.full, no drop shadow */
+/* Floating filled primary button */
 .dialogBtnSubmit {
   background: var(--md-primary) !important;
   color: var(--md-on-primary) !important;
-  font-weight: 500 !important;
-  font-size: 16px !important;
-  letter-spacing: 0.01em !important;
+  font-weight: 600 !important;
+  font-size: 14px !important;
+  letter-spacing: 0 !important;
   border-radius: 999px !important;
-  padding: 10px 24px !important;
+  padding: 9px 22px !important;
   text-transform: none !important;
-  box-shadow: none !important;
-  transition: filter 150ms linear !important;
-  position: relative;
-  overflow: hidden;
+  box-shadow: 0 4px 18px rgba(15, 14, 20, 0.22) !important;
+  transition: filter 150ms ease !important;
 }
 
 .dialogBtnSubmit:hover {
-  filter: brightness(0.9);
-  box-shadow: none !important;
+  filter: brightness(0.92);
 }
 
 .dialogBtnSubmit:active {
-  filter: brightness(0.82);
+  filter: brightness(0.84);
+}
+
+.dialogBtnSubmit:disabled {
+  opacity: 0.45 !important;
 }
 
 /* ==================================================================
    Dialog responsiveness: планшет і мобільний.
-   Десктоп (861px+) — базовий вигляд (maxWidth sm, центровано).
    ================================================================== */
 
-/* 481–860px (планшет): компактніші відступи, без горизонтального скролу. */
 @media (max-width: 860px) {
   .dialogPaper {
     border-radius: 28px !important;
   }
   .dialogTitle {
-    padding: 28px 24px 12px !important;
+    padding: 20px 22px 16px !important;
   }
   .dialogContent {
-    padding: 10px 24px 16px !important;
+    padding: 18px 22px 84px !important;
   }
   .dialogActions {
-    padding: 14px 20px 20px !important;
+    right: 20px;
+    left: 20px;
+    bottom: 18px;
   }
 }
 
-/* ≤600px: ще компактніше перед мобільним full-screen. */
 @media (max-width: 600px) {
   .dialogPaper {
     border-radius: 24px !important;
   }
   .dialogTitle {
-    padding: 24px 20px 10px !important;
+    padding: 18px 18px 14px !important;
   }
   .dialogContent {
-    padding: 8px 20px 16px !important;
-  }
-  .dialogDescription {
-    font-size: 16px;
+    padding: 16px 18px 82px !important;
   }
   .fileDropzoneTitle {
-    font-size: 18px;
+    font-size: 16px;
+  }
+  .dialogActions {
+    right: 16px;
+    left: 16px;
+    bottom: 16px;
   }
 }
 
-/* 320–480px (мобільний): майже весь екран, тач-зручні кнопки. */
 @media (max-width: 480px) {
   .dialogPaper {
     margin: 12px !important;
@@ -1089,21 +1062,17 @@
     max-height: calc(100dvh - 24px) !important;
     border-radius: 24px !important;
   }
-  .dialogTitle {
-    padding: 24px 20px 10px !important;
-  }
   .dialogContent {
-    padding: 8px 20px 16px !important;
+    padding: 16px 18px calc(84px + env(safe-area-inset-bottom, 0px)) !important;
   }
   .dialogActions {
-    flex-direction: column !important;
-    align-items: stretch !important;
-    padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+    right: 16px;
+    left: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   }
   .dialogBtnCancel,
   .dialogBtnSubmit {
-    min-height: 44px !important;
-    width: 100% !important;
+    min-height: 40px !important;
   }
   .fileDropzone {
     padding: 12px 14px;
@@ -1111,7 +1080,6 @@
   }
 }
 
-/* Вузькі екрани ≤360px: мінімальні поля. */
 @media (max-width: 360px) {
   .dialogPaper {
     margin: 8px !important;
@@ -1120,13 +1088,10 @@
     border-radius: 20px !important;
   }
   .dialogTitle {
-    padding: 20px 16px 8px !important;
+    padding: 16px 16px 12px !important;
   }
   .dialogContent {
-    padding: 8px 16px 14px !important;
-  }
-  .dialogActions {
-    padding: 10px 12px calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+    padding: 14px 16px calc(80px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
 

@@ -397,53 +397,21 @@
 .formFields {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding-top: 8px;
+  gap: 14px;
+  padding-top: 4px;
 }
 
-/* M3 outlined text field: shape.xs 4dp corners, 1dp outline, no fieldset */
-.formFields :global(.MuiOutlinedInput-root) {
-  border-radius: 12px !important;
-  background: transparent !important;
-  border: 1px solid var(--dialog-outline, #7d7188) !important;
-  transition: border-color 150ms linear !important;
-}
-
-.formFields :global(.MuiOutlinedInput-notchedOutline) {
-  display: none !important;
-}
-
-.formFields :global(.MuiOutlinedInput-input) {
-  color: var(--dialog-ink, #1d1a22) !important;
-}
-
-.formFields :global(.MuiOutlinedInput-root:hover) {
-  border-color: var(--dialog-ink, #1d1a22) !important;
-}
-
-.formFields :global(.MuiOutlinedInput-root.Mui-focused) {
-  border-color: var(--accent, #6f42c6) !important;
-  border-width: 2px !important;
-  margin: -1px !important;
-}
-
-.formFields :global(.MuiInputLabel-root) {
-  background: var(--dialog-bg, #fbf8ff) !important;
-  color: var(--dialog-muted, #4b4358) !important;
-  padding: 0 4px !important;
-  margin-left: -4px !important;
-}
-
-.formFields :global(.MuiInputLabel-root.Mui-focused) {
-  color: var(--accent, #6f42c6) !important;
-}
-
-/* M3 dialog surface — кольори підлаштовуються під тему світу */
+/* Єдиний стиль діалогів WorldLog — як у WorldEditDialog:
+   компактний хедер (Minecraft 1.1), скруглення 32px, плаваючі кнопки без футера */
 .dialogPaper {
+  position: relative !important;
   background: var(--dialog-bg, #fbf8ff) !important;
+  color: var(--dialog-ink, #1d1a22) !important;
   border-radius: 32px !important;
-  box-shadow: 0 1px 3px rgba(29, 26, 34, 0.15), 0 4px 24px rgba(29, 26, 34, 0.1) !important;
-  overflow: hidden;
+  box-shadow:
+    0 12px 44px rgba(15, 14, 20, 0.24),
+    0 2px 8px rgba(15, 14, 20, 0.12) !important;
+  overflow: hidden !important;
   max-height: calc(100vh - 48px) !important;
   max-height: calc(100dvh - 48px) !important;
   margin: 24px !important;
@@ -452,46 +420,37 @@
 }
 
 .dialogPaper :global(.MuiDialogTitle-root) {
-  font-family: inherit;
-  font-size: clamp(28px, 6vw, 50px) !important;
-  font-weight: 500 !important;
-  letter-spacing: -0.02em !important;
-  padding: 32px 32px 44px !important;
+  font-family: 'Minecraft 1.1', 'Inter', sans-serif !important;
+  font-size: clamp(20px, 2.4vw, 26px) !important;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+  padding: 22px 26px 18px !important;
   line-height: 1.2 !important;
   color: var(--dialog-ink, #1d1a22) !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--dialog-ink, #1d1a22) 10%, transparent);
   overflow-wrap: break-word;
-  /* Хедер пливе над контентом: прозора зона + z-index, контент заходить
-     під неї і гаситься маскою рівно там, де закінчується текст */
-  position: relative;
-  z-index: 2;
+  flex-shrink: 0;
 }
 
 .dialogPaper :global(.MuiDialogContent-root) {
-  /* Повітря зверху/знизу, щоб контент не тонув у фейді; низ ширший,
-     бо футер заходить під контент */
-  padding: 28px 32px 40px !important;
-  /* Підтягуємо контент під хедер і футер — до самих країв вікна */
-  margin-top: -44px;
+  padding: 20px 26px 86px !important;
+  margin-top: 0;
   overflow-y: auto !important;
   overflow-x: hidden;
   flex: 1;
   min-height: 0;
   overscroll-behavior: contain;
   scrollbar-width: none;
-  /* Контент іде під хедер/футер через fade: маска не залежить від кольору
-     теми, тому працює на всіх темах світу */
   -webkit-mask-image: linear-gradient(
     to bottom,
-    transparent 0,
-    #000 28px,
-    #000 calc(100% - 24px),
+    #000 0,
+    #000 calc(100% - 48px),
     transparent 100%
   );
   mask-image: linear-gradient(
     to bottom,
-    transparent 0,
-    #000 28px,
-    #000 calc(100% - 24px),
+    #000 0,
+    #000 calc(100% - 48px),
     transparent 100%
   );
 }
@@ -500,9 +459,9 @@
   display: none;
 }
 
-/* Форма всередині папера — flex-колонка, що стискається: інакше довга форма
-   розпирає папір до max-height, контент обрізається, а скрол не працює */
+/* Форма всередині папера — flex-колонка, що стискається */
 .dialogPaper form {
+  position: relative;
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -512,107 +471,109 @@
 }
 
 .dialogActions {
-  padding: 60px 24px 24px !important;
-  /* Футер пливе над контентом: контент заходить під прозору зону */
-  margin-top: -40px;
-  position: relative;
-  z-index: 2;
+  position: absolute !important;
+  right: 24px;
+  bottom: 20px;
+  left: 24px;
+  z-index: 10;
+  padding: 0 !important;
+  margin: 0 !important;
   justify-content: flex-end !important;
   gap: 8px !important;
-  flex-shrink: 0;
+  pointer-events: none;
 }
 
-/* M3 text button: accent-colored text, shape.full */
+.dialogActions > * {
+  pointer-events: auto;
+}
+
+/* Floating frosted-glass cancel button */
 .dialogBtnCancel {
-  color: var(--accent, #6f42c6) !important;
-  font-family: inherit;
-  font-weight: 500 !important;
-  font-size: 16px !important;
-  letter-spacing: 0.01em !important;
+  color: var(--dialog-ink, #1d1a22) !important;
+  background: color-mix(in srgb, var(--dialog-bg, #fbf8ff) 86%, transparent) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  font-family: inherit !important;
+  font-weight: 600 !important;
+  font-size: 14px !important;
+  letter-spacing: 0 !important;
   border-radius: 999px !important;
-  padding: 10px 20px !important;
+  padding: 9px 18px !important;
   text-transform: none !important;
-  transition: background 150ms linear !important;
+  box-shadow: 0 4px 16px rgba(15, 14, 20, 0.14) !important;
+  transition: background 150ms ease !important;
 }
 
 .dialogBtnCancel:hover {
-  background: color-mix(in srgb, var(--accent, #6f42c6) 8%, transparent) !important;
+  background: var(--dialog-bg, #fbf8ff) !important;
 }
 
-/* M3 filled button: accent-colored fill, shape.full */
+/* Floating filled primary button */
 .dialogBtnSubmit {
   background: var(--accent, #6f42c6) !important;
   color: #ffffff !important;
-  font-family: inherit;
-  font-weight: 500 !important;
-  font-size: 16px !important;
-  letter-spacing: 0.01em !important;
+  font-family: inherit !important;
+  font-weight: 600 !important;
+  font-size: 14px !important;
+  letter-spacing: 0 !important;
   border-radius: 999px !important;
-  padding: 10px 24px !important;
+  padding: 9px 22px !important;
   text-transform: none !important;
-  box-shadow: none !important;
-  transition: background 150ms linear !important;
+  box-shadow: 0 4px 18px rgba(15, 14, 20, 0.22) !important;
+  transition: filter 150ms ease !important;
 }
 
 .dialogBtnSubmit:hover {
   filter: brightness(0.92);
-  box-shadow: none !important;
+}
+
+.dialogBtnSubmit:disabled {
+  opacity: 0.45 !important;
 }
 
 /* ==================================================================
-   Dialog responsiveness: планшет і мобільний (дзеркало Dashboard).
-   Десктоп (861px+) — базовий вигляд вище, без змін.
-   Покриває всі діалоги на .dialogPaper: WorldEdit/Theme, Participants
-   (add/edit/remove), Planner/Todos/Bookmarks/Locations/History,
-   NewSection/CloseEpoch, RelationshipList/RelationshipButton.
-   Негативні margin-top хедера/футера зменшуються пропорційно паддінгам,
-   щоб fade-маска лишалась рівно під текстом заголовка.
+   Dialog responsiveness: планшет і мобільний
    ================================================================== */
 
-/* Запобіжник від горизонтального скролу: довгі назви, автокомпліт
-   і rich-редактори не розпирають вузький папір. */
 .formFields > * {
   min-width: 0;
   max-width: 100%;
 }
 
-/* 481–860px (планшет): компактніші відступи, без горизонтального скролу. */
 @media (max-width: 860px) {
   .dialogPaper {
     border-radius: 28px !important;
   }
   .dialogPaper :global(.MuiDialogTitle-root) {
-    padding: 28px 24px 36px !important;
+    padding: 20px 22px 16px !important;
   }
   .dialogPaper :global(.MuiDialogContent-root) {
-    padding: 24px 24px 36px !important;
-    margin-top: -36px;
+    padding: 18px 22px 84px !important;
   }
   .dialogActions {
-    padding: 48px 20px 20px !important;
-    margin-top: -36px;
+    right: 20px;
+    left: 20px;
+    bottom: 18px;
   }
 }
 
-/* ≤600px: ще компактніше перед мобільним. */
 @media (max-width: 600px) {
   .dialogPaper {
     border-radius: 24px !important;
   }
   .dialogPaper :global(.MuiDialogTitle-root) {
-    padding: 24px 20px 32px !important;
+    padding: 18px 18px 14px !important;
   }
   .dialogPaper :global(.MuiDialogContent-root) {
-    padding: 20px 20px 32px !important;
-    margin-top: -32px;
+    padding: 16px 18px 82px !important;
   }
   .dialogActions {
-    padding: 44px 16px 16px !important;
-    margin-top: -32px;
+    right: 16px;
+    left: 16px;
+    bottom: 16px;
   }
 }
 
-/* 320–480px (мобільний): майже весь екран, тач-зручні кнопки. */
 @media (max-width: 480px) {
   .dialogPaper {
     margin: 12px !important;
@@ -620,27 +581,20 @@
     max-height: calc(100dvh - 24px) !important;
     border-radius: 24px !important;
   }
-  .dialogPaper :global(.MuiDialogTitle-root) {
-    padding: 24px 20px 28px !important;
-  }
   .dialogPaper :global(.MuiDialogContent-root) {
-    padding: 20px 20px 28px !important;
-    margin-top: -28px;
+    padding: 16px 18px calc(84px + env(safe-area-inset-bottom, 0px)) !important;
   }
   .dialogActions {
-    flex-direction: column !important;
-    align-items: stretch !important;
-    padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px)) !important;
-    margin-top: -28px;
+    right: 16px;
+    left: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   }
   .dialogBtnCancel,
   .dialogBtnSubmit {
-    min-height: 44px !important;
-    width: 100% !important;
+    min-height: 40px !important;
   }
 }
 
-/* Вузькі екрани ≤360px: мінімальні поля. */
 @media (max-width: 360px) {
   .dialogPaper {
     margin: 8px !important;
@@ -649,15 +603,10 @@
     border-radius: 20px !important;
   }
   .dialogPaper :global(.MuiDialogTitle-root) {
-    padding: 20px 16px 24px !important;
+    padding: 16px 16px 12px !important;
   }
   .dialogPaper :global(.MuiDialogContent-root) {
-    padding: 16px 16px 24px !important;
-    margin-top: -24px;
-  }
-  .dialogActions {
-    padding: 10px 12px calc(14px + env(safe-area-inset-bottom, 0px)) !important;
-    margin-top: -24px;
+    padding: 14px 16px calc(80px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
 

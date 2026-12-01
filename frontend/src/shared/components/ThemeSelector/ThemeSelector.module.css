@@ -1,10 +1,11 @@
 .root {
-  /* Значення приходять з теми світу (змінні діалогу); фолбеки — світла
-     поверхня. Темний вигляд забезпечує сам діалог своїми --dialog-* */
   --ts-surface: var(--dialog-bg, #fbf8ff);
   --ts-text: var(--dialog-ink, #1d1a22);
   --ts-muted: var(--dialog-muted, #4b4358);
   --ts-border: var(--dialog-outline, #cdc0dd);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
 .dark {
@@ -14,16 +15,268 @@
   --ts-border: rgba(255, 255, 255, 0.22);
 }
 
-.legendHint {
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--ts-muted);
-  margin: 0 0 12px;
+/* ---------- Live Mini-Board Preview Stage ---------- */
+
+.stage {
+  border-radius: 24px;
+  padding: 16px 18px 16px;
+  background: var(--stage-bg);
+  color: var(--stage-ink);
+  border: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: background-color 220ms ease, color 220ms ease;
 }
+
+.stageHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.stageMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.stageTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.stageName {
+  font-family: 'Minecraft 1.1', 'Inter', sans-serif;
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.2;
+  color: var(--stage-ink);
+}
+
+.stageTagline {
+  margin: 0;
+  font-size: 12.5px;
+  color: color-mix(in srgb, var(--stage-ink) 72%, transparent);
+}
+
+.modeBadge,
+.previewBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.modeBadge {
+  background: color-mix(in srgb, var(--stage-ink) 10%, transparent);
+  color: var(--stage-ink);
+}
+
+.previewBadge {
+  background: var(--stage-red);
+  color: #ffffff;
+}
+
+.resetBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--stage-ink) 20%, transparent);
+  background: color-mix(in srgb, var(--stage-ink) 6%, transparent);
+  color: var(--stage-ink);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.resetBtn:hover {
+  background: color-mix(in srgb, var(--stage-ink) 12%, transparent);
+  border-color: color-mix(in srgb, var(--stage-ink) 36%, transparent);
+}
+
+.resetBtn:focus-visible {
+  outline: 2px solid var(--stage-red);
+  outline-offset: 2px;
+}
+
+/* Miniature WorldLog board */
+.miniBoard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.miniHero {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--stage-red);
+  color: #ffffff;
+  transition: background-color 220ms ease;
+}
+
+.miniHeroMain {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.miniHeroTitle {
+  font-family: 'Minecraft 1.1', 'Inter', sans-serif;
+  font-size: 14px;
+  line-height: 1.2;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.miniChips {
+  display: flex;
+  gap: 5px;
+}
+
+.miniChip,
+.miniChipShort {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.miniChip {
+  width: 52px;
+}
+
+.miniChipShort {
+  width: 34px;
+}
+
+.miniStats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  margin-top: auto;
+}
+
+.miniStatTile {
+  height: 18px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.miniHeroCover {
+  border-radius: 11px;
+  background: linear-gradient(135deg, var(--stage-cover), color-mix(in srgb, var(--stage-cover) 65%, #000000));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+  min-height: 60px;
+  transition: background 220ms ease;
+}
+
+.miniRow {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 8px;
+}
+
+.miniCard {
+  border-radius: 14px;
+  padding: 10px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: background-color 220ms ease;
+}
+
+.miniCardGreen {
+  --mini-accent: var(--stage-green);
+  background: color-mix(in srgb, var(--stage-green) 11%, #ffffff);
+}
+
+.miniCardRed {
+  --mini-accent: var(--stage-red);
+  background: color-mix(in srgb, var(--stage-red) 10%, #ffffff);
+}
+
+.stage[data-stage-dark='true'] .miniCardGreen {
+  background: color-mix(in srgb, var(--stage-green) 14%, #26292e);
+}
+
+.stage[data-stage-dark='true'] .miniCardRed {
+  background: color-mix(in srgb, var(--stage-red) 14%, #26292e);
+}
+
+.miniCardHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.miniCardIcon {
+  width: 14px;
+  height: 14px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--mini-accent) 26%, transparent);
+  flex-shrink: 0;
+}
+
+.miniCardBar {
+  height: 7px;
+  width: 56%;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--stage-ink) 32%, transparent);
+}
+
+.miniCardLines {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.miniLine,
+.miniLineShort {
+  height: 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--stage-ink) 14%, transparent);
+}
+
+.miniLineShort {
+  width: 68%;
+}
+
+.miniCardTiles {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5px;
+}
+
+.miniTile {
+  height: 22px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--mini-accent) 16%, transparent);
+}
+
+/* ---------- Biome Grid ---------- */
 
 .options {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -32,28 +285,39 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 10px;
-  border-radius: 18px;
-  border: 2px solid var(--ts-border);
-  background: var(--ts-surface);
+  padding: 9px;
+  border-radius: 20px;
+  border: 2px solid transparent;
+  background: color-mix(in srgb, var(--ts-text) 4.5%, var(--ts-surface));
   color: var(--ts-text);
   font-family: inherit;
   cursor: pointer;
   text-align: left;
-  transition: border-color 150ms linear, border-radius 200ms ease, box-shadow 150ms linear;
+  min-width: 0;
+  transition:
+    border-color 150ms ease,
+    transform 150ms ease,
+    box-shadow 150ms ease,
+    background-color 150ms ease;
 }
 
 .option:hover {
-  border-color: var(--ts-text);
+  background: color-mix(in srgb, var(--ts-text) 8%, var(--ts-surface));
+  transform: translateY(-1px);
 }
 
 .option:active {
-  transform: scale(0.98);
+  transform: scale(0.985);
+}
+
+.option:focus-visible {
+  outline: 3px solid var(--ts-selected);
+  outline-offset: 2px;
 }
 
 .selected {
   border-color: var(--ts-selected);
-  border-radius: 32px;
+  background: color-mix(in srgb, var(--ts-selected) 8%, var(--ts-surface));
   box-shadow: 0 0 0 1px var(--ts-selected);
 }
 
@@ -61,53 +325,192 @@
   border-color: var(--ts-selected);
 }
 
-/* Живе міні-прев'ю: фон сторінки + дві картки в акцентах теми */
+/* Mini board thumbnail inside each biome card */
 .preview {
+  position: relative;
   display: flex;
-  gap: 6px;
-  height: 76px;
-  padding: 9px;
-  border-radius: 12px;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px;
+  border-radius: 13px;
+  background: var(--card-page-bg);
   overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
 }
 
-.previewCard {
-  flex: 1;
+.previewDark {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+.previewHero {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 4px;
+  height: 28px;
+  padding: 4px;
   border-radius: 7px;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+  background: var(--card-red);
+}
+
+.previewHeroBar {
+  align-self: center;
+  height: 5px;
+  width: 75%;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.45);
+}
+
+.previewHeroCover {
+  border-radius: 4px;
+  background: var(--card-cover);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+}
+
+.previewCardsRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  height: 26px;
+}
+
+.previewCardGreen,
+.previewCardRed {
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+}
+
+.previewCardGreen {
+  background: var(--card-green);
+}
+
+.previewCardRed {
+  background: color-mix(in srgb, var(--card-red) 20%, #ffffff);
+}
+
+.previewDark .previewCardRed {
+  background: color-mix(in srgb, var(--card-red) 28%, #26292e);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.previewModePill {
+  position: absolute;
+  bottom: 6px;
+  right: 6px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.85);
+  color: #1d1a22;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+}
+
+.previewDark .previewModePill {
+  background: rgba(20, 22, 26, 0.86);
+  color: #f5f4f0;
 }
 
 .optionBody {
   display: flex;
-  align-items: center;
-  gap: 6px;
+  flex-direction: column;
+  gap: 4px;
   min-width: 0;
-  padding: 0 4px 2px;
+  padding: 0 3px 2px;
 }
 
 .optionName {
-  flex: 1;
-  min-width: 0;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 13.5px;
+  font-weight: 700;
   line-height: 1.25;
+  color: var(--ts-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* Бейдж обраної теми */
+.optionTagline {
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: var(--ts-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 30px;
+}
+
+.swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.swatch {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.16);
+}
+
+/* Selected badge */
 .check {
   position: absolute;
   top: 14px;
   right: 14px;
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   background: var(--ts-selected);
   color: #ffffff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+}
+
+@media (max-width: 680px) {
+  .options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .miniHero {
+    grid-template-columns: 1fr;
+  }
+
+  .miniHeroCover {
+    min-height: 38px;
+  }
+}
+
+@media (max-width: 400px) {
+  .options {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage,
+  .miniHero,
+  .miniHeroCover,
+  .miniCard,
+  .option,
+  .resetBtn {
+    transition: none;
+  }
+
+  .option:hover,
+  .option:active {
+    transform: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .selected {
+    border-color: Highlight;
+    outline: 2px solid Highlight;
+  }
 }

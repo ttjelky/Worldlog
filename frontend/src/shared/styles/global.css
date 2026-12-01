@@ -114,9 +114,115 @@ ol {
   }
 }
 
-.MuiOutlinedInput-notchedOutline legend {
-  padding: 0 5px !important;
-  margin-left: -3px !important;
+/* ==================================================================
+   Єдиний стиль інпутів WorldLog:
+   підпис над полем, плейсхолдер всередині, затемнений фон,
+   більше заокруглення (18px) і компактна висота.
+   ================================================================== */
+.MuiFormControl-root .MuiInputLabel-root {
+  position: static !important;
+  transform: none !important;
+  margin: 0 0 6px 4px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+  color: var(--dialog-muted, var(--md-on-surface-variant, rgba(29, 26, 34, 0.72))) !important;
+  pointer-events: auto;
+  max-width: 100% !important;
+  text-align: left;
+}
+
+.MuiFormControl-root .MuiInputLabel-root.Mui-focused {
+  color: var(--accent, var(--md-focus, var(--md-primary, #7c83f5))) !important;
+}
+
+.MuiFormControl-root .MuiInputLabel-root.Mui-error {
+  color: #c62828 !important;
+}
+
+.MuiOutlinedInput-notchedOutline {
+  display: none !important;
+}
+
+.MuiOutlinedInput-root {
+  border-radius: 18px !important;
+  background: rgba(18, 16, 24, 0.07) !important;
+  border: 1.5px solid transparent !important;
+  color: var(--dialog-ink, var(--md-on-surface, #1d1a22)) !important;
+  transition: background-color 150ms ease, border-color 150ms ease !important;
+}
+
+.MuiOutlinedInput-root:hover {
+  background: rgba(18, 16, 24, 0.1) !important;
+}
+
+.MuiOutlinedInput-root.Mui-focused {
+  border-color: var(--accent, var(--md-focus, var(--md-primary, #7c83f5))) !important;
+  background: rgba(18, 16, 24, 0.05) !important;
+  margin: 0 !important;
+}
+
+.MuiOutlinedInput-root.Mui-error {
+  border-color: #c62828 !important;
+}
+
+[data-theme='dark'] .MuiOutlinedInput-root,
+[style*='color-scheme: dark'] .MuiOutlinedInput-root {
+  background: rgba(0, 0, 0, 0.26) !important;
+}
+
+[data-theme='dark'] .MuiOutlinedInput-root:hover,
+[style*='color-scheme: dark'] .MuiOutlinedInput-root:hover {
+  background: rgba(0, 0, 0, 0.34) !important;
+}
+
+[data-theme='dark'] .MuiOutlinedInput-root.Mui-focused,
+[style*='color-scheme: dark'] .MuiOutlinedInput-root.Mui-focused {
+  background: rgba(0, 0, 0, 0.2) !important;
+}
+
+.MuiOutlinedInput-input {
+  padding: 10px 16px !important;
+  font-size: 14.5px !important;
+  line-height: 1.35 !important;
+  height: auto !important;
+  color: inherit !important;
+}
+
+.MuiOutlinedInput-input::placeholder {
+  opacity: 1 !important;
+  color: color-mix(in srgb, currentColor 46%, transparent) !important;
+}
+
+.MuiOutlinedInput-root.MuiInputBase-multiline {
+  padding: 10px 16px !important;
+}
+
+.MuiOutlinedInput-inputMultiline {
+  padding: 0 !important;
+}
+
+.MuiOutlinedInput-adornedStart {
+  padding-left: 12px !important;
+}
+
+.MuiOutlinedInput-adornedStart .MuiOutlinedInput-input {
+  padding-left: 4px !important;
+}
+
+.MuiOutlinedInput-adornedEnd {
+  padding-right: 12px !important;
+}
+
+.MuiOutlinedInput-adornedEnd .MuiOutlinedInput-input {
+  padding-right: 4px !important;
+}
+
+.MuiFormHelperText-root {
+  margin: 4px 0 0 6px !important;
+  font-size: 12px !important;
 }
 
 .sr-only {

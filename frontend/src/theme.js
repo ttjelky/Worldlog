@@ -95,11 +95,14 @@ const theme = createTheme({
     MuiPaper: {
       styleOverrides: { root: { borderRadius: 22 } },
     },
+    MuiInputLabel: {
+      defaultProps: { shrink: true },
+    },
     MuiTextField: {
       styleOverrides: {
         root: {
           fontFamily,
-          '& .MuiOutlinedInput-root': { borderRadius: 16 },
+          '& .MuiOutlinedInput-root': { borderRadius: 18 },
         },
       },
     },
