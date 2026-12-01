@@ -34,6 +34,7 @@ export default function RelationshipsSection({
   embedded = false,
   forcedView = null,
   onOpenWikiPage = null,
+  graphHeight = null,
 }) {
   const section = useExpandableCard()
   const { openLocation } = useLocationViewer()
@@ -111,7 +112,7 @@ export default function RelationshipsSection({
             worldId={worldId}
             onOpen={handleOpenWiki}
             onOpenExternal={handleOpenExternal}
-            height={section.full ? 640 : section.modal ? 560 : 340}
+            height={graphHeight ?? (section.full ? 640 : section.modal ? 560 : 340)}
             readOnly={readOnly}
           />
         </Suspense>

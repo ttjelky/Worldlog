@@ -55,6 +55,12 @@
   gap: 12px;
 }
 
+@media (min-width: 1600px) {
+  .grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
 .card {
   display: flex;
   align-items: center;

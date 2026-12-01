@@ -1,3 +1,4 @@
+import { useEffect, useId, useRef } from 'react'
 import bookSpreadImg from '../../../../assets/wiki/minecraft-book-spread.png'
 import bookCornerImg from '../../../../assets/wiki/minecraft-book-corner-next.png'
 import styles from './WikiSection.module.css'
@@ -12,6 +13,7 @@ export default function WikiBookFrame({
   tab,
   onTabChange,
   pagesCount = 0,
+  spreadKey = '',
   leftPage,
   rightPage,
   fullSpread = null,
@@ -22,6 +24,19 @@ export default function WikiBookFrame({
   prevLabel = 'Попередня сторінка',
   nextLabel = 'Наступна сторінка',
 }) {
+  const baseId = useId()
+  const leftScrollRef = useRef(null)
+  const rightScrollRef = useRef(null)
+
+  // Скидаємо прокрутку обох сторінок угору при кожному перегортанні
+  useEffect(() => {
+    if (leftScrollRef.current) leftScrollRef.current.scrollTop = 0
+    if (rightScrollRef.current) rightScrollRef.current.scrollTop = 0
+  }, [spreadKey, tab])
+
+  const activeTabId = `${baseId}-tab-${tab}`
+  const panelId = `${baseId}-panel`
+
   return (
     <div className={styles.bookSection}>
       {/* Попіксельно чітка відкрита книга Minecraft (298×180, pixelated) */}
@@ -34,16 +49,18 @@ export default function WikiBookFrame({
           draggable={false}
         />
 
-        {/* Закладки всередині сторінок (вздовж верхнього краю аркуша) */}
+        {/* Закладки над сторінкою (поверх палітурки, вилазять з-під верхнього краю сторінки) */}
         <div className={styles.bookBookmarks} role="tablist" aria-label="Режим Вікі">
           {BOOK_TABS.map(({ id, label }) => {
             const isActive = tab === id
             return (
               <button
                 key={id}
+                id={`${baseId}-tab-${id}`}
                 type="button"
                 role="tab"
                 aria-selected={isActive}
+                aria-controls={panelId}
                 className={`${styles.bookBookmark} ${
                   isActive ? styles.bookBookmarkActive : ''
                 }`}
@@ -58,33 +75,44 @@ export default function WikiBookFrame({
           })}
         </div>
 
-        {fullSpread ? (
-          <div className={styles.bookFullOverlay}>
-            <div className={styles.bookFullInner}>{fullSpread}</div>
-          </div>
-        ) : (
-          <div className={styles.bookPagesLayer}>
-            <div className={`${styles.bookPage} ${styles.bookPageLeft}`}>
-              <div className={styles.bookPageInner}>{leftPage}</div>
-              {leftPageNum != null && (
-                <div className={styles.pageNumber} aria-hidden="true">
-                  {leftPageNum}
-                </div>
-              )}
+        <div
+          id={panelId}
+          role="tabpanel"
+          aria-labelledby={activeTabId}
+          className={styles.bookPanelWrap}
+        >
+          {fullSpread ? (
+            <div className={styles.bookFullOverlay}>
+              <div className={styles.bookFullInner}>{fullSpread}</div>
             </div>
-
-            <div className={`${styles.bookPage} ${styles.bookPageRight}`}>
-              <div className={styles.bookPageInner}>{rightPage}</div>
-              {rightPageNum != null && (
-                <div className={styles.pageNumber} aria-hidden="true">
-                  {rightPageNum}
+          ) : (
+            <div className={styles.bookPagesLayer}>
+              <div className={`${styles.bookPage} ${styles.bookPageLeft}`}>
+                <div ref={leftScrollRef} className={styles.bookPageInner}>
+                  {leftPage}
                 </div>
-              )}
-            </div>
-          </div>
-        )}
+                {leftPageNum != null && (
+                  <div className={styles.pageNumber} aria-hidden="true">
+                    {leftPageNum}
+                  </div>
+                )}
+              </div>
 
-        {/* Попіксельний загнутий куточок «Попередня» (лівий нижній кут) */}
+              <div className={`${styles.bookPage} ${styles.bookPageRight}`}>
+                <div ref={rightScrollRef} className={styles.bookPageInner}>
+                  {rightPage}
+                </div>
+                {rightPageNum != null && (
+                  <div className={styles.pageNumber} aria-hidden="true">
+                    {rightPageNum}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Попіксельний загнутий куточок «Попередня» (десктоп) */}
         {!fullSpread && onPrev && (
           <button
             type="button"
@@ -103,7 +131,7 @@ export default function WikiBookFrame({
           </button>
         )}
 
-        {/* Попіксельний загнутий куточок «Наступна» (правий нижній кут, 1-в-1 з референсу) */}
+        {/* Попіксельний загнутий куточок «Наступна» (десктоп, 1-в-1 з референсу) */}
         {!fullSpread && onNext && (
           <button
             type="button"
@@ -120,6 +148,24 @@ export default function WikiBookFrame({
               draggable={false}
             />
           </button>
+        )}
+
+        {/* Зручна мобільна навігація з підписами замість float-куточків (<= 900px) */}
+        {!fullSpread && (onPrev || onNext) && (
+          <div className={styles.mobilePageNav}>
+            {onPrev ? (
+              <button type="button" className={styles.mobileNavBtn} onClick={onPrev}>
+                ← {prevLabel}
+              </button>
+            ) : (
+              <span />
+            )}
+            {onNext && (
+              <button type="button" className={styles.mobileNavBtn} onClick={onNext}>
+                {nextLabel} →
+              </button>
+            )}
+          </div>
         )}
       </div>
     </div>

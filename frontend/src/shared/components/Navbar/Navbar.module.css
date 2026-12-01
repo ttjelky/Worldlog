@@ -6,7 +6,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  padding: 22px clamp(20px, 4vw, 56px);
+  padding: 22px max(clamp(20px, 4vw, 56px), calc((100% - var(--wl-content-max, 1680px)) / 2 + 24px));
   background: inherit;
 }
 

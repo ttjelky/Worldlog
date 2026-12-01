@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Clear as ClearIcon, Search as SearchIcon } from '../../../../shared/components/PixelIcon/icons'
 import { PAGE_TYPES, SORT_OPTIONS } from './wikiSchemas'
 import styles from './WikiSection.module.css'
@@ -12,6 +13,9 @@ export default function WikiToolbar({
   hasActiveFilters,
   onResetFilters,
 }) {
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const showChips = filtersOpen || activeTypes.length > 0
+
   return (
     <div className={styles.toolbar}>
       <div className={styles.toolbarRow}>
@@ -49,28 +53,41 @@ export default function WikiToolbar({
             </option>
           ))}
         </select>
+
+        <button
+          type="button"
+          className={`${styles.filterToggleBtn} ${
+            showChips ? styles.filterToggleBtnActive : ''
+          }`}
+          aria-expanded={showChips}
+          onClick={() => setFiltersOpen((v) => !v)}
+        >
+          Фільтри{activeTypes.length > 0 ? ` (${activeTypes.length})` : ''}
+        </button>
       </div>
 
-      <div className={styles.filterChips} role="group" aria-label="Фільтр за типом">
-        {PAGE_TYPES.map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={activeTypes.includes(value)}
-            className={`${styles.filterChip} ${
-              activeTypes.includes(value) ? styles.filterChipActive : ''
-            }`}
-            onClick={() => onToggleType(value)}
-          >
-            {label}
-          </button>
-        ))}
-        {hasActiveFilters && (
-          <button type="button" className={styles.resetChip} onClick={onResetFilters}>
-            Скинути ✕
-          </button>
-        )}
-      </div>
+      {showChips && (
+        <div className={styles.filterChips} role="group" aria-label="Фільтр за типом">
+          {PAGE_TYPES.map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={activeTypes.includes(value)}
+              className={`${styles.filterChip} ${
+                activeTypes.includes(value) ? styles.filterChipActive : ''
+              }`}
+              onClick={() => onToggleType(value)}
+            >
+              {label}
+            </button>
+          ))}
+          {hasActiveFilters && (
+            <button type="button" className={styles.resetChip} onClick={onResetFilters}>
+              Скинути ✕
+            </button>
+          )}
+        </div>
+      )}
     </div>
   )
 }

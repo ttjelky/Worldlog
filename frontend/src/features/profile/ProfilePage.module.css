@@ -14,6 +14,12 @@
   margin: 0 auto;
 }
 
+@media (min-width: 1920px) {
+  .page {
+    max-width: 1040px;
+  }
+}
+
 .errorState {
   display: flex;
   flex-direction: column;

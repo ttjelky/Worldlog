@@ -61,4 +61,9 @@
 
   /* Безпечні відступи для мобільних */
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  /* Контейнери для широких та ультрашироких моніторів (21:9 / 32:9) */
+  --wl-content-max: 1680px;
+  --wl-board-max: 1840px;
+  --wl-book-max: 1760px;
 }

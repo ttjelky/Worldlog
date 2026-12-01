@@ -43,8 +43,8 @@
   border-radius: 16px;
   border: 1px solid var(--card-border);
   background:
-    radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.06) 1px, transparent 0) 0 0 / 22px 22px,
-    rgba(255, 255, 255, 0.04);
+    radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--card-ink, #ffffff) 14%, transparent) 1px, transparent 0) 0 0 / 22px 22px,
+    color-mix(in srgb, var(--card-ink, #ffffff) 3%, transparent);
   overflow: hidden;
   /* Вертикальний свайп гортає сторінку, горизонтальний — рухає граф */
   touch-action: pan-y;

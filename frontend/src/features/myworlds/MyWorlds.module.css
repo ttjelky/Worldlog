@@ -11,6 +11,8 @@
 }
 
 .page {
+  max-width: var(--wl-content-max, 1680px);
+  margin: 0 auto;
   padding: 0 clamp(12px, 3vw, 32px) 64px;
 }
 
@@ -247,6 +249,12 @@
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 20px;
+}
+
+@media (min-width: 1600px) {
+  .grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
 }
 
 @media (max-width: 860px) {

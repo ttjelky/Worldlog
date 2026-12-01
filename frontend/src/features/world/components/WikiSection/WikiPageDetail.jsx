@@ -29,7 +29,10 @@ export function WikiPageDetailLeft({
   titleIndex,
   nestedChildren,
   referencedBy,
+  backTargetTitle = null,
+  positionLabel = null,
   onBack,
+  onBackToToc = null,
   onEdit,
   onDelete,
   onOpenPage,
@@ -85,32 +88,46 @@ export function WikiPageDetailLeft({
   return (
     <div className={styles.pageDetail}>
       <div className={styles.pageTopBar}>
-        <button type="button" className={styles.backBtn} onClick={onBack}>
-          <ArrowBackIcon sx={{ fontSize: 16 }} />
-          Зміст
-        </button>
-        {canEdit && (
-          <div className={styles.pageDetailActions}>
-            <button
-              type="button"
-              className={styles.bookIconBtn}
-              aria-label="Редагувати"
-              title="Редагувати сторінку"
-              onClick={() => onEdit(page)}
-            >
-              <EditOutlinedIcon sx={{ fontSize: 18 }} />
+        <div className={styles.pageNavGroup}>
+          <button type="button" className={styles.backBtn} onClick={onBack}>
+            <ArrowBackIcon sx={{ fontSize: 16 }} />
+            {backTargetTitle || 'Зміст'}
+          </button>
+          {backTargetTitle && onBackToToc && (
+            <button type="button" className={styles.tocQuickBtn} onClick={onBackToToc}>
+              Зміст
             </button>
-            <button
-              type="button"
-              className={`${styles.bookIconBtn} ${styles.bookIconBtnDanger}`}
-              aria-label="Видалити"
-              title="Видалити сторінку"
-              onClick={() => onDelete(page)}
-            >
-              <DeleteOutlinedIcon sx={{ fontSize: 18 }} />
-            </button>
-          </div>
-        )}
+          )}
+        </div>
+        <div className={styles.pageDetailActions}>
+          {positionLabel && (
+            <span className={styles.pagePositionBadge} aria-label={`Стаття ${positionLabel}`}>
+              {positionLabel}
+            </span>
+          )}
+          {canEdit && (
+            <>
+              <button
+                type="button"
+                className={styles.bookIconBtn}
+                aria-label="Редагувати"
+                title="Редагувати сторінку"
+                onClick={() => onEdit(page)}
+              >
+                <EditOutlinedIcon sx={{ fontSize: 18 }} />
+              </button>
+              <button
+                type="button"
+                className={`${styles.bookIconBtn} ${styles.bookIconBtnDanger}`}
+                aria-label="Видалити"
+                title="Видалити сторінку"
+                onClick={() => onDelete(page)}
+              >
+                <DeleteOutlinedIcon sx={{ fontSize: 18 }} />
+              </button>
+            </>
+          )}
+        </div>
       </div>
 
       {page.cover_image && (

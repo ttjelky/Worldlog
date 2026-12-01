@@ -60,6 +60,9 @@ export function WikiBookCoverPage({
 export function WikiBookTocPage({
   pages,
   totalCount,
+  isLoading = false,
+  isError = false,
+  onRetry = null,
   tocPageIndex,
   totalTocPages,
   pageNumberOffset,
@@ -67,7 +70,6 @@ export function WikiBookTocPage({
   hasActiveFilters,
   onOpenPage,
   onResetFilters,
-  onCreateNew,
 }) {
   return (
     <div className={styles.tocPage}>
@@ -80,23 +82,31 @@ export function WikiBookTocPage({
         )}
       </div>
 
-      {pages.length === 0 ? (
+      {isLoading ? (
+        <div className={styles.bookEmpty} role="status">
+          <p className={styles.bookEmptyText}>Гортаємо сторінки…</p>
+        </div>
+      ) : isError ? (
+        <div className={styles.bookEmpty} role="alert">
+          <p className={styles.bookEmptyText}>Не вдалося завантажити сторінки Вікі.</p>
+          {onRetry && (
+            <button type="button" className={styles.bookLinkBtn} onClick={onRetry}>
+              Спробувати ще раз
+            </button>
+          )}
+        </div>
+      ) : pages.length === 0 ? (
         <div className={styles.bookEmpty}>
           <p className={styles.bookEmptyText}>
             {totalCount === 0
               ? canEdit
-                ? 'Книга ще порожня. Запиши першу сторінку про світ.'
+                ? 'Книга ще порожня. Натисни «Нова сторінка» ліворуч, щоб зробити перший запис.'
                 : 'У цій книзі поки немає жодного запису.'
               : 'За цим запитом сторінок не знайдено.'}
           </p>
           {totalCount > 0 && hasActiveFilters && (
             <button type="button" className={styles.bookLinkBtn} onClick={onResetFilters}>
               Скинути пошук і фільтри
-            </button>
-          )}
-          {totalCount === 0 && canEdit && (
-            <button type="button" className={styles.coverWriteBtn} onClick={onCreateNew}>
-              ✎ Написати першу сторінку
             </button>
           )}
         </div>

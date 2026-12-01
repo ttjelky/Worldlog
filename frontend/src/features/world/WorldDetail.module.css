@@ -23,7 +23,7 @@
   justify-content: flex-start;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 16px var(--hero-px);
+  padding: 16px max(var(--hero-px), calc((100% - var(--wl-board-max, 1840px)) / 2 + var(--hero-px)));
   pointer-events: none;
 }
 
@@ -250,6 +250,20 @@
 
 .rowWrapper {
   position: relative;
+}
+
+/* На ультрашироких моніторах центруємо ряди карток, залишаючи Hero (ряд 0) від краю до краю */
+@media (min-width: 1920px) {
+  .rowWrapper:not(:first-child) {
+    width: 100%;
+    max-width: var(--wl-board-max, 1840px);
+    margin-inline: auto;
+  }
+
+  .heroGrid {
+    max-width: var(--wl-board-max, 1840px);
+    margin-inline: auto;
+  }
 }
 
 .rowControls {

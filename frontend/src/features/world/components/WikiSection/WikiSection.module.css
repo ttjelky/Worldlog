@@ -122,6 +122,15 @@
   user-select: text;
 }
 
+/* На ультрашироких моніторах (21:9 / 32:9) центруємо книгу й обмежуємо масштаб за висотою екрана */
+@media (min-width: 1920px) {
+  .bookCanvas {
+    max-width: min(var(--wl-book-max, 1760px), calc(84vh * 298 / 180));
+    margin-inline: auto;
+    margin-bottom: calc(min(var(--wl-book-max, 1760px), calc(84vh * 298 / 180)) * -0.031);
+  }
+}
+
 .bookTexture {
   position: absolute;
   inset: 0;
@@ -136,12 +145,18 @@
   user-select: none;
 }
 
-/* ---------- Шар лівої та правої сторінок (точні % координати з 660×403) ---------- */
+/* ---------- Шар лівої та правої сторінок (точні % координати з 298×180) ---------- */
+
+.bookPanelWrap {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
 
 .bookPagesLayer {
   position: absolute;
   inset: 0;
-  z-index: 3;
   pointer-events: none;
 }
 
@@ -266,10 +281,12 @@
   width: 86.4%;
   height: 83.2%;
   padding: clamp(12px, 1.6vw, 24px);
-  background: var(--book-parchment);
+  /* Прозорий фон зберігає тінь центрального корінця книги */
+  background: transparent;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  pointer-events: auto;
 }
 
 .bookFullInner {
@@ -278,6 +295,11 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
+}
+
+/* Мобільна навігація (на десктопі прихована — там працюють загнуті куточки) */
+.mobilePageNav {
+  display: none;
 }
 
 /* ---------- Ліва титульна сторінка (Стор. 1 — "Books and You / by ...") ---------- */
@@ -394,7 +416,7 @@
 .tocEntryBtn {
   width: 100%;
   display: flex;
-  align-items: baseline;
+  align-items: flex-end;
   gap: 6px;
   padding: 3px 4px;
   border: none;
@@ -420,9 +442,8 @@
 
 .tocEntryText {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 
 .tocDots {
@@ -520,8 +541,8 @@
 }
 
 .sortSelect {
-  flex: 1 1 130px;
-  min-width: 120px;
+  flex: 0 1 auto;
+  min-width: 175px;
   padding: 4px 6px;
   border: none;
   border-bottom: 2px solid rgba(123, 88, 61, 0.45);
@@ -536,6 +557,29 @@
 .sortSelect option {
   background: var(--book-parchment);
   color: var(--book-ink-strong);
+}
+
+.filterToggleBtn {
+  flex: 0 0 auto;
+  font-family: 'Minecraft 1.1', 'Inter', sans-serif;
+  font-size: clamp(12px, 0.95vw, 14px);
+  padding: 4px 10px;
+  border: 1.5px solid rgba(123, 88, 61, 0.4);
+  background: transparent;
+  color: var(--book-ink);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.1s ease, color 0.1s ease;
+}
+
+.filterToggleBtn:hover {
+  background: rgba(123, 88, 61, 0.12);
+}
+
+.filterToggleBtnActive {
+  background: var(--book-ink);
+  border-color: var(--book-ink);
+  color: var(--book-parchment);
 }
 
 .filterChips {
@@ -622,6 +666,38 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pageNavGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.tocQuickBtn {
+  font-family: 'Minecraft 1.1', 'Inter', sans-serif;
+  font-size: 13px;
+  color: var(--book-ink-muted);
+  background: transparent;
+  border: none;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.tocQuickBtn:hover {
+  color: var(--book-ink-strong);
+}
+
+.pagePositionBadge {
+  font-family: 'Minecraft 1.1', 'Inter', sans-serif;
+  font-size: 13px;
+  color: var(--book-ink-muted);
+  font-variant-numeric: tabular-nums;
+  margin-right: 4px;
 }
 
 .backBtn {
@@ -847,8 +923,7 @@
 }
 
 .relationshipsWrap {
-  padding-top: 4px;
-  border-top: 1px dotted rgba(123, 88, 61, 0.3);
+  padding-top: 2px;
 }
 
 /* ---------- Права колонка тексту статті ---------- */
@@ -1133,6 +1208,11 @@ select.infoInput option {
     display: none;
   }
 
+  .bookPanelWrap {
+    position: static;
+    pointer-events: auto;
+  }
+
   .bookPagesLayer {
     position: static;
     display: flex;
@@ -1158,21 +1238,35 @@ select.infoInput option {
     width: 100%;
     height: auto;
     min-height: 420px;
+    background: var(--book-parchment);
     border: 2px solid #d5c3a5;
   }
 
   .pageCornerBtn {
-    position: relative;
-    top: auto;
-    left: auto;
-    width: 40px;
-    height: 44px;
-    display: inline-block;
-    margin-top: 8px;
+    display: none;
   }
 
-  .pageCornerNext {
-    float: right;
+  .mobilePageNav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 2px 12px;
+  }
+
+  .mobileNavBtn {
+    font-family: 'Minecraft Ten', 'Inter', sans-serif;
+    font-size: 14px;
+    letter-spacing: 0.02em;
+    padding: 8px 14px;
+    border: 2px solid var(--book-outline);
+    background: var(--book-parchment);
+    color: var(--book-ink);
+    cursor: pointer;
+    max-width: 48%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .infoGrid,

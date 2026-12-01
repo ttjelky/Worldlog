@@ -14,7 +14,28 @@ import { WikiPageDetailLeft, WikiPageDetailRight } from './WikiPageDetail'
 import { cleanWikiTitle, emptyWikiForm, extractTitles, INFOBOX_SCHEMAS } from './wikiSchemas'
 
 const TOC_PAGE_SIZE = 10
-const BOOK_ACCENT = '#74361C'
+const BOOK_ACCENT = '#7B583D'
+
+function isFormDirty(form, editingPage) {
+  if (form.cover_image instanceof File || form.cover_image_clear) return true
+  if (!editingPage) {
+    return (
+      cleanWikiTitle(form.title) !== '' ||
+      (form.content || '').trim() !== '' ||
+      (form.tags || '').trim() !== '' ||
+      (form.world_date || '').trim() !== '' ||
+      Object.values(form.infobox || {}).some((v) => String(v || '').trim() !== '')
+    )
+  }
+  return (
+    cleanWikiTitle(form.title) !== (editingPage.title || '').trim() ||
+    form.page_type !== editingPage.page_type ||
+    (form.content || '') !== (editingPage.content || '') ||
+    (form.tags || '') !== (editingPage.tags || '') ||
+    (form.world_date || '') !== (editingPage.world_date || '') ||
+    JSON.stringify(form.infobox || {}) !== JSON.stringify(editingPage.infobox || {})
+  )
+}
 
 export default function WikiSection({ worldId, userRole, world = null }) {
   const qc = useQueryClient()
@@ -23,6 +44,7 @@ export default function WikiSection({ worldId, userRole, world = null }) {
   const [tab, setTab] = useState('pages') // 'pages' | 'graph' | 'list'
   const [tocPage, setTocPage] = useState(0)
   const [selectedPage, setSelectedPage] = useState(null)
+  const [pageHistory, setPageHistory] = useState([])
   const [editingPage, setEditingPage] = useState(null)
   const [creating, setCreating] = useState(false)
   const [form, setForm] = useState({
@@ -35,7 +57,12 @@ export default function WikiSection({ worldId, userRole, world = null }) {
   const [sort, setSort] = useState('updated')
   const canEdit = Boolean(userRole && userRole !== 'viewer')
 
-  const { data: pages = [] } = useQuery({
+  const {
+    data: pages = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: queryKeys.wiki(worldId),
     queryFn: () => api.get(`/worlds/${worldId}/wiki/`).then((r) => r.data),
   })
@@ -143,6 +170,14 @@ export default function WikiSection({ worldId, userRole, world = null }) {
     return out
   }, [pages, activePage])
 
+  const isEditing = creating || Boolean(editingPage)
+
+  const confirmDiscardIfDirty = useCallback(() => {
+    if (!isEditing) return true
+    if (!isFormDirty(form, editingPage)) return true
+    return window.confirm('Є незбережені зміни. Вийти без збереження?')
+  }, [isEditing, form, editingPage])
+
   const openNew = () => {
     setTab('pages')
     setEditingPage(null)
@@ -174,11 +209,16 @@ export default function WikiSection({ worldId, userRole, world = null }) {
     })
   }
 
-  const discardEdit = () => setEditingPage(null)
-  const discardCreate = () => {
+  const discardEdit = useCallback(() => {
+    if (!confirmDiscardIfDirty()) return
+    setEditingPage(null)
+  }, [confirmDiscardIfDirty])
+
+  const discardCreate = useCallback(() => {
+    if (!confirmDiscardIfDirty()) return
     setCreating(false)
     setForm({ ...emptyWikiForm, cover_image: null, cover_image_clear: false })
-  }
+  }, [confirmDiscardIfDirty])
 
   const buildPayload = (f) => {
     const allowedKeys = new Set((INFOBOX_SCHEMAS[f.page_type] || []).map((field) => field.key))
@@ -242,11 +282,40 @@ export default function WikiSection({ worldId, userRole, world = null }) {
     )
   }
 
-  const openPage = useCallback((page) => {
+  const openPage = useCallback((page, { pushHistory = false } = {}) => {
     setTab('pages')
     setCreating(false)
     setEditingPage(null)
-    setSelectedPage(page)
+    setSelectedPage((cur) => {
+      if (pushHistory && cur && cur.id !== page.id) {
+        setPageHistory((hist) => [...hist, cur])
+      } else if (!pushHistory) {
+        setPageHistory([])
+      }
+      return page
+    })
+  }, [])
+
+  const openLinkedPage = useCallback(
+    (page) => openPage(page, { pushHistory: true }),
+    [openPage],
+  )
+
+  const goBackFromArticle = useCallback(() => {
+    setPageHistory((hist) => {
+      if (hist.length === 0) {
+        setSelectedPage(null)
+        return hist
+      }
+      const prev = hist[hist.length - 1]
+      setSelectedPage(prev)
+      return hist.slice(0, -1)
+    })
+  }, [])
+
+  const goBackToToc = useCallback(() => {
+    setPageHistory([])
+    setSelectedPage(null)
   }, [])
 
   const openPageById = useCallback(
@@ -296,17 +365,18 @@ export default function WikiSection({ worldId, userRole, world = null }) {
   }
 
   const handleTabChange = (nextTab) => {
-    setTab(nextTab)
-    if (nextTab !== 'pages') {
+    if (nextTab === tab) return
+    if (nextTab !== 'pages' && isEditing) {
+      if (!confirmDiscardIfDirty()) return
       setEditingPage(null)
       setCreating(false)
     }
+    setTab(nextTab)
   }
 
   // Навігація перегортанням куточків книги
   const navList = filteredPages.length > 0 ? filteredPages : pages
   const activeIdx = activePage ? navList.findIndex((p) => p.id === activePage.id) : -1
-  const isEditing = creating || Boolean(editingPage)
 
   let onPrev = null
   let onNext = null
@@ -326,7 +396,7 @@ export default function WikiSection({ worldId, userRole, world = null }) {
         onPrev = () => openPage(navList[activeIdx - 1])
         prevLabel = `Попередня: ${navList[activeIdx - 1].title}`
       } else {
-        onPrev = () => setSelectedPage(null)
+        onPrev = goBackToToc
         prevLabel = 'Повернутися до змісту'
       }
 
@@ -355,11 +425,21 @@ export default function WikiSection({ worldId, userRole, world = null }) {
     rightPageNum = null
   }
 
-  // Клавіатурне перегортання (ArrowLeft / ArrowRight), коли фокус не в полі введення
+  // Клавіатурна навігація: ArrowLeft / ArrowRight та Escape
   useEffect(() => {
-    if (tab !== 'pages' || isEditing) return undefined
+    if (tab !== 'pages') return undefined
     const onKeyDown = (e) => {
-      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+      if (e.key === 'Escape') {
+        if (creating) {
+          discardCreate()
+        } else if (editingPage) {
+          discardEdit()
+        } else if (activePage) {
+          goBackFromArticle()
+        }
+        return
+      }
+      if (isEditing || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return
       const tag = document.activeElement?.tagName
       if (
         tag === 'INPUT' ||
@@ -377,7 +457,25 @@ export default function WikiSection({ worldId, userRole, world = null }) {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [tab, isEditing, onPrev, onNext])
+  }, [
+    tab,
+    isEditing,
+    creating,
+    editingPage,
+    activePage,
+    onPrev,
+    onNext,
+    discardCreate,
+    discardEdit,
+    goBackFromArticle,
+  ])
+
+  const backTargetTitle =
+    pageHistory.length > 0 ? pageHistory[pageHistory.length - 1]?.title : null
+  const positionLabel =
+    activePage && activeIdx >= 0 && navList.length > 0
+      ? `${activeIdx + 1} / ${navList.length}`
+      : null
 
   let leftPage = null
   let rightPage = null
@@ -391,6 +489,7 @@ export default function WikiSection({ worldId, userRole, world = null }) {
         userRole={userRole}
         embedded
         forcedView={tab}
+        graphHeight={560}
         onOpenWikiPage={openPageById}
       />
     )
@@ -452,13 +551,16 @@ export default function WikiSection({ worldId, userRole, world = null }) {
         titleIndex={titleIndex}
         nestedChildren={nestedChildren}
         referencedBy={referencedBy}
-        onBack={() => setSelectedPage(null)}
+        backTargetTitle={backTargetTitle}
+        positionLabel={positionLabel}
+        onBack={goBackFromArticle}
+        onBackToToc={goBackToToc}
         onEdit={openEdit}
         onDelete={(p) => {
           deletePage(p)
-          setSelectedPage(null)
+          goBackToToc()
         }}
-        onOpenPage={openPage}
+        onOpenPage={openLinkedPage}
       />
     )
     rightPage = (
@@ -467,7 +569,7 @@ export default function WikiSection({ worldId, userRole, world = null }) {
         worldId={worldId}
         canEdit={canEdit}
         titleIndex={titleIndex}
-        onOpenPage={openPage}
+        onOpenPage={openLinkedPage}
         onCreateMissing={openNewWithTitle}
         onEdit={openEdit}
       />
@@ -494,6 +596,9 @@ export default function WikiSection({ worldId, userRole, world = null }) {
       <WikiBookTocPage
         pages={tocSlice}
         totalCount={pages.length}
+        isLoading={isLoading}
+        isError={isError}
+        onRetry={refetch}
         tocPageIndex={safeTocPage}
         totalTocPages={totalTocPages}
         pageNumberOffset={firstArticlePageNum}
@@ -501,10 +606,15 @@ export default function WikiSection({ worldId, userRole, world = null }) {
         hasActiveFilters={hasActiveFilters}
         onOpenPage={openPage}
         onResetFilters={resetFilters}
-        onCreateNew={openNew}
       />
     )
   }
+
+  const spreadKey = isEditing
+    ? `edit-${editingPage?.id ?? 'new'}`
+    : activePage
+      ? `page-${activePage.id}`
+      : `toc-${safeTocPage}`
 
   return (
     <div ref={sectionRef}>
@@ -512,6 +622,7 @@ export default function WikiSection({ worldId, userRole, world = null }) {
         tab={tab}
         onTabChange={handleTabChange}
         pagesCount={pages.length}
+        spreadKey={spreadKey}
         leftPage={leftPage}
         rightPage={rightPage}
         fullSpread={fullSpread}
