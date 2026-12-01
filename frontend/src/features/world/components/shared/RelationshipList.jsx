@@ -225,6 +225,7 @@ export default function RelationshipList({
             {canEdit && (
               <IconButton
                 size="small"
+                aria-label="Видалити зв'язок"
                 onClick={() => deleteMutation.mutate(rel.id)}
                 className={styles.relDelete}
               >

@@ -13,31 +13,25 @@ const SNAP_RATIOS = [0.25, 1 / 3, 0.4, 0.5, 0.6, 2 / 3, 0.75]
 const SNAP_THRESHOLD = 0.018
 
 export const CARD_META = {
-  info:          { row: 0, slotClass: 'slotTypeInfo', defaultWeight: 2 },
-  players:       { row: 1, slotClass: 'slotTypePlayers', defaultWeight: 1 },
-  notes:         { row: 1, slotClass: 'slotTypeNotes', defaultWeight: 1 },
-  todos:         { row: 1, slotClass: 'slotTypeTodos', defaultWeight: 1 },
-  history:       { row: 2, slotClass: 'slotTypeHistory', defaultWeight: 1 },
-  locations:     { row: 2, slotClass: 'slotTypeLocations', defaultWeight: 2 },
-  projects:      { row: 3, slotClass: 'slotTypeProjects', defaultWeight: 2 },
-  ideas:         { row: 3, slotClass: 'slotTypeIdeas', defaultWeight: 1 },
-  wiki:          { row: 4, slotClass: 'slotTypeWiki', defaultWeight: 2 },
-  bookmarks:     { row: 4, slotClass: 'slotTypeBookmarks', defaultWeight: 1 },
-  relationships: { row: 5, slotClass: 'slotTypeRelationships', defaultWeight: 1 },
+  info:      { row: 0, slotClass: 'slotTypeInfo', defaultWeight: 2 },
+  locations: { row: 1, slotClass: 'slotTypeLocations', defaultWeight: 2 },
+  todos:     { row: 1, slotClass: 'slotTypeTodos', defaultWeight: 1 },
+  history:   { row: 2, slotClass: 'slotTypeHistory', defaultWeight: 1 },
+  notes:     { row: 2, slotClass: 'slotTypeNotes', defaultWeight: 1 },
+  players:   { row: 2, slotClass: 'slotTypePlayers', defaultWeight: 1 },
+  projects:  { row: 3, slotClass: 'slotTypeProjects', defaultWeight: 1 },
+  wiki:      { row: 3, slotClass: 'slotTypeWiki', defaultWeight: 2 },
 }
 
 export const DEFAULT_CARDS = [
   { id: 'info', row: 0 },
-  { id: 'players', row: 1 },
-  { id: 'notes', row: 1 },
+  { id: 'locations', row: 1 },
   { id: 'todos', row: 1 },
   { id: 'history', row: 2 },
-  { id: 'locations', row: 2 },
+  { id: 'notes', row: 2 },
+  { id: 'players', row: 2 },
   { id: 'projects', row: 3 },
-  { id: 'ideas', row: 3 },
-  { id: 'wiki', row: 4 },
-  { id: 'bookmarks', row: 4 },
-  { id: 'relationships', row: 5 },
+  { id: 'wiki', row: 3 },
 ]
 
 export const LAYOUT_PRESETS = {
@@ -56,14 +50,11 @@ export const LAYOUT_PRESETS = {
       { id: 'history', row: 1 },
       { id: 'locations', row: 2 },
       { id: 'players', row: 2 },
-      { id: 'relationships', row: 3 },
-      { id: 'notes', row: 4 },
-      { id: 'bookmarks', row: 4 },
-      { id: 'projects', row: 5 },
-      { id: 'todos', row: 5 },
-      { id: 'ideas', row: 5 },
+      { id: 'notes', row: 3 },
+      { id: 'projects', row: 3 },
+      { id: 'todos', row: 3 },
     ],
-    rowHeights: { 1: 'lg', 3: 'lg' },
+    rowHeights: { 1: 'lg' },
   },
   tasks: {
     id: 'tasks',
@@ -72,14 +63,11 @@ export const LAYOUT_PRESETS = {
       { id: 'info', row: 0 },
       { id: 'todos', row: 1 },
       { id: 'projects', row: 1 },
+      { id: 'locations', row: 2 },
       { id: 'notes', row: 2 },
-      { id: 'ideas', row: 2 },
-      { id: 'locations', row: 3 },
       { id: 'players', row: 3 },
-      { id: 'history', row: 4 },
-      { id: 'bookmarks', row: 4 },
-      { id: 'wiki', row: 5 },
-      { id: 'relationships', row: 5 },
+      { id: 'history', row: 3 },
+      { id: 'wiki', row: 3 },
     ],
     rowHeights: { 1: 'lg' },
   },
@@ -255,9 +243,11 @@ export function useWorldLayout(worldId, editMode) {
           if (c.row === target.row) delete nextWeights[c.id]
         })
       }
+      const nextCards = prev.cards.map((c) => (c.id === cardId ? { ...c, hidden: !c.hidden } : c))
+      setRowConfigs(buildRowConfigsFromCards(nextCards))
       return {
         ...prev,
-        cards: prev.cards.map((c) => (c.id === cardId ? { ...c, hidden: !c.hidden } : c)),
+        cards: nextCards,
         weights: nextWeights,
       }
     })

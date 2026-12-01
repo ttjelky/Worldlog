@@ -1,5 +1,6 @@
 import { createContext, useContext, useMemo, useRef, useState, useCallback, useEffect } from 'react'
 import { createPortal } from 'react-dom'
+import CloseIcon from '@mui/icons-material/Close'
 import { Fullscreen as FullscreenIcon, FullscreenExit as FullscreenExitIcon, OpenInFull as OpenInFullIcon } from '../../../../shared/components/PixelIcon/icons'
 import {
   hasMuiModalOpen,
@@ -15,6 +16,7 @@ import styles from './ExpandableCard.module.css'
 export const ExpandableCardContext = createContext({
   expanded: false,
   open: () => {},
+  autoOpen: () => {},
   modal: false,
   full: false,
   registerInlineExpand: () => () => {},
@@ -257,16 +259,26 @@ export default function ExpandableCard({
     return () => setHasInlineExpand(false)
   }, [])
 
+  const autoOpenedRef = useRef(false)
+  const autoOpen = useCallback(() => {
+    if (autoOpenedRef.current) return
+    autoOpenedRef.current = true
+    open()
+  }, [open])
+
   // Прихована копія (wrapper) і копія в модалці отримують різний контекст:
   // modal=true означає «це справжній розгорнутий вигляд»
   const collapsedCtx = useMemo(
-    () => ({ expanded, open, modal: false, full: false, registerInlineExpand }),
-    [expanded, open, registerInlineExpand],
+    () => ({ expanded, open, autoOpen, close, modal: false, full: false, registerInlineExpand }),
+    [expanded, open, autoOpen, close, registerInlineExpand],
   )
   const modalCtx = useMemo(
-    () => ({ expanded: true, open, modal: true, full: effectiveFull, registerInlineExpand: () => () => {} }),
-    [open, effectiveFull],
+    () => ({ expanded: true, open: () => {}, autoOpen: () => {}, close, modal: true, full: effectiveFull, registerInlineExpand: () => () => {} }),
+    [close, effectiveFull],
   )
+  // Коли картка розгорнута без окремого expandedContent, не монтуємо дублікат children
+  // у прихованій обгортці — лишаємо порожній плейсхолдер тої самої висоти.
+  const unmountCollapsed = expanded && !fading && !expandedContent
 
   return (
     <>
@@ -279,8 +291,12 @@ export default function ExpandableCard({
           onClick={clickOpens ? open : undefined}
           style={clickOpens ? { cursor: 'pointer' } : undefined}
         >
-          {children}
-          {showExpandBtn && !hasInlineExpand && (
+          {unmountCollapsed ? (
+            <div aria-hidden="true" style={{ height: rect ? `${rect.height}px` : undefined }} />
+          ) : (
+            children
+          )}
+          {showExpandBtn && !hasInlineExpand && !unmountCollapsed && (
             <button
               type="button"
               className={styles.expandBtn}
@@ -327,8 +343,8 @@ export default function ExpandableCard({
                 onAnimationEnd={onModalAnimEnd}
                 onTransitionEnd={onModalTransitionEnd}
               >
-                {!isMobile && (
-                  <div className={styles.modalControls}>
+                <div className={styles.modalControls}>
+                  {!isMobile && (
                     <button
                       type="button"
                       className={styles.fullBtn}
@@ -341,8 +357,20 @@ export default function ExpandableCard({
                     >
                       {full ? <FullscreenExitIcon fontSize="small" /> : <FullscreenIcon fontSize="small" />}
                     </button>
-                  </div>
-                )}
+                  )}
+                  <button
+                    type="button"
+                    className={styles.closeBtn}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      close()
+                    }}
+                    aria-label="Закрити"
+                    title="Закрити (Esc)"
+                  >
+                    <CloseIcon fontSize="small" />
+                  </button>
+                </div>
                 <div className={`${styles.modalContent} ${effectiveFull ? 'wl-modal-full' : ''}`}>
                   {typeof expandedContent === 'function'
                     ? expandedContent({ close })
@@ -364,9 +392,9 @@ export function useExpandableCard() {
 // Відкриває батьківську ExpandableCard одразу після монтування (використовується при
 // кліку на «Додати» або конкретний елемент у згорнутому стані картки).
 export function AutoOpen() {
-  const { open } = useExpandableCard()
+  const { autoOpen } = useExpandableCard()
   useEffect(() => {
-    open()
-  }, [open])
+    autoOpen()
+  }, [autoOpen])
   return null
 }

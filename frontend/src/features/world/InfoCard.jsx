@@ -6,6 +6,7 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import { ChevronRightRounded as ChevronRightRoundedIcon, ContentCopyRounded as ContentCopyRoundedIcon, GroupOutlined as GroupOutlinedIcon, NorthEastRounded as NorthEastRoundedIcon, PhotoCameraOutlined as PhotoCameraOutlinedIcon } from '../../shared/components/PixelIcon/icons'
 import api from '../../api'
 import { queryKeys } from '../../shared/api/queryKeys'
+import { formatLocalDate, parseLocalDate } from '../../shared/utils/dates'
 import { getWorldCoverUrl } from '../../shared/stockImages'
 import { useFeedback } from '../../shared/feedback/FeedbackProvider'
 import { WorldAccessList } from './components/ParticipantsSection/ParticipantsSection'
@@ -69,6 +70,21 @@ export default function InfoCard({ world, worldId, userRole, accent, onJumpToSec
     queryKey: queryKeys.memberships(worldId),
     queryFn: () => api.get(`/worlds/${worldId}/memberships/`).then((r) => r.data),
   })
+  const { data: accessRequests = [] } = useQuery({
+    queryKey: queryKeys.accessRequests(worldId),
+    queryFn: () => api.get(`/worlds/${worldId}/access-requests/`).then((r) => r.data),
+    enabled: isOwner,
+  })
+  const pendingRequestsCount = accessRequests.filter((r) => r.status === 'pending').length
+
+  const worldDays = (() => {
+    const start = parseLocalDate(world.start_date)
+    if (!start) return null
+    const now = new Date()
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+    const diff = Math.floor((today - start) / 86400000) + 1
+    return diff >= 1 ? diff : null
+  })()
 
   const coverUrl = getWorldCoverUrl(world, { fallback: false })
   const showCoverPanel = Boolean(coverUrl) || isOwner
@@ -116,7 +132,15 @@ export default function InfoCard({ world, worldId, userRole, accent, onJumpToSec
                 <ContentCopyRoundedIcon className={styles.metaChipIcon} aria-hidden="true" />
               </button>
             )}
-            {world.start_date && <span className={styles.metaChip}>Початок: {world.start_date}</span>}
+            {world.start_date && (
+              <span className={styles.metaChip}>
+                Початок: {formatLocalDate(world.start_date)}
+                {worldDays ? ` · День ${worldDays}` : ''}
+              </span>
+            )}
+            <span className={styles.metaChip}>
+              {world.is_public ? 'Публічний' : 'Приватний'}
+            </span>
             <span className={styles.metaChip}>Власник: {world.owner_username}</span>
             <button
               type="button"
@@ -125,7 +149,10 @@ export default function InfoCard({ world, worldId, userRole, accent, onJumpToSec
               onClick={() => setTeamOpen(true)}
             >
               <GroupOutlinedIcon className={styles.metaChipIcon} aria-hidden="true" />
-              <span>Команда: {members.length + 1}</span>
+              <span>
+                Команда: {members.length + 1}
+                {pendingRequestsCount > 0 ? ` (+${pendingRequestsCount})` : ''}
+              </span>
               <ChevronRightRoundedIcon className={styles.metaChipChevron} aria-hidden="true" />
             </button>
           </div>
@@ -223,11 +250,9 @@ export default function InfoCard({ world, worldId, userRole, accent, onJumpToSec
           paper: { className: sharedStyles.dialogPaper, style: { '--accent': accent } },
         }}
       >
-        <DialogTitle>Команда та доступ</DialogTitle>
+        <DialogTitle>Команда та доступ ({members.length + 1})</DialogTitle>
         <DialogContent>
-          <div className={sharedStyles.card} style={{ '--accent': accent, padding: '12px 18px 18px', height: 'auto', boxShadow: 'none' }}>
-            <WorldAccessList worldId={worldId} userRole={userRole} world={world} accent={accent} />
-          </div>
+          <WorldAccessList worldId={worldId} userRole={userRole} world={world} accent={accent} hideHeader />
         </DialogContent>
         <DialogActions className={sharedStyles.dialogActions}>
           <Button onClick={() => setTeamOpen(false)} className={sharedStyles.dialogBtnSubmit}>

@@ -19,6 +19,17 @@ export function toOverworldCoords(x, y, z) {
   }
 }
 
-export function formatTpCommand(x, y, z, target = '@p') {
-  return `/tp ${target} ${Math.round(Number(x))} ${Math.round(Number(y))} ${Math.round(Number(z))}`
+export function formatCoordsText(x, y, z) {
+  return `${Math.round(Number(x))} ${Math.round(Number(y))} ${Math.round(Number(z))}`
+}
+
+export function formatTpCommand(x, y, z, target = '@p', dimension = 'overworld') {
+  const coords = formatCoordsText(x, y, z)
+  if (dimension === 'nether') {
+    return `/execute in minecraft:the_nether run tp ${target} ${coords}`
+  }
+  if (dimension === 'end') {
+    return `/execute in minecraft:the_end run tp ${target} ${coords}`
+  }
+  return `/tp ${target} ${coords}`
 }

@@ -43,10 +43,12 @@ class LocationSerializer(serializers.ModelSerializer):
             'x',
             'y',
             'z',
+            'dimension',
             'category',
             'screenshots',
+            'created_at',
         )
-        read_only_fields = ('world',)
+        read_only_fields = ('world', 'created_at')
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
@@ -64,6 +66,8 @@ class PlayerSerializer(serializers.ModelSerializer):
         required=False, allow_null=True, validators=[validate_image_file]
     )
     avatar_clear = serializers.BooleanField(write_only=True, required=False)
+    home_location_name = serializers.SerializerMethodField()
+    user_username = serializers.SerializerMethodField()
 
     class Meta:
         model = Player
@@ -71,13 +75,38 @@ class PlayerSerializer(serializers.ModelSerializer):
             'id',
             'world',
             'nickname',
+            'entity_type',
+            'minecraft_username',
             'role_note',
+            'bio',
+            'faction',
+            'home_location',
+            'home_location_name',
+            'user',
+            'user_username',
             'status',
             'avatar',
             'avatar_clear',
             'created_at',
         )
-        read_only_fields = ('world', 'created_at')
+        read_only_fields = ('world', 'created_at', 'home_location_name', 'user_username')
+
+    def get_home_location_name(self, obj):
+        return obj.home_location.name if obj.home_location else None
+
+    def get_user_username(self, obj):
+        return obj.user.username if obj.user else None
+
+    def validate_home_location(self, value):
+        if value is None:
+            return value
+        request = self.context.get('request')
+        world_id = None
+        if request and getattr(request, 'resolver_match', None):
+            world_id = request.resolver_match.kwargs.get('world_id')
+        if world_id is not None and str(value.world_id) != str(world_id):
+            raise serializers.ValidationError('Локація належить іншому світу.')
+        return value
 
     def create(self, validated_data):
         validated_data.pop('avatar_clear', None)
@@ -102,12 +131,16 @@ class PlayerSerializer(serializers.ModelSerializer):
 
 
 class TodoItemSerializer(serializers.ModelSerializer):
+    assigned_player_name = serializers.SerializerMethodField()
+
     class Meta:
         model = TodoItem
         fields = (
             'id',
             'world',
             'project',
+            'assigned_player',
+            'assigned_player_name',
             'title',
             'description',
             'is_done',
@@ -116,7 +149,10 @@ class TodoItemSerializer(serializers.ModelSerializer):
             'order',
             'created_at',
         )
-        read_only_fields = ('world', 'created_at')
+        read_only_fields = ('world', 'created_at', 'assigned_player_name')
+
+    def get_assigned_player_name(self, obj):
+        return obj.assigned_player.nickname if obj.assigned_player else None
 
     def validate_project(self, value):
         if value is None:
@@ -127,6 +163,17 @@ class TodoItemSerializer(serializers.ModelSerializer):
             world_id = request.resolver_match.kwargs.get('world_id')
         if world_id is not None and str(value.world_id) != str(world_id):
             raise serializers.ValidationError('Проєкт належить іншому світу.')
+        return value
+
+    def validate_assigned_player(self, value):
+        if value is None:
+            return value
+        request = self.context.get('request')
+        world_id = None
+        if request and getattr(request, 'resolver_match', None):
+            world_id = request.resolver_match.kwargs.get('world_id')
+        if world_id is not None and str(value.world_id) != str(world_id):
+            raise serializers.ValidationError('Персонаж належить іншому світу.')
         return value
 
 
@@ -261,8 +308,18 @@ class EpochSerializer(serializers.ModelSerializer):
 class NoteSerializer(serializers.ModelSerializer):
     class Meta:
         model = Note
-        fields = ('id', 'world', 'title', 'content', 'tags', 'is_pinned', 'color', 'created_at')
-        read_only_fields = ('world',)
+        fields = (
+            'id',
+            'world',
+            'title',
+            'content',
+            'tags',
+            'is_pinned',
+            'color',
+            'created_at',
+            'updated_at',
+        )
+        read_only_fields = ('world', 'created_at', 'updated_at')
 
 
 class ProjectSerializer(serializers.ModelSerializer):
@@ -340,6 +397,11 @@ class IdeaSerializer(serializers.ModelSerializer):
 
 
 class WikiPageSerializer(serializers.ModelSerializer):
+    cover_image = AbsoluteURLImageField(
+        required=False, allow_null=True, validators=[validate_image_file]
+    )
+    cover_image_clear = serializers.BooleanField(write_only=True, required=False)
+
     class Meta:
         model = WikiPage
         fields = (
@@ -348,6 +410,8 @@ class WikiPageSerializer(serializers.ModelSerializer):
             'title',
             'page_type',
             'content',
+            'cover_image',
+            'cover_image_clear',
             'emoji',
             'infobox',
             'tags',
@@ -356,7 +420,43 @@ class WikiPageSerializer(serializers.ModelSerializer):
             'created_at',
             'updated_at',
         )
-        read_only_fields = ('world',)
+        read_only_fields = ('world', 'created_at', 'updated_at')
+
+    def validate_title(self, value):
+        title = (value or '').strip()
+        if not title:
+            raise serializers.ValidationError('Назва сторінки не може бути порожньою.')
+        request = self.context.get('request')
+        world_id = None
+        if request and getattr(request, 'resolver_match', None):
+            world_id = request.resolver_match.kwargs.get('world_id')
+        if world_id is not None:
+            qs = WikiPage.objects.filter(world_id=world_id, title__iexact=title)
+            if self.instance is not None:
+                qs = qs.exclude(pk=self.instance.pk)
+            if qs.exists():
+                raise serializers.ValidationError('Сторінка з такою назвою вже існує.')
+        return title
+
+    def create(self, validated_data):
+        validated_data.pop('cover_image_clear', None)
+        return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        clear_cover = validated_data.pop('cover_image_clear', False)
+        old_cover = instance.cover_image if instance.cover_image else None
+        old_name = old_cover.name if old_cover else None
+        old_storage = old_cover.storage if old_cover else None
+        if clear_cover:
+            validated_data['cover_image'] = None
+        updated = super().update(instance, validated_data)
+        new_name = updated.cover_image.name if updated.cover_image else None
+        if old_name and old_name != new_name:
+            try:
+                old_storage.delete(old_name)
+            except OSError:
+                pass
+        return updated
 
     def validate_title(self, value):
         title = (value or '').strip()

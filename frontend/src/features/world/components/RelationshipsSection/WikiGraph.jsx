@@ -318,7 +318,9 @@ function drawNode(simNodes, node, degree, measurer) {
   })
   g.appendChild(circle)
 
-  const nodeType = isExternal ? String(node.id).split(':')[0] : node.page_type || 'custom'
+  const nodeType = isExternal
+    ? String(node.id).split(':')[0]
+    : node.type || node.page_type || 'custom'
   const monogram = TYPE_MONOGRAM[nodeType] || (node.title || '?')[0].toUpperCase()
 
   g.appendChild(

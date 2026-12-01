@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { IconButton } from '@mui/material'
 import { AddPhotoAlternateOutlined as AddPhotoAlternateOutlinedIcon, Close as CloseIcon, PhotoCameraOutlined as PhotoCameraOutlinedIcon } from '../../../../shared/components/PixelIcon/icons'
-import { locationCategories } from '../shared/locationData'
+import { locationCategories, locationDimensions } from '../shared/locationData'
 import sharedStyles from '../shared/section.module.css'
 import ExpandableCard, { AutoOpen } from '../shared/ExpandableCard'
 import LocationRichTextEditor from '../shared/LocationRichTextEditor'
@@ -91,6 +91,20 @@ export default function LocationEditor({
           ))}
         </div>
 
+        <div className={styles.catPickRow} role="group" aria-label="Вимір">
+          {locationDimensions.map(([v, label]) => (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={(form.dimension || 'overworld') === v}
+              className={`${styles.catChip} ${(form.dimension || 'overworld') === v ? styles.catChipActive : ''}`}
+              onClick={() => setForm((f) => ({ ...f, dimension: v }))}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
         <div className={styles.editorCoords}>
           {COORD_KEYS.map((c, i) => (
             <label key={c} className={styles.coordBox}>
@@ -100,6 +114,7 @@ export default function LocationEditor({
                   coordRefs.current[c] = el
                 }}
                 type="number"
+                step="1"
                 className={styles.coordInput}
                 value={form[c]}
                 onChange={(e) => setForm((f) => ({ ...f, [c]: e.target.value }))}

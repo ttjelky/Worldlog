@@ -12,9 +12,6 @@ import HistoryIcon from '@mui/icons-material/History'
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined'
 import StickyNote2OutlinedIcon from '@mui/icons-material/StickyNote2Outlined'
 import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined'
-import BookmarkBorderIcon from '@mui/icons-material/BookmarkBorder'
-import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined'
-import HubOutlinedIcon from '@mui/icons-material/HubOutlined'
 import { LAYOUT_PRESETS } from '../../useWorldLayout'
 import styles from './CardsMenu.module.css'
 
@@ -80,7 +77,7 @@ function buildCardDefs(accents) {
     {
       id: 'players',
       name: 'Персонажі',
-      desc: 'Учасники світу з аватарами, статусом та спеціалізацією',
+      desc: 'Гравці та NPC світу з аватарами, скінами, статусом, фракцією та базою',
       accent: green,
       icon: <GroupOutlinedIcon fontSize="small" />,
       variant: 'list',
@@ -89,7 +86,7 @@ function buildCardDefs(accents) {
     {
       id: 'locations',
       name: 'Локації',
-      desc: 'Зберігай локації світу з координатами, фото та описом',
+      desc: 'Координати Overworld/Nether/End, портали, /tp та галерея скріншотів',
       accent: red,
       icon: <PlaceOutlinedIcon fontSize="small" />,
       variant: 'grid',
@@ -98,7 +95,7 @@ function buildCardDefs(accents) {
     {
       id: 'todos',
       name: 'Задачі',
-      desc: 'Список завдань і календарний планер з пріоритетами та дедлайнами',
+      desc: 'Список завдань і календарний планер з пріоритетами, виконавцями та дедлайнами',
       accent: green,
       icon: <CheckCircleOutlineIcon fontSize="small" />,
       variant: 'list',
@@ -107,7 +104,7 @@ function buildCardDefs(accents) {
     {
       id: 'history',
       name: 'Історія',
-      desc: 'Хроніка подій світу у вигляді таймлайну',
+      desc: 'Хроніка подій світу по розділах у вигляді таймлайну',
       accent: red,
       icon: <HistoryIcon fontSize="small" />,
       variant: 'list',
@@ -115,17 +112,17 @@ function buildCardDefs(accents) {
     },
     {
       id: 'wiki',
-      name: 'World Wiki',
-      desc: 'Структурована база знань для персонажів, фракцій та лору',
+      name: 'Вікі',
+      desc: 'База знань світу з Markdown, інфобоксами, інтерактивним графом і звʼязками',
       accent: green,
       icon: <MenuBookOutlinedIcon fontSize="small" />,
-      variant: 'list',
+      variant: 'graph',
       countKey: 'wiki_count',
     },
     {
       id: 'notes',
       name: 'Нотатки',
-      desc: 'Швидкі нотатки, стікери та чернетки з тегами',
+      desc: 'Швидкі нотатки, чеклисти та чернетки з тегами й переносом у Вікі',
       accent: green,
       icon: <StickyNote2OutlinedIcon fontSize="small" />,
       variant: 'grid',
@@ -134,38 +131,11 @@ function buildCardDefs(accents) {
     {
       id: 'projects',
       name: 'Проєкти',
-      desc: 'Великі цілі з автоматичним прогресом на основі задач',
+      desc: 'Великі цілі з прогресом задач та вкладкою ідей із голосуванням',
       accent: red,
       icon: <FolderOutlinedIcon fontSize="small" />,
       variant: 'stats',
       countKey: 'projects_count',
-    },
-    {
-      id: 'bookmarks',
-      name: 'Корисні посилання',
-      desc: 'Збереження посилань, ресурсів та референсів світу',
-      accent: red,
-      icon: <BookmarkBorderIcon fontSize="small" />,
-      variant: 'list',
-      countKey: 'bookmarks_count',
-    },
-    {
-      id: 'ideas',
-      name: 'Ідеї',
-      desc: 'Місце для ідей з голосуванням і перетворенням на проєкт',
-      accent: green,
-      icon: <LightbulbOutlinedIcon fontSize="small" />,
-      variant: 'list',
-      countKey: 'ideas_count',
-    },
-    {
-      id: 'relationships',
-      name: "Зв'язки",
-      desc: 'Граф і список звʼязків між сторінками вікі та елементами світу',
-      accent: green,
-      icon: <HubOutlinedIcon fontSize="small" />,
-      variant: 'graph',
-      countKey: 'relationships_count',
     },
   ]
 }

@@ -40,7 +40,7 @@ describe('ExpandableCard mobile close and filters (A2)', () => {
     )
   }
 
-  it('renders only fullscreen button inside expanded modal and enables full filters on mobile', () => {
+  it('renders close button on mobile and enables full filters', () => {
     const origMatchMedia = window.matchMedia
     window.matchMedia = (q) => ({
       matches: q.includes('768px'),
@@ -60,9 +60,10 @@ describe('ExpandableCard mobile close and filters (A2)', () => {
       expect(screen.getByRole('dialog')).not.toBeNull()
       expect(screen.getByText('FILTERS_VISIBLE')).not.toBeNull()
       expect(screen.queryByRole('button', { name: 'На весь екран' })).toBeNull()
-      expect(screen.queryByRole('button', { name: 'Закрити' })).toBeNull()
+      const closeBtn = screen.getByRole('button', { name: 'Закрити' })
+      expect(closeBtn).not.toBeNull()
 
-      fireEvent.keyDown(document, { key: 'Escape' })
+      fireEvent.click(closeBtn)
       expect(screen.queryByRole('dialog')).toBeNull()
       expect(document.body.style.overflow).toBe('')
     } finally {
@@ -88,7 +89,7 @@ describe('ExpandableCard mobile close and filters (A2)', () => {
     expect(document.body.style.overflow).toBe('')
   })
 
-  it('toggles fullscreen icon between expand and exit on desktop without showing a close button', () => {
+  it('toggles fullscreen icon between expand and exit on desktop and shows close button', () => {
     const origMatchMedia = window.matchMedia
     window.matchMedia = () => ({
       matches: false,
@@ -106,11 +107,11 @@ describe('ExpandableCard mobile close and filters (A2)', () => {
 
       fireEvent.click(screen.getByRole('button', { name: 'Розгорнути картку' }))
       const fullBtn = screen.getByRole('button', { name: 'На весь екран' })
-      expect(screen.queryByRole('button', { name: 'Закрити' })).toBeNull()
+      expect(screen.getByRole('button', { name: 'Закрити' })).not.toBeNull()
 
       fireEvent.click(fullBtn)
       expect(screen.getByRole('button', { name: 'Згорнути з повного екрана' })).not.toBeNull()
-      expect(screen.queryByRole('button', { name: 'Закрити' })).toBeNull()
+      expect(screen.getByRole('button', { name: 'Закрити' })).not.toBeNull()
     } finally {
       window.matchMedia = origMatchMedia
     }

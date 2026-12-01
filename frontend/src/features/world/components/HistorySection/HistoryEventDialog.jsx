@@ -129,6 +129,7 @@ export default function HistoryEventDialog({
               type="number"
               value={form.game_day}
               onChange={(e) => setForm((f) => ({ ...f, game_day: e.target.value }))}
+              helperText="Опціонально: день від дати старту або F3-день вручну"
             />
             <TextField
               select
@@ -137,7 +138,7 @@ export default function HistoryEventDialog({
               onChange={(e) => setForm((f) => ({ ...f, epoch: e.target.value }))}
             >
               {epochs.map((ep) => (
-                <MenuItem key={ep.id} value={ep.id} disabled={!editing && !ep.is_active}>
+                <MenuItem key={ep.id} value={ep.id}>
                   {ep.name}
                   {ep.is_active ? ' (активний)' : ' (завершений)'}
                 </MenuItem>

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button } from '@mui/material'
-import { Add as AddIcon, Search as SearchIcon, LightbulbOutlined as LightbulbOutlinedIcon } from '../../../../shared/components/PixelIcon/icons'
+import { Search as SearchIcon, LightbulbOutlined as LightbulbOutlinedIcon } from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import { useUndo } from '../../../../shared/undo/UndoProvider'
@@ -15,7 +14,13 @@ import { NewIdeaCard } from './IdeaEditor'
 import IdeaItemCard from './IdeaRow'
 import styles from './IdeasSection.module.css'
 
-export default function IdeasSection({ worldId, accent, userRole }) {
+export default function IdeasSection({
+  worldId,
+  accent,
+  userRole,
+  embedded = false,
+  onConverted = null,
+}) {
   const qc = useQueryClient()
   const [editingId, setEditingId] = useState(null)
   const [creating, setCreating] = useState(false)
@@ -29,22 +34,6 @@ export default function IdeasSection({ worldId, accent, userRole }) {
   const canEdit = userRole && userRole !== 'viewer'
   const confirmTimer = useRef(null)
   useEffect(() => () => clearTimeout(confirmTimer.current), [])
-
-  const voteKey = `voted-ideas-${worldId}`
-  const [votedIds, setVotedIds] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem(voteKey)) ?? []
-    } catch {
-      return []
-    }
-  })
-  useEffect(() => {
-    try {
-      localStorage.setItem(voteKey, JSON.stringify(votedIds))
-    } catch {
-      // ігноруємо помилки localStorage
-    }
-  }, [voteKey, votedIds])
 
   const ideasKey = queryKeys.ideas(worldId)
 
@@ -104,11 +93,8 @@ export default function IdeasSection({ worldId, accent, userRole }) {
       )
       return { prev }
     },
-    onError: (err, vars, ctx) => {
+    onError: (err, _vars, ctx) => {
       if (ctx?.prev) qc.setQueryData(ideasKey, ctx.prev)
-      setVotedIds((cur) =>
-        vars.dir === 'vote' ? cur.filter((x) => x !== vars.id) : [...cur, vars.id],
-      )
       notify(err?.response?.data?.detail || 'Не вдалося проголосувати')
     },
     onSettled: () => qc.invalidateQueries({ queryKey: ideasKey }),
@@ -116,8 +102,7 @@ export default function IdeasSection({ worldId, accent, userRole }) {
 
   const toggleVote = (idea) => {
     if (voteMutation.isPending) return
-    const has = idea.voted_by_me ?? votedIds.includes(idea.id)
-    setVotedIds(has ? votedIds.filter((x) => x !== idea.id) : [...votedIds, idea.id])
+    const has = Boolean(idea.voted_by_me)
     voteMutation.mutate({ id: idea.id, dir: has ? 'unvote' : 'vote' })
   }
 
@@ -185,9 +170,10 @@ export default function IdeasSection({ worldId, accent, userRole }) {
     setConfirmConvertId(null)
     setConvertingId(idea.id)
     convertMutation.mutate(idea, {
-      onSuccess: () => {
+      onSuccess: (project) => {
         setConvertingId(null)
         after?.()
+        onConverted?.(project)
       },
       onError: () => setConvertingId(null),
     })
@@ -222,20 +208,13 @@ export default function IdeasSection({ worldId, accent, userRole }) {
     mutation.mutate({ id: null, payload: { ...form, title } }, { onSuccess: () => close() })
   }
 
-  return (
-    <div className={sharedStyles.card} style={{ '--accent': accent }}>
-      <div className={sharedStyles.sectionHeader}>
-        <SectionHeading
-          icon={<LightbulbOutlinedIcon fontSize="small" />}
-          title="Ідеї"
-          count={ideas.length}
-        />
-        <div className={sharedStyles.sectionActions}>
-          {canEdit && <SectionAddButton label="Нова ідея" onClick={openNew} />}
-          <SectionExpandButton />
+  const content = (
+    <>
+      {embedded && canEdit && (
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 8 }}>
+          <SectionAddButton label="Нова ідея" onClick={openNew} />
         </div>
-      </div>
-
+      )}
       {section.modal && (
         <>
           <div className={sharedStyles.searchWrap}>
@@ -312,7 +291,7 @@ export default function IdeasSection({ worldId, accent, userRole }) {
             form={form}
             setForm={setForm}
             saving={mutation.isPending}
-            voted={t.voted_by_me ?? votedIds.includes(t.id)}
+            voted={Boolean(t.voted_by_me)}
             onToggleVote={toggleVote}
             convertArmed={confirmConvertId === t.id}
             convertBusy={convertingId === t.id}
@@ -331,6 +310,25 @@ export default function IdeasSection({ worldId, accent, userRole }) {
           </p>
         )}
       </div>
+    </>
+  )
+
+  if (embedded) return content
+
+  return (
+    <div className={sharedStyles.card} style={{ '--accent': accent }}>
+      <div className={sharedStyles.sectionHeader}>
+        <SectionHeading
+          icon={<LightbulbOutlinedIcon fontSize="small" />}
+          title="Ідеї"
+          count={ideas.length}
+        />
+        <div className={sharedStyles.sectionActions}>
+          {canEdit && <SectionAddButton label="Нова ідея" onClick={openNew} />}
+          <SectionExpandButton />
+        </div>
+      </div>
+      {content}
     </div>
   )
 }

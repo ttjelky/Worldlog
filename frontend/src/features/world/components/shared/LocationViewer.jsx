@@ -1,7 +1,10 @@
 import { createContext, useContext, useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon, Close as CloseIcon, PhotoCameraOutlined as PhotoCameraOutlinedIcon, PlaceOutlined as PlaceOutlinedIcon, LocationOn as LocationOnIcon } from '../../../../shared/components/PixelIcon/icons'
-import { categoryLabel } from './locationData'
+import { ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon, Close as CloseIcon, ContentCopy as ContentCopyIcon, PlaceOutlined as PlaceOutlinedIcon, LocationOn as LocationOnIcon } from '../../../../shared/components/PixelIcon/icons'
+import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
+import { formatCoordsText, formatTpCommand, toNetherCoords, toOverworldCoords } from '../../../../shared/utils/minecraft'
+import { locationStock } from '../LocationsSection/LocationDetails'
+import { categoryLabel, dimensionLabel } from './locationData'
 import {
   hasMuiModalOpen,
   isTopModal,
@@ -20,6 +23,7 @@ export function useLocationViewer() {
 }
 
 export default function LocationViewerProvider({ accent = '#A63C39', children }) {
+  const { notify } = useFeedback()
   const [location, setLocation] = useState(null)
   const [activeIdx, setActiveIdx] = useState(0)
 
@@ -90,9 +94,33 @@ export default function LocationViewerProvider({ accent = '#A63C39', children })
                 <h3 className={styles.name}>{location.name}</h3>
                 <div className={styles.meta}>
                   <span className={styles.catPill}>{categoryLabel(location.category)}</span>
-                  <span className={styles.coords}>
-                    {location.x} {location.y} {location.z}
-                  </span>
+                  <span className={styles.catPill}>{dimensionLabel(location.dimension)}</span>
+                  <button
+                    type="button"
+                    className={styles.coords}
+                    style={{ border: 'none', background: 'var(--card-tile)', borderRadius: 999, padding: '3px 10px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4, fontFamily: 'inherit' }}
+                    title="Скопіювати координати"
+                    onClick={() => {
+                      const txt = formatCoordsText(location.x, location.y, location.z)
+                      navigator.clipboard?.writeText(txt).then(() => notify(`Координати скопійовано: ${txt}`)).catch(() => {})
+                    }}
+                  >
+                    <span>{location.x} {location.y} {location.z}</span>
+                    <ContentCopyIcon sx={{ fontSize: 12 }} />
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.coords}
+                    style={{ border: 'none', background: 'var(--card-tile)', borderRadius: 999, padding: '3px 10px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4, fontFamily: 'inherit' }}
+                    title="Скопіювати команду /tp"
+                    onClick={() => {
+                      const cmd = formatTpCommand(location.x, location.y, location.z, '@p', location.dimension || 'overworld')
+                      navigator.clipboard?.writeText(cmd).then(() => notify(`Скопійовано: ${cmd}`)).catch(() => {})
+                    }}
+                  >
+                    <span>/tp</span>
+                    <ContentCopyIcon sx={{ fontSize: 12 }} />
+                  </button>
                 </div>
               </div>
 
@@ -128,10 +156,12 @@ export default function LocationViewerProvider({ accent = '#A63C39', children })
                   )}
                 </div>
               ) : (
-                <div className={styles.placeholder}>
-                  <PhotoCameraOutlinedIcon />
-                  <span>Ще немає фото</span>
-                </div>
+                <img
+                  className={styles.mainImg}
+                  src={locationStock(location.category)}
+                  alt={location.name}
+                  loading="lazy"
+                />
               )}
 
               {location.description && (
@@ -141,12 +171,20 @@ export default function LocationViewerProvider({ accent = '#A63C39', children })
                 </p>
               )}
 
-              <div className={styles.footerNote}>
-                <span>Координати:</span>
-                <span className={styles.coordsBig}>
-                  {location.x} / {location.y} / {location.z}
-                </span>
-              </div>
+              {(location.dimension || 'overworld') !== 'end' && (() => {
+                const isNether = location.dimension === 'nether'
+                const portal = isNether
+                  ? toOverworldCoords(location.x, location.y, location.z)
+                  : toNetherCoords(location.x, location.y, location.z)
+                return (
+                  <div className={styles.footerNote}>
+                    <span>{isNether ? 'Портал (Звичайний ×8):' : 'Портал (Незер ÷8):'}</span>
+                    <span className={styles.coordsBig}>
+                      {portal.x} / {portal.y} / {portal.z}
+                    </span>
+                  </div>
+                )
+              })()}
             </div>
           </div>,
           document.body,

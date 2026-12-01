@@ -64,6 +64,7 @@ describe('LocationsSection inline creation', () => {
         name: 'Печера',
         description: '',
         category: 'other',
+        dimension: 'overworld',
         x: 0,
         y: 0,
         z: 0,

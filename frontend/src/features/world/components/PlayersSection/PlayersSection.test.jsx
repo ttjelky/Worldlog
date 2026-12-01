@@ -85,10 +85,8 @@ describe('PlayersSection', () => {
     api.post.mockResolvedValue({ data: { id: 3 } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Новий персонаж' }))
     // Чернетка відкрилась в редакторі — окремим (другим) порталом поверх секції
-    const titleEl = await screen.findByLabelText('Нікнейм гравця')
-    // Нікнейм — contenteditable, друкуємо через input-події редактора
-    titleEl.textContent = 'Зоря'
-    fireEvent.input(titleEl, {})
+    const titleEl = await screen.findByLabelText('Нікнейм персонажа')
+    fireEvent.change(titleEl, { target: { value: 'Зоря' } })
     fireEvent.click(screen.getByRole('button', { name: 'Створити' }))
     await waitFor(() => {
       expect(api.post).toHaveBeenCalledWith(

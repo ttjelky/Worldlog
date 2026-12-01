@@ -1,20 +1,25 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Avatar, Button, IconButton } from '@mui/material'
+import { Avatar, IconButton } from '@mui/material'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import { Add as AddIcon, Search as SearchIcon, GroupOutlined as GroupOutlinedIcon } from '../../../../shared/components/PixelIcon/icons'
+import {
+  GroupOutlined as GroupOutlinedIcon,
+  Search as SearchIcon,
+} from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import ExpandableCard, { AutoOpen, useExpandableCard } from '../shared/ExpandableCard'
 import SectionHeading, { SectionAddButton, SectionExpandButton } from '../shared/SectionHeading'
 import sharedStyles from '../shared/section.module.css'
 import RelationshipButton from '../shared/RelationshipButton'
+import RelationshipList from '../shared/RelationshipList'
 import { useUndo } from '../../../../shared/undo/UndoProvider'
 import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
 import LocationRichTextEditor from '../shared/LocationRichTextEditor'
 import LocationBadgeText from '../shared/LocationBadgeText'
 import { useLocations } from '../shared/locationData'
+import { useLocationViewer } from '../shared/LocationViewer'
 import styles from './PlayersSection.module.css'
 
 const playerStatus = {
@@ -23,21 +28,64 @@ const playerStatus = {
   missing: ['#FFE29A', 'Зник'],
 }
 
-const empty = { nickname: '', role_note: '', status: 'alive', avatar: null, clearAvatar: false }
-const cleanName = (value) => value.replace(/\s*\n+\s*/g, ' ').trim()
+const entityTypes = {
+  player: 'Гравець',
+  npc: 'NPC',
+}
 
-const titleTextStyle = {
-  fontSize: 'clamp(24px, 4vw, 36px)',
-  fontWeight: 500,
-  letterSpacing: '-0.03em',
-  lineHeight: 1.15,
-  color: 'var(--card-ink)',
+const ROLE_NOTE_MAX = 500
+
+const empty = {
+  nickname: '',
+  entity_type: 'player',
+  minecraft_username: '',
+  role_note: '',
+  bio: '',
+  faction: '',
+  home_location: '',
+  status: 'alive',
+  avatar: null,
+  clearAvatar: false,
+}
+const cleanName = (value) => (value || '').replace(/\s*\n+\s*/g, ' ').trim()
+
+function getPlayerAvatarSrc(player) {
+  if (player?.avatar) return player.avatar
+  const mc = (player?.minecraft_username || '').trim()
+  if (mc) return `https://mc-heads.net/avatar/${encodeURIComponent(mc)}/64`
+  return null
 }
 
 const roleTextStyle = {
   fontSize: '15px',
   lineHeight: 1.55,
   color: 'var(--card-muted)',
+}
+
+const fieldInputStyle = {
+  width: '100%',
+  padding: '8px 12px',
+  borderRadius: '10px',
+  border: '1px solid var(--card-border)',
+  background: 'var(--card-tile)',
+  color: 'var(--card-ink)',
+  fontFamily: 'inherit',
+  fontSize: '14px',
+  outline: 'none',
+}
+
+const metaChipStyle = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 4,
+  padding: '3px 10px',
+  borderRadius: 999,
+  fontSize: 12,
+  fontWeight: 500,
+  background: 'var(--card-tile)',
+  color: 'var(--card-muted)',
+  border: 'none',
+  fontFamily: 'inherit',
 }
 
 function PlayerAvatar({ src, name, size, dead }) {
@@ -54,24 +102,48 @@ function PlayerAvatar({ src, name, size, dead }) {
 }
 
 function PlayerDetails({ player, worldId, locations, accent, canEdit, onEdit, onDelete }) {
+  const { openLocation } = useLocationViewer()
   const status = player.status || 'alive'
   const [dot, label] = playerStatus[status] || playerStatus.alive
+  const avatarSrc = getPlayerAvatarSrc(player)
+  const homeLoc = player.home_location
+    ? locations.find((l) => l.id === player.home_location)
+    : null
 
   return (
     <div className={`${sharedStyles.card} ${styles.details}`} style={{ '--accent': accent }}>
       <div className={styles.detailsHead}>
-        <PlayerAvatar src={player.avatar} name={player.nickname} size="lg" dead={status === 'dead'} />
-        <h3 className={styles.detailsTitle}>
-          <LocationBadgeText text={player.nickname} worldId={worldId} locations={locations} />
-        </h3>
-        {status !== 'alive' && (
-          <span
-            className={styles.detailsStatus}
-            style={{ background: `${dot}33`, color: dot }}
-          >
-            {label}
-          </span>
-        )}
+        <PlayerAvatar src={avatarSrc} name={player.nickname} size="lg" dead={status === 'dead'} />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
+          <h3 className={styles.detailsTitle}>{player.nickname}</h3>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+            <span style={metaChipStyle}>{entityTypes[player.entity_type] || 'Гравець'}</span>
+            {status !== 'alive' && (
+              <span
+                className={styles.detailsStatus}
+                style={{ background: `${dot}33`, color: dot }}
+              >
+                {label}
+              </span>
+            )}
+            {player.minecraft_username && (
+              <span style={metaChipStyle}>MC: {player.minecraft_username}</span>
+            )}
+            {player.faction && <span style={metaChipStyle}>Фракція: {player.faction}</span>}
+            {homeLoc ? (
+              <button
+                type="button"
+                style={{ ...metaChipStyle, cursor: 'pointer', color: 'var(--accent)' }}
+                onClick={() => openLocation(homeLoc)}
+                title="Відкрити домашню локацію"
+              >
+                База: {homeLoc.name}
+              </button>
+            ) : player.home_location_name ? (
+              <span style={metaChipStyle}>База: {player.home_location_name}</span>
+            ) : null}
+          </div>
+        </div>
       </div>
 
       {player.role_note && (
@@ -79,6 +151,19 @@ function PlayerDetails({ player, worldId, locations, accent, canEdit, onEdit, on
           <LocationBadgeText text={player.role_note} worldId={worldId} locations={locations} small />
         </p>
       )}
+
+      {player.bio && (
+        <p className={styles.detailsRole} style={{ whiteSpace: 'pre-wrap' }}>
+          <LocationBadgeText text={player.bio} worldId={worldId} locations={locations} small />
+        </p>
+      )}
+
+      <RelationshipList
+        worldId={worldId}
+        sourceType="player"
+        sourceId={player.id}
+        canEdit={canEdit}
+      />
 
       <div className={styles.detailsFooter}>
         <div className={styles.actionBtns}>
@@ -93,10 +178,10 @@ function PlayerDetails({ player, worldId, locations, accent, canEdit, onEdit, on
           />
           {canEdit && (
             <>
-              <IconButton className={styles.actionBtn} aria-label="Редагувати гравця" onClick={onEdit}>
+              <IconButton className={styles.actionBtn} aria-label="Редагувати персонажа" onClick={onEdit}>
                 <EditOutlinedIcon fontSize="small" />
               </IconButton>
-              <IconButton className={styles.actionBtn} aria-label="Видалити гравця" onClick={onDelete}>
+              <IconButton className={styles.actionBtn} aria-label="Видалити персонажа" onClick={onDelete}>
                 <DeleteOutlinedIcon fontSize="small" />
               </IconButton>
             </>
@@ -107,10 +192,9 @@ function PlayerDetails({ player, worldId, locations, accent, canEdit, onEdit, on
   )
 }
 
-// Inline-редактор гравця в дусі нотаток: нік і роль пишуться
-// прямо в модалці, аватар — з живим превʼю.
 function PlayerEditor({
   worldId,
+  locations,
   accent,
   form,
   setForm,
@@ -120,6 +204,7 @@ function PlayerEditor({
   onSave,
   onCancel,
 }) {
+  const { notify } = useFeedback()
   const fileRef = useRef(null)
   const [preview, setPreview] = useState(null)
   useEffect(() => {
@@ -132,8 +217,15 @@ function PlayerEditor({
     return () => URL.revokeObjectURL(url)
   }, [form.avatar])
 
-  const shownAvatar = preview || (!form.clearAvatar ? currentAvatarUrl : null)
-  const canSave = cleanName(form.nickname).length > 0 && !saving
+  const mcFallback =
+    (form.minecraft_username || '').trim()
+      ? `https://mc-heads.net/avatar/${encodeURIComponent(form.minecraft_username.trim())}/64`
+      : null
+  const shownAvatar = preview || (!form.clearAvatar ? currentAvatarUrl : null) || mcFallback
+  const hasCustomAvatar = Boolean(preview || (!form.clearAvatar && currentAvatarUrl))
+  const roleLen = (form.role_note || '').length
+  const canSave = cleanName(form.nickname).length > 0 && roleLen <= ROLE_NOTE_MAX && !saving
+
   const submit = (e) => {
     e.preventDefault()
     if (canSave) onSave()
@@ -143,6 +235,21 @@ function PlayerEditor({
       e.preventDefault()
       if (canSave) onSave()
     }
+  }
+
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    if (!file.type.startsWith('image/')) {
+      notify('Потрібен файл зображення')
+      return
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      notify('Файл занадто великий (макс. 5 МБ)')
+      return
+    }
+    setForm((f) => ({ ...f, avatar: file, clearAvatar: false }))
   }
 
   return (
@@ -157,22 +264,16 @@ function PlayerEditor({
               accept="image/*"
               hidden
               aria-label="Обрати аватар"
-              onChange={(e) =>
-                setForm((f) => ({
-                  ...f,
-                  avatar: e.target.files?.[0] || null,
-                  clearAvatar: false,
-                }))
-              }
+              onChange={handleFileChange}
             />
             <button
               type="button"
               className={styles.avatarBtn}
               onClick={() => fileRef.current?.click()}
             >
-              {shownAvatar ? 'Змінити' : 'Додати фото'}
+              {hasCustomAvatar ? 'Змінити' : 'Додати фото'}
             </button>
-            {shownAvatar && (
+            {hasCustomAvatar && (
               <button
                 type="button"
                 className={styles.avatarBtnDanger}
@@ -188,34 +289,109 @@ function PlayerEditor({
         </div>
 
         <div className={styles.detailsHead}>
-          <LocationRichTextEditor
-            bare
-            dark
-            worldId={worldId}
-            label="Нікнейм гравця"
+          <input
+            type="text"
+            aria-label="Нікнейм персонажа"
             value={form.nickname}
             onChange={(e) => setForm((f) => ({ ...f, nickname: e.target.value }))}
             autoFocus
-            placeholder="Нікнейм"
-            editableStyle={titleTextStyle}
+            maxLength={100}
+            placeholder="Імʼя або нікнейм"
+            style={{
+              width: '100%',
+              border: 'none',
+              background: 'transparent',
+              outline: 'none',
+              fontSize: 'clamp(24px, 4vw, 34px)',
+              fontWeight: 500,
+              letterSpacing: '-0.03em',
+              lineHeight: 1.15,
+              color: 'var(--card-ink)',
+              fontFamily: 'inherit',
+            }}
           />
         </div>
+
+        <div className={styles.statusSeg} role="group" aria-label="Тип персонажа">
+          {Object.entries(entityTypes).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={(form.entity_type || 'player') === value}
+              className={`${styles.statusFilterChip} ${
+                (form.entity_type || 'player') === value ? styles.statusFilterChipActive : ''
+              }`}
+              onClick={() => setForm((f) => ({ ...f, entity_type: value }))}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 10 }}>
+          <input
+            type="text"
+            aria-label="Minecraft-нік (для скіна)"
+            value={form.minecraft_username}
+            onChange={(e) => setForm((f) => ({ ...f, minecraft_username: e.target.value }))}
+            maxLength={64}
+            placeholder="MC-нік (для авто-скіна)"
+            style={fieldInputStyle}
+          />
+          <input
+            type="text"
+            aria-label="Фракція або клан"
+            value={form.faction}
+            onChange={(e) => setForm((f) => ({ ...f, faction: e.target.value }))}
+            maxLength={120}
+            placeholder="Фракція / клан"
+            style={fieldInputStyle}
+          />
+          <select
+            aria-label="Домашня локація"
+            value={form.home_location || ''}
+            onChange={(e) => setForm((f) => ({ ...f, home_location: e.target.value }))}
+            style={fieldInputStyle}
+          >
+            <option value="">Без домашньої локації</option>
+            {locations.map((loc) => (
+              <option key={loc.id} value={loc.id}>
+                {loc.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
         <div className={styles.editorBody}>
           <LocationRichTextEditor
             bare
             dark
             worldId={worldId}
-            label="Роль гравця"
+            label="Роль персонажа"
             value={form.role_note}
             onChange={(e) => setForm((f) => ({ ...f, role_note: e.target.value }))}
             multiline
             minRows={2}
-            placeholder="Роль / опис…"
+            placeholder="Роль / спеціалізація (до 500 символів)…"
             editableStyle={roleTextStyle}
           />
+          {roleLen > 350 && (
+            <div style={{ fontSize: 11, color: roleLen > ROLE_NOTE_MAX ? '#d32f2f' : 'var(--card-subtle)', textAlign: 'right' }}>
+              {roleLen} / {ROLE_NOTE_MAX}
+            </div>
+          )}
         </div>
 
-        <div className={styles.statusSeg} role="group" aria-label="Статус гравця">
+        <textarea
+          aria-label="Біографія персонажа"
+          value={form.bio}
+          onChange={(e) => setForm((f) => ({ ...f, bio: e.target.value }))}
+          rows={3}
+          placeholder="Детальна біографія, історія або нотатки про персонажа…"
+          style={{ ...fieldInputStyle, resize: 'vertical' }}
+        />
+
+        <div className={styles.statusSeg} role="group" aria-label="Статус персонажа">
           {Object.entries(playerStatus).map(([value, [color, label]]) => (
             <button
               key={value}
@@ -248,24 +424,29 @@ function PlayerEditor({
   )
 }
 
-// Згорнутий рядок гравця. Редагування відкриває модалку
-// цього ж гравця одразу в режимі редагування.
-function PlayerRow({ player: p, worldId, locations, accent, canEdit, onEdit, onDelete }) {
+function PlayerRow({ player: p, worldId, accent, canEdit, onEdit, onDelete }) {
   const { open } = useExpandableCard()
   const status = p.status || 'alive'
   const [dot, label] = playerStatus[status] || playerStatus.alive
+  const avatarSrc = getPlayerAvatarSrc(p)
   const handleEdit = (e) => {
     e.stopPropagation()
     onEdit(p)
     open()
   }
 
+  const subtitleParts = [
+    p.entity_type === 'npc' ? 'NPC' : null,
+    p.faction || null,
+    p.role_note || null,
+  ].filter(Boolean)
+
   return (
     <div className={styles.playerRow}>
-      <PlayerAvatar src={p.avatar} name={p.nickname} dead={status === 'dead'} />
+      <PlayerAvatar src={avatarSrc} name={p.nickname} dead={status === 'dead'} />
       <div className={styles.playerInfo}>
         <div className={styles.playerName}>{p.nickname}</div>
-        <div className={styles.playerRole}>{p.role_note || 'Немає ролі'}</div>
+        <div className={styles.playerRole}>{subtitleParts.join(' · ') || 'Немає опису'}</div>
       </div>
       {status !== 'alive' && (
         <span className={styles.statusChip} style={{ background: `${dot}33`, color: dot }}>
@@ -283,12 +464,12 @@ function PlayerRow({ player: p, worldId, locations, accent, canEdit, onEdit, onD
         />
         {canEdit && (
           <>
-            <IconButton size="small" aria-label="Редагувати гравця" onClick={handleEdit}>
+            <IconButton size="small" aria-label="Редагувати персонажа" onClick={handleEdit}>
               <EditOutlinedIcon fontSize="small" />
             </IconButton>
             <IconButton
               size="small"
-              aria-label="Видалити гравця"
+              aria-label="Видалити персонажа"
               onClick={(e) => {
                 e.stopPropagation()
                 onDelete(p)
@@ -328,6 +509,7 @@ function PlayerItemCard({
         isEditing ? (
           <PlayerEditor
             worldId={worldId}
+            locations={locations}
             accent={accent}
             form={form}
             setForm={setForm}
@@ -356,7 +538,6 @@ function PlayerItemCard({
       <PlayerRow
         player={player}
         worldId={worldId}
-        locations={locations}
         accent={accent}
         canEdit={canEdit}
         onEdit={onEdit}
@@ -366,7 +547,7 @@ function PlayerItemCard({
   )
 }
 
-function NewPlayerCard({ worldId, accent, form, setForm, saving, onSave, onDiscard }) {
+function NewPlayerCard({ worldId, locations, accent, form, setForm, saving, onSave, onDiscard }) {
   const draftName = cleanName(form.nickname)
 
   return (
@@ -376,6 +557,7 @@ function NewPlayerCard({ worldId, accent, form, setForm, saving, onSave, onDisca
       expandedContent={({ close }) => (
         <PlayerEditor
           worldId={worldId}
+          locations={locations}
           accent={accent}
           form={form}
           setForm={setForm}
@@ -392,7 +574,7 @@ function NewPlayerCard({ worldId, accent, form, setForm, saving, onSave, onDisca
         <PlayerAvatar src={null} name={draftName} dead={false} />
         <div className={styles.playerInfo}>
           <div className={`${styles.playerName} ${draftName ? '' : styles.draftName}`}>
-            {draftName || 'Новий гравець…'}
+            {draftName || 'Новий персонаж…'}
           </div>
         </div>
       </div>
@@ -407,6 +589,7 @@ export default function PlayersSection({ worldId, accent, userRole }) {
   const [form, setForm] = useState(empty)
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState(null)
+  const [typeFilter, setTypeFilter] = useState(null)
   const section = useExpandableCard()
   const canEdit = userRole && userRole !== 'viewer'
 
@@ -417,9 +600,12 @@ export default function PlayersSection({ worldId, accent, userRole }) {
   const { data: locations = [] } = useLocations(worldId)
   const visiblePlayers = players.filter((p) => {
     if (statusFilter && (p.status || 'alive') !== statusFilter) return false
+    if (typeFilter && (p.entity_type || 'player') !== typeFilter) return false
     const q = search.trim().toLowerCase()
     if (section.modal && q) {
-      return `${p.nickname || ''} ${p.role_note || ''}`.toLowerCase().includes(q)
+      return `${p.nickname || ''} ${p.role_note || ''} ${p.faction || ''} ${p.minecraft_username || ''}`
+        .toLowerCase()
+        .includes(q)
     }
     return true
   })
@@ -427,7 +613,12 @@ export default function PlayersSection({ worldId, accent, userRole }) {
   const buildPayload = (f) => {
     const data = new FormData()
     data.append('nickname', cleanName(f.nickname))
+    data.append('entity_type', f.entity_type || 'player')
+    data.append('minecraft_username', (f.minecraft_username || '').trim())
     data.append('role_note', f.role_note || '')
+    data.append('bio', f.bio || '')
+    data.append('faction', (f.faction || '').trim())
+    data.append('home_location', f.home_location || '')
     data.append('status', f.status || 'alive')
     if (f.avatar) data.append('avatar', f.avatar)
     else if (f.clearAvatar) data.append('avatar_clear', 'true')
@@ -447,7 +638,12 @@ export default function PlayersSection({ worldId, accent, userRole }) {
     onError: (err) => {
       const data = err?.response?.data
       const msg =
-        data?.nickname?.[0] || data?.avatar?.[0] || data?.detail || 'Не вдалося зберегти гравця'
+        data?.nickname?.[0] ||
+        data?.role_note?.[0] ||
+        data?.avatar?.[0] ||
+        data?.home_location?.[0] ||
+        data?.detail ||
+        'Не вдалося зберегти персонажа'
       notify(msg)
     },
   })
@@ -458,8 +654,8 @@ export default function PlayersSection({ worldId, accent, userRole }) {
       id: p.id,
       url: `/worlds/${worldId}/players/${p.id}/`,
       queryKeys: [queryKeys.players(worldId), queryKeys.world(worldId)],
-      message: `Гравця «${p.nickname}» видалено`,
-      nouns: ['гравець', 'гравці', 'гравців'],
+      message: `Персонажа «${p.nickname}» видалено`,
+      nouns: ['персонаж', 'персонажі', 'персонажів'],
     })
 
   const openNew = () => {
@@ -472,20 +668,22 @@ export default function PlayersSection({ worldId, accent, userRole }) {
     setEditingId(p.id)
     setForm({
       nickname: p.nickname,
+      entity_type: p.entity_type || 'player',
+      minecraft_username: p.minecraft_username || '',
       role_note: p.role_note || '',
+      bio: p.bio || '',
+      faction: p.faction || '',
+      home_location: p.home_location || '',
       status: p.status || 'alive',
       avatar: null,
       clearAvatar: false,
     })
   }
-  // Скидання при закритті модалки будь-яким способом
-  // (фон, Escape): незбережені зміни відкидаються.
   const discardEdit = () => setEditingId(null)
   const discardCreate = () => {
     setCreating(false)
     setForm(empty)
   }
-  // Редагування лишає модалку відкритою — повертаємось до перегляду.
   const saveEdit = () => {
     if (!cleanName(form.nickname) || mutation.isPending) return
     mutation.mutate(
@@ -493,7 +691,6 @@ export default function PlayersSection({ worldId, accent, userRole }) {
       { onSuccess: () => setEditingId(null) },
     )
   }
-  // Створення закриває модалку — новий гравець лишається у списку.
   const saveCreate = (close) => {
     if (!cleanName(form.nickname) || mutation.isPending) return
     mutation.mutate({ id: null, payload: buildPayload(form) }, { onSuccess: () => close() })
@@ -520,13 +717,26 @@ export default function PlayersSection({ worldId, accent, userRole }) {
             <input
               type="search"
               className={sharedStyles.wideSearch}
-              placeholder="Знайти персонажа…"
+              placeholder="Знайти персонажа, фракцію або MC-нік…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               aria-label="Пошук персонажа"
             />
           </div>
-          <div className={styles.statusChips} role="group" aria-label="Фільтр за статусом">
+          <div className={styles.statusChips} role="group" aria-label="Фільтр за типом та статусом">
+            {Object.entries(entityTypes).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={typeFilter === value}
+                className={`${styles.statusFilterChip} ${
+                  typeFilter === value ? styles.statusFilterChipActive : ''
+                }`}
+                onClick={() => setTypeFilter(typeFilter === value ? null : value)}
+              >
+                {label}
+              </button>
+            ))}
             {Object.entries(playerStatus).map(([value, [color, label]]) => (
               <button
                 key={value}
@@ -553,6 +763,7 @@ export default function PlayersSection({ worldId, accent, userRole }) {
         {canEdit && creating && (
           <NewPlayerCard
             worldId={worldId}
+            locations={locations}
             accent={accent}
             form={form}
             setForm={setForm}

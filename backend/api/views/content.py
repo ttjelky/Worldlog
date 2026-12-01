@@ -72,7 +72,7 @@ def _auto_game_day(world, event_date, explicit):
 
 
 class PlayerViewSet(RelatedViewSetMixin, viewsets.ModelViewSet):
-    queryset = Player.objects.all()
+    queryset = Player.objects.select_related('home_location', 'user').all()
     serializer_class = PlayerSerializer
     parser_classes = [JSONParser, MultiPartParser, FormParser]
 
@@ -119,7 +119,7 @@ class LocationScreenshotViewSet(viewsets.ModelViewSet):
 
 
 class TodoViewSet(RelatedViewSetMixin, viewsets.ModelViewSet):
-    queryset = TodoItem.objects.all()
+    queryset = TodoItem.objects.select_related('assigned_player').all()
     serializer_class = TodoItemSerializer
 
     def perform_create(self, serializer):
@@ -137,6 +137,23 @@ class TodoViewSet(RelatedViewSetMixin, viewsets.ModelViewSet):
             )
         else:
             serializer.save(world_id=world_id)
+
+    @action(detail=False, methods=['post'], url_path='bulk-toggle')
+    def bulk_toggle(self, request, world_id=None):
+        """Масово позначити/зняти виконання завдань у межах проєкту або списку ID."""
+        is_done = bool(request.data.get('is_done'))
+        project_id = request.data.get('project', '__unset__')
+        ids = request.data.get('ids')
+        qs = TodoItem.objects.filter(world_id=world_id)
+        if isinstance(ids, list) and ids:
+            qs = qs.filter(id__in=ids)
+        elif project_id != '__unset__':
+            qs = qs.filter(project_id=project_id)
+        else:
+            raise ValidationError('Вкажіть project або ids.')
+        updated = qs.update(is_done=is_done)
+        self._touch_world(world_id)
+        return Response({'ok': True, 'updated': updated, 'is_done': is_done})
 
     @action(detail=False, methods=['post'], url_path='reorder')
     def reorder(self, request, world_id=None):
@@ -252,6 +269,54 @@ class EpochViewSet(RelatedViewSetMixin, viewsets.ModelViewSet):
 class NoteViewSet(RelatedViewSetMixin, viewsets.ModelViewSet):
     queryset = Note.objects.all()
     serializer_class = NoteSerializer
+
+    @action(detail=True, methods=['post'], url_path='promote-to-wiki')
+    def promote_to_wiki(self, request, world_id=None, pk=None):
+        """Створити сторінку Вікі на основі нотатки та перенести зв'язки (опціонально видалити нотатку)."""
+        delete_note = bool(request.data.get('delete_note', False))
+        page_type = request.data.get('page_type') or WikiPage.PageType.CUSTOM
+        valid_types = {choice[0] for choice in WikiPage.PageType.choices}
+        if page_type not in valid_types:
+            page_type = WikiPage.PageType.CUSTOM
+
+        with transaction.atomic():
+            note = self.get_object()
+            base_title = (note.title or 'Нотатка').strip() or 'Нотатка'
+            title = base_title
+            suffix = 2
+            while WikiPage.objects.filter(world_id=note.world_id, title__iexact=title).exists():
+                title = f'{base_title} ({suffix})'
+                suffix += 1
+            page = WikiPage.objects.create(
+                world_id=note.world_id,
+                title=title,
+                page_type=page_type,
+                content=note.content,
+                tags=note.tags,
+            )
+            if delete_note:
+                Relationship.objects.filter(
+                    world_id=note.world_id,
+                    source_type=Relationship.SourceType.NOTE,
+                    source_id=note.pk,
+                ).update(
+                    source_type=Relationship.SourceType.WIKI_PAGE,
+                    source_id=page.pk,
+                )
+                Relationship.objects.filter(
+                    world_id=note.world_id,
+                    target_type=Relationship.SourceType.NOTE,
+                    target_id=note.pk,
+                ).update(
+                    target_type=Relationship.SourceType.WIKI_PAGE,
+                    target_id=page.pk,
+                )
+                note.delete()
+        self._touch_world(page.world_id)
+        return Response(
+            WikiPageSerializer(page, context={'request': request}).data,
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class ProjectViewSet(RelatedViewSetMixin, viewsets.ModelViewSet):
@@ -404,6 +469,7 @@ class IdeaViewSet(RelatedViewSetMixin, viewsets.ModelViewSet):
                 target_id=project.pk,
             )
             idea.delete()
+        self._touch_world(project.world_id)
         return Response(
             ProjectSerializer(project, context={'request': request}).data,
             status=status.HTTP_201_CREATED,
@@ -418,6 +484,7 @@ class IdeaViewSet(RelatedViewSetMixin, viewsets.ModelViewSet):
 class WikiPageViewSet(RelatedViewSetMixin, viewsets.ModelViewSet):
     queryset = WikiPage.objects.all()
     serializer_class = WikiPageSerializer
+    parser_classes = [JSONParser, MultiPartParser, FormParser]
 
     def get_permissions(self):
         if self.action == 'graph':
@@ -520,17 +587,21 @@ class WorldEntitiesView(APIView):
         except (TypeError, ValueError):
             limit = 200
 
+        types = [
+            (etype, model)
+            for etype, model in RELATION_MODEL_MAP.items()
+            if not entity_type or etype == entity_type
+        ]
+        per_type_limit = limit if len(types) <= 1 else max(15, limit // len(types))
         results = []
-        for etype, model in RELATION_MODEL_MAP.items():
-            if entity_type and etype != entity_type:
-                continue
+        for etype, model in types:
             name_field = ENTITY_NAME_FIELDS[etype]
             qs = model.objects.filter(world_id=world_id)
             if q:
                 qs = qs.filter(**{f'{name_field}__icontains': q})
             if exclude_type == etype and exclude_id is not None:
                 qs = qs.exclude(pk=exclude_id)
-            for obj in qs.order_by(name_field)[:limit]:
+            for obj in qs.order_by(name_field)[:per_type_limit]:
                 results.append(
                     {'id': obj.pk, 'type': etype, 'name': getattr(obj, name_field)}
                 )

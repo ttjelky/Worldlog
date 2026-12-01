@@ -5,7 +5,6 @@ import { eventTypes } from './historyMeta'
 import styles from './HistorySection.module.css'
 
 export default function HistoryToolbar({
-  isFull,
   stats,
   eventsCount,
   filteredCount,
@@ -16,6 +15,8 @@ export default function HistoryToolbar({
   importantOnly,
   onToggleImportant,
   onExport,
+  canEdit,
+  onNewEpoch,
   search,
   onSearchChange,
   typeFilter,
@@ -24,30 +25,28 @@ export default function HistoryToolbar({
   return (
     <>
       <div className={styles.toolbar}>
-        {isFull && (
-          <div className={styles.statsRow}>
-            <div className={styles.stat}>
-              <AutoAwesomeIcon className={styles.statIcon} />
-              <span className={styles.statValue}>{stats.total}</span>
-              <span className={styles.statLabel}>подій</span>
-            </div>
-            <div className={styles.stat}>
-              <DangerousIcon className={styles.statIcon} />
-              <span className={styles.statValue}>{stats.bosses}</span>
-              <span className={styles.statLabel}>босів</span>
-            </div>
-            <div className={styles.stat}>
-              <FlagIcon className={styles.statIcon} />
-              <span className={styles.statValue}>{stats.important}</span>
-              <span className={styles.statLabel}>важливих</span>
-            </div>
-            <div className={styles.stat}>
-              <MenuBookIcon className={styles.statIcon} />
-              <span className={styles.statValue}>{stats.epochs}</span>
-              <span className={styles.statLabel}>розділів</span>
-            </div>
+        <div className={styles.statsRow}>
+          <div className={styles.stat}>
+            <AutoAwesomeIcon className={styles.statIcon} />
+            <span className={styles.statValue}>{stats.total}</span>
+            <span className={styles.statLabel}>подій</span>
           </div>
-        )}
+          <div className={styles.stat}>
+            <DangerousIcon className={styles.statIcon} />
+            <span className={styles.statValue}>{stats.bosses}</span>
+            <span className={styles.statLabel}>босів</span>
+          </div>
+          <div className={styles.stat}>
+            <FlagIcon className={styles.statIcon} />
+            <span className={styles.statValue}>{stats.important}</span>
+            <span className={styles.statLabel}>важливих</span>
+          </div>
+          <div className={styles.stat}>
+            <MenuBookIcon className={styles.statIcon} />
+            <span className={styles.statValue}>{stats.epochs}</span>
+            <span className={styles.statLabel}>розділів</span>
+          </div>
+        </div>
 
         <div className={styles.filters} role="group" aria-label="Фільтр розділів">
           <Button
@@ -99,15 +98,25 @@ export default function HistoryToolbar({
           >
             Важливі
           </Button>
+          {canEdit && onNewEpoch && (
+            <Button
+              size="small"
+              variant="outlined"
+              onClick={onNewEpoch}
+              className={styles.epochFilterButton}
+            >
+              + Новий розділ
+            </Button>
+          )}
           {eventsCount > 0 && (
             <Button
               size="small"
               variant="outlined"
               onClick={onExport}
-              title="Завантажити видимі події як JSON"
+              title="Завантажити літопис у Markdown"
               className={styles.epochFilterButton}
             >
-              Експорт
+              Експорт MD
             </Button>
           )}
         </div>
@@ -119,34 +128,32 @@ export default function HistoryToolbar({
         </p>
       )}
 
-      {isFull && (
-        <div className={styles.searchFilterRow}>
-          <div className={`${sharedStyles.searchWrap} ${styles.rowSearch}`}>
-            <SearchIcon className={sharedStyles.searchIcon} aria-hidden="true" />
-            <input
-              type="search"
-              className={sharedStyles.wideSearch}
-              placeholder="Знайти подію…"
-              value={search}
-              onChange={(e) => onSearchChange(e.target.value)}
-              aria-label="Пошук події"
-            />
-          </div>
-          <div className={styles.typeChips} role="group" aria-label="Фільтр за типом події">
-            {eventTypes.map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={typeFilter === value}
-                className={`${styles.typeChip} ${typeFilter === value ? styles.typeChipActive : ''}`}
-                onClick={() => onTypeFilterChange(typeFilter === value ? null : value)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+      <div className={styles.searchFilterRow}>
+        <div className={`${sharedStyles.searchWrap} ${styles.rowSearch}`}>
+          <SearchIcon className={sharedStyles.searchIcon} aria-hidden="true" />
+          <input
+            type="search"
+            className={sharedStyles.wideSearch}
+            placeholder="Знайти подію…"
+            value={search}
+            onChange={(e) => onSearchChange(e.target.value)}
+            aria-label="Пошук події"
+          />
         </div>
-      )}
+        <div className={styles.typeChips} role="group" aria-label="Фільтр за типом події">
+          {eventTypes.map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={typeFilter === value}
+              className={`${styles.typeChip} ${typeFilter === value ? styles.typeChipActive : ''}`}
+              onClick={() => onTypeFilterChange(typeFilter === value ? null : value)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
     </>
   )
 }

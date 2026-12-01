@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   Button,
   Dialog,
@@ -41,7 +41,7 @@ const ROLE_CHIP_CLASS = {
   viewer: styles.roleViewer,
 }
 
-export function WorldAccessList({ worldId, userRole, world, accent }) {
+export function WorldAccessList({ worldId, userRole, world, accent, hideHeader = false }) {
   const qc = useQueryClient()
   const navigate = useNavigate()
   const { user: currentUser } = useAuth()
@@ -109,7 +109,11 @@ export function WorldAccessList({ worldId, userRole, world, accent }) {
   return (
     <div className={styles.access}>
       <div className={styles.accessHeader}>
-        <span className={styles.accessTitle}>Команда та доступ ({participants.length + 1})</span>
+        {!hideHeader ? (
+          <span className={styles.accessTitle}>Команда та доступ ({participants.length + 1})</span>
+        ) : (
+          <span className={styles.accessTitle}>Учасники</span>
+        )}
         {isEditor && (
           <IconButton
             size="small"
@@ -125,7 +129,9 @@ export function WorldAccessList({ worldId, userRole, world, accent }) {
         <div className={`${styles.row} ${styles.ownerRow}`}>
           <UserAvatar username={world.owner_username} avatarUrl={world.owner_avatar_url} size="sm" />
           <div className={styles.info}>
-            <div className={styles.name}>{world.owner_username}</div>
+            <Link to={`/app/profile/${world.owner_username}`} className={styles.name} style={{ textDecoration: 'none', color: 'inherit' }}>
+              {world.owner_username}
+            </Link>
             <div className={`${styles.roleChip} ${styles.roleOwner}`}>Власник</div>
           </div>
         </div>
@@ -134,7 +140,9 @@ export function WorldAccessList({ worldId, userRole, world, accent }) {
           <div key={p.id} className={styles.row}>
             <UserAvatar username={p.username} avatarUrl={p.avatar_url} size="sm" />
             <div className={styles.info}>
-              <div className={styles.name}>{p.username}</div>
+              <Link to={`/app/profile/${p.username}`} className={styles.name} style={{ textDecoration: 'none', color: 'inherit' }}>
+                {p.display_name || p.username}
+              </Link>
               <div className={`${styles.roleChip} ${ROLE_CHIP_CLASS[p.role] || ''}`}>
                 {ROLE_LABELS[p.role] || p.role}
               </div>
@@ -211,6 +219,7 @@ export function WorldAccessList({ worldId, userRole, world, accent }) {
         onClose={() => setAddOpen(false)}
         worldId={worldId}
         accent={accent}
+        isOwner={isOwner}
       />
       <EditRoleDialog
         open={!!editTarget}
@@ -223,7 +232,6 @@ export function WorldAccessList({ worldId, userRole, world, accent }) {
         open={!!removeTarget}
         onClose={() => setRemoveTarget(null)}
         participant={removeTarget}
-        worldId={worldId}
         accent={accent}
         onDelete={() => handleRemove(removeTarget)}
       />
@@ -257,13 +265,16 @@ export function WorldAccessList({ worldId, userRole, world, accent }) {
   )
 }
 
-function AddParticipantDialog({ open, onClose, worldId, accent }) {
+function AddParticipantDialog({ open, onClose, worldId, accent, isOwner = false }) {
   const qc = useQueryClient()
   const { notify } = useFeedback()
   const [search, setSearch] = useState('')
   const debounced = useDebouncedValue(search.trim(), 300)
   const [role, setRole] = useState('viewer')
   const [selected, setSelected] = useState(null)
+  const availableRoles = isOwner
+    ? ROLE_OPTIONS
+    : ROLE_OPTIONS.filter((o) => o.value === 'viewer')
 
   const { data: results = [], isFetching } = useQuery({
     queryKey: queryKeys.participantSearch(worldId, debounced),
@@ -350,8 +361,9 @@ function AddParticipantDialog({ open, onClose, worldId, accent }) {
               label="Роль"
               value={role}
               onChange={(e) => setRole(e.target.value)}
+              helperText={!isOwner ? 'Лише власник може призначати роль редактора' : undefined}
             >
-              {ROLE_OPTIONS.map((o) => (
+              {availableRoles.map((o) => (
                 <MenuItem key={o.value} value={o.value}>
                   {o.label} — {o.desc}
                 </MenuItem>
@@ -430,7 +442,7 @@ function EditRoleDialog({ open, onClose, participant, worldId, accent }) {
           Скасувати
         </Button>
         <Button
-          onClick={() => updateMutation.mutateAsync({ role })}
+          onClick={() => updateMutation.mutate({ role })}
           className={sharedStyles.dialogBtnSubmit}
           disabled={updateMutation.isPending || role === participant.role}
         >
@@ -441,7 +453,7 @@ function EditRoleDialog({ open, onClose, participant, worldId, accent }) {
   )
 }
 
-function RemoveParticipantDialog({ open, onClose, participant, worldId, onDelete, accent }) {
+function RemoveParticipantDialog({ open, onClose, participant, onDelete, accent }) {
   if (!participant) return null
 
   return (

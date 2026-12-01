@@ -49,7 +49,14 @@ const priorities = {
   urgent: ['#FF8A80', 'Терміновий'],
 }
 const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд']
-const empty = { title: '', description: '', priority: 'medium', due_date: '' }
+const empty = {
+  title: '',
+  description: '',
+  priority: 'medium',
+  due_date: '',
+  project: '',
+  assigned_player: '',
+}
 
 const startOfMonth = (d) => new Date(d.getFullYear(), d.getMonth(), 1)
 const addMonths = (d, n) => new Date(d.getFullYear(), d.getMonth() + n, 1)
@@ -76,6 +83,8 @@ function cleanTodoPayload(form) {
     description: form.description || '',
     priority: form.priority || 'medium',
     due_date: form.due_date || null,
+    project: form.project ? Number(form.project) : null,
+    assigned_player: form.assigned_player ? Number(form.assigned_player) : null,
   }
 }
 
@@ -114,6 +123,10 @@ export default function TodosSection({ worldId, accent, userRole }) {
     queryKey: projectsKey,
     queryFn: () => api.get(`/worlds/${worldId}/projects/`).then((r) => r.data),
   })
+  const { data: players = [] } = useQuery({
+    queryKey: queryKeys.players(worldId),
+    queryFn: () => api.get(`/worlds/${worldId}/players/`).then((r) => r.data),
+  })
   const { data: locations = [] } = useLocations(worldId)
 
   const projectNames = useMemo(() => {
@@ -127,7 +140,7 @@ export default function TodosSection({ worldId, accent, userRole }) {
     if (viewMode === 'calendar') {
       return allTodos
         .filter((t) => t.due_date)
-        .sort((a, b) => new Date(a.due_date) - new Date(b.due_date))
+        .sort((a, b) => String(a.due_date).localeCompare(String(b.due_date)))
     }
     const list = scope === 'all' ? allTodos : unassignedTodos
     return [...list].sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || b.id - a.id)
@@ -174,7 +187,8 @@ export default function TodosSection({ worldId, accent, userRole }) {
       if (t.due_date && !t.is_done) map[t.due_date] = (map[t.due_date] || 0) + 1
     })
     projects.forEach((p) => {
-      if (p.due_date) map[p.due_date] = (map[p.due_date] || 0) + 1
+      const completed = (p.todos_count ?? 0) > 0 && (p.todos_done ?? 0) >= p.todos_count
+      if (p.due_date && !completed) map[p.due_date] = (map[p.due_date] || 0) + 1
     })
     return map
   }, [allTodos, projects])
@@ -197,7 +211,7 @@ export default function TodosSection({ worldId, accent, userRole }) {
   const { notify } = useFeedback()
 
   const mutation = useMutation({
-    mutationFn: (payload) => api.patch(`/worlds/${worldId}/todos/${editing.id}/`, payload),
+    mutationFn: ({ id, payload }) => api.patch(`/worlds/${worldId}/todos/${id}/`, payload),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: todosKey })
       qc.invalidateQueries({ queryKey: projectsKey })
@@ -253,6 +267,8 @@ export default function TodosSection({ worldId, accent, userRole }) {
       description: t.description || '',
       priority: t.priority || 'medium',
       due_date: t.due_date || '',
+      project: t.project ? String(t.project) : '',
+      assigned_player: t.assigned_player ? String(t.assigned_player) : '',
     })
     setOpen(true)
   }
@@ -260,7 +276,7 @@ export default function TodosSection({ worldId, accent, userRole }) {
     e.preventDefault()
     if (!editing || !(form.title || '').trim() || mutation.isPending) return
     mutation
-      .mutateAsync(cleanTodoPayload(form))
+      .mutateAsync({ id: editing.id, payload: cleanTodoPayload(form) })
       .then(() => setOpen(false))
       .catch(() => {})
   }
@@ -317,8 +333,13 @@ export default function TodosSection({ worldId, accent, userRole }) {
   const [quickPriorityDot, quickPriorityLabel] = priorities[quickPriority] || priorities.medium
 
   const doneAll = allTodos.filter((t) => t.is_done).length
+  const doneUnassigned = unassignedTodos.filter((t) => t.is_done).length
   const visibleDone = visibleTodos.filter((t) => t.is_done).length
   const percent = allTodos.length ? Math.round((doneAll / allTodos.length) * 100) : 0
+  const headerCount =
+    !section.modal && scope === 'unassigned'
+      ? `${doneUnassigned}/${unassignedTodos.length}`
+      : `${doneAll}/${allTodos.length}`
 
   return (
     <div className={sharedStyles.card} style={{ '--accent': accent }}>
@@ -326,7 +347,7 @@ export default function TodosSection({ worldId, accent, userRole }) {
         <SectionHeading
           icon={<CheckCircleOutlineIcon fontSize="small" />}
           title="Задачі"
-          count={`${doneAll}/${allTodos.length}`}
+          count={headerCount}
         />
         <div className={styles.headerActions}>
           {section.modal && (
@@ -812,7 +833,9 @@ export default function TodosSection({ worldId, accent, userRole }) {
             <p className={sharedStyles.emptyMsg}>
               {allTodos.length === 0
                 ? 'Плани ще не складені. Додай перше завдання.'
-                : 'Нічого не знайдено за обраними фільтрами.'}
+                : !section.modal && scope === 'unassigned' && unassignedTodos.length === 0
+                  ? 'Усі задачі привʼязані до проєктів. Розгорни картку, щоб переглянути всі.'
+                  : 'Нічого не знайдено за обраними фільтрами.'}
             </p>
           )
         )}
@@ -866,6 +889,32 @@ export default function TodosSection({ worldId, accent, userRole }) {
                 onChange={(e) => setForm((f) => ({ ...f, due_date: e.target.value }))}
                 InputLabelProps={{ shrink: true }}
               />
+              <TextField
+                label="Проєкт (необов'язково)"
+                select
+                value={form.project || ''}
+                onChange={(e) => setForm((f) => ({ ...f, project: e.target.value }))}
+              >
+                <MenuItem value="">Без проєкту</MenuItem>
+                {projects.map((p) => (
+                  <MenuItem key={p.id} value={String(p.id)}>
+                    {p.title}
+                  </MenuItem>
+                ))}
+              </TextField>
+              <TextField
+                label="Виконавець (необов'язково)"
+                select
+                value={form.assigned_player || ''}
+                onChange={(e) => setForm((f) => ({ ...f, assigned_player: e.target.value }))}
+              >
+                <MenuItem value="">Не призначено</MenuItem>
+                {players.map((pl) => (
+                  <MenuItem key={pl.id} value={String(pl.id)}>
+                    {pl.nickname}
+                  </MenuItem>
+                ))}
+              </TextField>
             </div>
           </DialogContent>
           <DialogActions className={sharedStyles.dialogActions}>

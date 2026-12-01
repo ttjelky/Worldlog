@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { IconButton } from '@mui/material'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import { HubOutlined as HubOutlinedIcon } from '../../../../shared/components/PixelIcon/icons'
@@ -11,6 +11,7 @@ import { useExpandableCard } from '../shared/ExpandableCard'
 import { useLocationViewer } from '../shared/LocationViewer'
 import { useLocations } from '../shared/locationData'
 import { entityTypeLabels } from '../shared/RelationshipList'
+import { useUndo } from '../../../../shared/undo/UndoProvider'
 import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
 import styles from './RelationshipsSection.module.css'
 
@@ -26,13 +27,21 @@ export function openWikiPage(id) {
   return detail.handled
 }
 
-export default function RelationshipsSection({ worldId, accent, userRole }) {
-  const qc = useQueryClient()
+export default function RelationshipsSection({
+  worldId,
+  accent,
+  userRole,
+  embedded = false,
+  forcedView = null,
+  onOpenWikiPage = null,
+}) {
   const section = useExpandableCard()
   const { openLocation } = useLocationViewer()
   const { data: locations = [] } = useLocations(worldId)
+  const undo = useUndo()
   const { notify } = useFeedback()
-  const [view, setView] = useState('graph') // 'graph' | 'list'
+  const [internalView, setInternalView] = useState('graph') // 'graph' | 'list'
+  const view = forcedView || internalView
   const [search, setSearch] = useState('')
   const readOnly = !userRole || userRole === 'viewer'
 
@@ -42,14 +51,17 @@ export default function RelationshipsSection({ worldId, accent, userRole }) {
     enabled: view === 'list',
   })
 
-  const deleteRel = useMutation({
-    mutationFn: (id) => api.delete(`/worlds/${worldId}/relationships/${id}/`),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.relationships(worldId) })
-      qc.invalidateQueries({ queryKey: queryKeys.wikiGraph(worldId) })
-    },
-    onError: () => notify("Не вдалося видалити зв'язок"),
-  })
+  const deleteRel = (r) =>
+    undo.deleteItem({
+      id: r.id,
+      url: `/worlds/${worldId}/relationships/${r.id}/`,
+      queryKeys: [
+        queryKeys.relationships(worldId),
+        queryKeys.wikiGraph(worldId),
+      ],
+      message: "Зв'язок видалено",
+      nouns: ["зв'язок", "зв'язки", "зв'язків"],
+    })
 
   const filteredRels = relationships.filter((r) => {
     const q = search.trim().toLowerCase()
@@ -59,12 +71,16 @@ export default function RelationshipsSection({ worldId, accent, userRole }) {
 
   const handleOpenWiki = useCallback(
     (id) => {
+      if (onOpenWikiPage) {
+        onOpenWikiPage(id)
+        return
+      }
       const handled = openWikiPage(id)
       if (!handled) {
-        notify('Картку «World Wiki» приховано — увімкніть її в меню «Картки», щоб відкрити сторінку')
+        notify('Картку «Вікі» приховано — увімкніть її в меню «Картки», щоб відкрити сторінку')
       }
     },
-    [notify],
+    [notify, onOpenWikiPage],
   )
 
   const handleOpenExternal = useCallback(
@@ -87,6 +103,74 @@ export default function RelationshipsSection({ worldId, accent, userRole }) {
     [locations, openLocation, worldId, notify],
   )
 
+  const body = (
+    <div className={`${sharedStyles.body} ${section.modal ? styles.graphBodyFull : ''}`}>
+      {view === 'graph' ? (
+        <Suspense fallback={<p className={sharedStyles.emptyMsg}>Завантаження графа…</p>}>
+          <WikiGraph
+            worldId={worldId}
+            onOpen={handleOpenWiki}
+            onOpenExternal={handleOpenExternal}
+            height={section.full ? 640 : section.modal ? 560 : 340}
+            readOnly={readOnly}
+          />
+        </Suspense>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <input
+            type="search"
+            className={sharedStyles.wideSearch}
+            placeholder="Пошук зв'язків…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            aria-label="Пошук зв'язків"
+          />
+          {filteredRels.length === 0 ? (
+            <p className={sharedStyles.emptyMsg}>
+              {relationships.length === 0 ? "Зв'язків поки немає." : 'Нічого не знайдено.'}
+            </p>
+          ) : (
+            filteredRels.map((r) => (
+              <div
+                key={r.id}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  padding: '10px 12px',
+                  borderRadius: 14,
+                  background: 'var(--card-tile)',
+                  color: 'var(--card-ink)',
+                  fontSize: 14,
+                }}
+              >
+                <span style={{ fontWeight: 600 }}>
+                  {r.source_name || `${entityTypeLabels[r.source_type] || r.source_type} #${r.source_id}`}
+                </span>
+                <span style={{ opacity: 0.75 }}>→ {r.label ? `«${r.label}» →` : ''}</span>
+                <span style={{ fontWeight: 600, flex: 1 }}>
+                  {r.target_name || `${entityTypeLabels[r.target_type] || r.target_type} #${r.target_id}`}
+                </span>
+                {!readOnly && (
+                  <IconButton
+                    size="small"
+                    aria-label="Видалити зв'язок"
+                    onClick={() => deleteRel(r)}
+                    sx={{ color: 'var(--card-muted)' }}
+                  >
+                    <DeleteOutlinedIcon fontSize="small" />
+                  </IconButton>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+      )}
+    </div>
+  )
+
+  if (embedded) return body
+
   return (
     <div className={sharedStyles.card} style={{ '--accent': accent }}>
       <div className={sharedStyles.sectionHeader}>
@@ -104,7 +188,7 @@ export default function RelationshipsSection({ worldId, accent, userRole }) {
                 key={mode}
                 type="button"
                 aria-pressed={view === mode}
-                onClick={() => setView(mode)}
+                onClick={() => setInternalView(mode)}
                 style={{
                   border: 'none',
                   borderRadius: 999,
@@ -123,70 +207,7 @@ export default function RelationshipsSection({ worldId, accent, userRole }) {
           <SectionExpandButton />
         </div>
       </div>
-
-      <div className={`${sharedStyles.body} ${section.modal ? styles.graphBodyFull : ''}`}>
-        {view === 'graph' ? (
-          <Suspense fallback={<p className={sharedStyles.emptyMsg}>Завантаження графа…</p>}>
-            <WikiGraph
-              worldId={worldId}
-              onOpen={handleOpenWiki}
-              onOpenExternal={handleOpenExternal}
-              height={section.full ? 640 : section.modal ? 560 : 340}
-              readOnly={readOnly}
-            />
-          </Suspense>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <input
-              type="search"
-              className={sharedStyles.wideSearch}
-              placeholder="Пошук зв'язків…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              aria-label="Пошук зв'язків"
-            />
-            {filteredRels.length === 0 ? (
-              <p className={sharedStyles.emptyMsg}>
-                {relationships.length === 0 ? "Зв'язків поки немає." : 'Нічого не знайдено.'}
-              </p>
-            ) : (
-              filteredRels.map((r) => (
-                <div
-                  key={r.id}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 8,
-                    padding: '10px 12px',
-                    borderRadius: 14,
-                    background: 'var(--card-tile)',
-                    color: 'var(--card-ink)',
-                    fontSize: 14,
-                  }}
-                >
-                  <span style={{ fontWeight: 600 }}>
-                    {r.source_name || `${entityTypeLabels[r.source_type] || r.source_type} #${r.source_id}`}
-                  </span>
-                  <span style={{ opacity: 0.75 }}>→ {r.label ? `«${r.label}» →` : ''}</span>
-                  <span style={{ fontWeight: 600, flex: 1 }}>
-                    {r.target_name || `${entityTypeLabels[r.target_type] || r.target_type} #${r.target_id}`}
-                  </span>
-                  {!readOnly && (
-                    <IconButton
-                      size="small"
-                      aria-label="Видалити зв'язок"
-                      onClick={() => deleteRel.mutate(r.id)}
-                      sx={{ color: 'var(--card-muted)' }}
-                    >
-                      <DeleteOutlinedIcon fontSize="small" />
-                    </IconButton>
-                  )}
-                </div>
-              ))
-            )}
-          </div>
-        )}
-      </div>
+      {body}
     </div>
   )
 }

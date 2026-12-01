@@ -3,6 +3,7 @@ import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import { ArrowBack as ArrowBackIcon, Description as DescriptionIcon } from '../../../../shared/components/PixelIcon/icons'
 import RelationshipList from '../shared/RelationshipList'
+import MarkdownText from '../shared/MarkdownText'
 import { useLocations } from '../shared/locationData'
 import {
   formatWikiDate,
@@ -81,6 +82,15 @@ export default function WikiPageDetail({
         <ArrowBackIcon sx={{ fontSize: 18 }} />
         Назад
       </button>
+      {page.cover_image && (
+        <div style={{ borderRadius: 16, overflow: 'hidden', marginBottom: 14, maxHeight: 240 }}>
+          <img
+            src={page.cover_image}
+            alt={page.title}
+            style={{ width: '100%', height: 220, objectFit: 'cover', display: 'block' }}
+          />
+        </div>
+      )}
       <div className={styles.pageDetailHeader}>
         <div className={styles.pageDetailHeadline}>
           <span className={styles.pageDetailEmoji}>
@@ -148,15 +158,21 @@ export default function WikiPageDetail({
       )}
 
       {page.content && (
-        <div className={styles.pageDetailContent}>
-          {renderWikiContent(
-            page.content,
-            titleIndex,
-            onOpenPage,
-            canEdit ? onCreateMissing : undefined,
-            { worldId, locations },
-          )}
-        </div>
+        <MarkdownText
+          text={page.content}
+          worldId={worldId}
+          locations={locations}
+          className={styles.pageDetailContent}
+          renderText={(chunk) =>
+            renderWikiContent(
+              chunk,
+              titleIndex,
+              onOpenPage,
+              canEdit ? onCreateMissing : undefined,
+              { worldId, locations },
+            )
+          }
+        />
       )}
 
       {nestedChildren.length > 0 && (

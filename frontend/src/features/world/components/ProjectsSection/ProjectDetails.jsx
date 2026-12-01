@@ -140,11 +140,10 @@ export default function ProjectDetails({
     const target = !allDone
     setBulkBusy(true)
     try {
-      await Promise.all(
-        todos
-          .filter((t) => t.is_done !== target)
-          .map((t) => api.patch(`/worlds/${worldId}/todos/${t.id}/`, { is_done: target })),
-      )
+      await api.post(`/worlds/${worldId}/todos/bulk-toggle/`, {
+        project: project.id,
+        is_done: target,
+      })
     } catch {
       notify('Не вдалося оновити завдання')
     } finally {
@@ -477,14 +476,24 @@ export default function ProjectDetails({
                   className={styles.todoCheckbox}
                 />
                 <div className={styles.todoMain}>
-                  <span className={styles.todoTitle}>{t.title}</span>
-                  {(showPriority || t.due_date) && (
+                  <span className={styles.todoTitle}>
+                    <LocationBadgeText text={t.title} worldId={worldId} locations={locations} small />
+                  </span>
+                  {t.description && (
+                    <span className={styles.todoMeta} style={{ opacity: 0.78 }}>
+                      <LocationBadgeText text={t.description} worldId={worldId} locations={locations} small />
+                    </span>
+                  )}
+                  {(showPriority || t.due_date || t.assigned_player_name) && (
                     <span className={styles.todoMeta}>
                       {showPriority && (
                         <span className={styles.miniChip}>
                           <span className={styles.miniDot} style={{ background: dot }} />
                           {label}
                         </span>
+                      )}
+                      {t.assigned_player_name && (
+                        <span className={styles.miniChip}>@{t.assigned_player_name}</span>
                       )}
                       {t.due_date && (
                         <span

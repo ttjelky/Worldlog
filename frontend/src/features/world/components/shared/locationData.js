@@ -19,6 +19,17 @@ const legacyCategoryLabels = {
   temple: locationCategoryLabels.build,
 }
 
+export const locationDimensions = [
+  ['overworld', 'Звичайний світ'],
+  ['nether', 'Незер'],
+  ['end', 'Енд'],
+]
+export const locationDimensionLabels = Object.fromEntries(locationDimensions)
+
+export function dimensionLabel(dimension) {
+  return locationDimensionLabels[dimension] || locationDimensionLabels.overworld
+}
+
 export function categoryLabel(category) {
   return legacyCategoryLabels[category] || locationCategoryLabels[category] || locationCategoryLabels.other
 }

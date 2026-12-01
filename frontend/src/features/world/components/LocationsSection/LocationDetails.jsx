@@ -5,8 +5,9 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import { AddPhotoAlternateOutlined as AddPhotoAlternateOutlinedIcon, ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon, ContentCopy as ContentCopyIcon } from '../../../../shared/components/PixelIcon/icons'
 import { STOCK_LOCATION_IMAGES } from '../../../../shared/stockImages'
 import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
-import { formatTpCommand, toNetherCoords } from '../../../../shared/utils/minecraft'
-import { categoryLabel } from '../shared/locationData'
+import { formatCoordsText, formatTpCommand, toNetherCoords, toOverworldCoords } from '../../../../shared/utils/minecraft'
+import { categoryLabel, dimensionLabel, useLocations } from '../shared/locationData'
+import LocationBadgeText from '../shared/LocationBadgeText'
 import sharedStyles from '../shared/section.module.css'
 import RelationshipList from '../shared/RelationshipList'
 import styles from './LocationsSection.module.css'
@@ -32,15 +33,40 @@ export default function LocationDetails({
   canEdit,
 }) {
   const { notify } = useFeedback()
+  const { data: locations = [] } = useLocations(worldId)
   const [isUploading, setIsUploading] = useState(false)
   const [activeIdx, setActiveIdx] = useState(0)
+  const [confirmShotId, setConfirmShotId] = useState(null)
   const fileInputRef = useRef(null)
   const shots = location.screenshots || []
   const maxShots = 8
-  const nether = toNetherCoords(location.x, location.y, location.z)
+  const dim = location.dimension || 'overworld'
+  const portalTarget =
+    dim === 'overworld'
+      ? {
+          label: 'Незер',
+          dim: 'nether',
+          coords: toNetherCoords(location.x, location.y, location.z),
+          hint: 'Координати порталу в Незері (÷8). Натисни, щоб скопіювати /tp',
+        }
+      : dim === 'nether'
+        ? {
+            label: 'Звичайний',
+            dim: 'overworld',
+            coords: toOverworldCoords(location.x, location.y, location.z),
+            hint: 'Координати порталу у Звичайному світі (×8). Натисни, щоб скопіювати /tp',
+          }
+        : null
 
-  const copyTp = (x, y, z, label) => {
-    const cmd = formatTpCommand(x, y, z)
+  const copyPlainCoords = () => {
+    const text = formatCoordsText(location.x, location.y, location.z)
+    navigator.clipboard?.writeText(text).then(() => {
+      notify(`Координати скопійовано: ${text}`)
+    }).catch(() => {})
+  }
+
+  const copyTp = (x, y, z, label, tpDim = dim) => {
+    const cmd = formatTpCommand(x, y, z, '@p', tpDim)
     navigator.clipboard?.writeText(cmd).then(() => {
       notify(`${label}: ${cmd}`)
     }).catch(() => {})
@@ -69,6 +95,14 @@ export default function LocationDetails({
 
   const handleUpload = async (file) => {
     if (!file || isUploading) return
+    if (!file.type.startsWith('image/')) {
+      notify('Потрібен файл зображення')
+      return
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      notify('Файл занадто великий (макс. 5 МБ)')
+      return
+    }
     setIsUploading(true)
     try {
       await onUpload(file)
@@ -81,28 +115,31 @@ export default function LocationDetails({
     }
   }
 
+  const chipStyle = {
+    border: 'none',
+    background: 'var(--card-tile)',
+    borderRadius: 999,
+    padding: '4px 10px',
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 5,
+    cursor: 'pointer',
+    fontFamily: 'inherit',
+  }
+
   return (
     <div className={`${sharedStyles.card} ${styles.details}`} style={{ '--accent': accent }}>
       <div className={styles.detailsHead}>
         <h3 className={styles.detailsName}>{location.name}</h3>
         <div className={styles.detailsMeta}>
           <span className={`${styles.catPill} ${styles.detailsPill}`}>{category}</span>
+          <span className={`${styles.catPill} ${styles.detailsPill}`}>{dimensionLabel(dim)}</span>
           <button
             type="button"
             className={styles.detailsCoords}
-            style={{
-              border: 'none',
-              background: 'var(--card-tile)',
-              borderRadius: 999,
-              padding: '4px 10px',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 5,
-              cursor: 'pointer',
-              fontFamily: 'inherit',
-            }}
-            title="Скопіювати команду /tp для Звичайного світу"
-            onClick={() => copyTp(location.x, location.y, location.z, 'Скопійовано')}
+            style={chipStyle}
+            title="Скопіювати координати X Y Z"
+            onClick={copyPlainCoords}
           >
             <span>
               {location.x} {location.y} {location.z}
@@ -112,25 +149,35 @@ export default function LocationDetails({
           <button
             type="button"
             className={styles.detailsCoords}
-            style={{
-              border: 'none',
-              background: 'var(--card-tile)',
-              borderRadius: 999,
-              padding: '4px 10px',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 5,
-              cursor: 'pointer',
-              fontFamily: 'inherit',
-            }}
-            title="Координати порталу в Незері (÷8). Натисни, щоб скопіювати /tp"
-            onClick={() => copyTp(nether.x, nether.y, nether.z, 'Незер /tp')}
+            style={chipStyle}
+            title="Скопіювати команду /tp"
+            onClick={() => copyTp(location.x, location.y, location.z, 'Скопійовано')}
           >
-            <span>
-              Незер: {nether.x} {nether.y} {nether.z}
-            </span>
+            <span>/tp</span>
             <ContentCopyIcon sx={{ fontSize: 13 }} />
           </button>
+          {portalTarget && (
+            <button
+              type="button"
+              className={styles.detailsCoords}
+              style={chipStyle}
+              title={portalTarget.hint}
+              onClick={() =>
+                copyTp(
+                  portalTarget.coords.x,
+                  portalTarget.coords.y,
+                  portalTarget.coords.z,
+                  `${portalTarget.label} /tp`,
+                  portalTarget.dim,
+                )
+              }
+            >
+              <span>
+                {portalTarget.label}: {portalTarget.coords.x} {portalTarget.coords.y} {portalTarget.coords.z}
+              </span>
+              <ContentCopyIcon sx={{ fontSize: 13 }} />
+            </button>
+          )}
         </div>
       </div>
 
@@ -190,7 +237,11 @@ export default function LocationDetails({
         />
       )}
 
-      {location.description && <p className={styles.detailsDesc}>{location.description}</p>}
+      {location.description && (
+        <p className={styles.detailsDesc}>
+          <LocationBadgeText text={location.description} locations={locations} />
+        </p>
+      )}
 
       <RelationshipList
         worldId={worldId}
@@ -225,14 +276,29 @@ export default function LocationDetails({
               </Button>
             )}
             {activeShot && (
-              <IconButton
-                className={styles.actionBtn}
-                aria-label="Видалити фото"
-                disabled={isUploading || uploading}
-                onClick={() => onDeleteShot(activeShot)}
-              >
-                <DeleteOutlinedIcon fontSize="small" />
-              </IconButton>
+              confirmShotId === activeShot.id ? (
+                <Button
+                  size="small"
+                  color="error"
+                  variant="outlined"
+                  disabled={isUploading || uploading}
+                  onClick={() => {
+                    setConfirmShotId(null)
+                    onDeleteShot(activeShot)
+                  }}
+                >
+                  Підтвердити видалення
+                </Button>
+              ) : (
+                <IconButton
+                  className={styles.actionBtn}
+                  aria-label="Видалити фото"
+                  disabled={isUploading || uploading}
+                  onClick={() => setConfirmShotId(activeShot.id)}
+                >
+                  <DeleteOutlinedIcon fontSize="small" />
+                </IconButton>
+              )
             )}
           </>
         )}

@@ -154,11 +154,8 @@ describe('WorldDetail RBAC & layout isolation', () => {
         { id: 'todos', row: 3, hidden: false },
         { id: 'history', row: 4, hidden: false },
         { id: 'notes', row: 5, hidden: false },
-        { id: 'projects', row: 6, hidden: false },
-        { id: 'bookmarks', row: 7, hidden: false },
-        { id: 'ideas', row: 8, hidden: false },
+        { id: 'projects', row: 8, hidden: false },
         { id: 'wiki', row: 9, hidden: false },
-        { id: 'relationships', row: 10, hidden: false },
       ],
       flexes: {},
       rowConfigs: {},
@@ -169,9 +166,8 @@ describe('WorldDetail RBAC & layout isolation', () => {
     await waitFor(() => {
       expect(screen.getByText('Світ #3')).not.toBeNull()
     })
-    expect(screen.getByText('Bookmarks')).not.toBeNull()
+    expect(screen.getByText('Projects')).not.toBeNull()
     expect(screen.getByText('Wiki')).not.toBeNull()
-    expect(screen.getByText('Relationships')).not.toBeNull()
   })
 
   it('jumps to section on Hero stat click', async () => {

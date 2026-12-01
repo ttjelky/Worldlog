@@ -1,28 +1,37 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Button, IconButton } from '@mui/material'
+import { IconButton } from '@mui/material'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import { Add as AddIcon, ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon, Search as SearchIcon, PlaceOutlined as PlaceOutlinedIcon } from '../../../../shared/components/PixelIcon/icons'
+import {
+  ContentCopy as ContentCopyIcon,
+  PlaceOutlined as PlaceOutlinedIcon,
+  Search as SearchIcon,
+} from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import { useUndo } from '../../../../shared/undo/UndoProvider'
 import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
+import { formatCoordsText } from '../../../../shared/utils/minecraft'
 import SectionHeading, { SectionAddButton, SectionExpandButton } from '../shared/SectionHeading'
 import sharedStyles from '../shared/section.module.css'
 import ExpandableCard, { useExpandableCard } from '../shared/ExpandableCard'
-import { categoryLabel, locationCategories, useLocations } from '../shared/locationData'
+import {
+  categoryLabel,
+  dimensionLabel,
+  locationCategories,
+  locationDimensions,
+  useLocations,
+} from '../shared/locationData'
 import LocationDetails, { locationStock } from './LocationDetails'
 import LocationEditor, { cleanLocationName, NewLocationCard } from './LocationEditor'
-import { useCarousel } from './useCarousel'
 import styles from './LocationsSection.module.css'
 
-const empty = { name: '', description: '', x: 0, y: 0, z: 0, category: 'other' }
-const CAROUSEL_PER_PAGE = 2
-const CAROUSEL_INTERVAL = 10000
+const empty = { name: '', description: '', x: 0, y: 0, z: 0, dimension: 'overworld', category: 'other' }
 
-function LocationTile({ location: l, canEdit, onEdit, onDelete }) {
+function LocationTile({ location: l, canEdit, onEdit, onDelete, onCopyCoords }) {
   const { open } = useExpandableCard()
+  const dim = l.dimension || 'overworld'
   return (
     <article className={styles.locTile}>
       <div className={styles.locThumbArea}>
@@ -41,10 +50,22 @@ function LocationTile({ location: l, canEdit, onEdit, onDelete }) {
         </div>
         <div className={styles.coords}>
           {l.x} {l.y} {l.z}
+          {dim !== 'overworld' ? ` · ${dimensionLabel(dim)}` : ''}
         </div>
         {l.description && <div className={styles.desc}>{l.description}</div>}
       </div>
       <footer className={styles.locFooter}>
+        <IconButton
+          className={styles.actionBtn}
+          aria-label="Скопіювати координати"
+          title="Скопіювати координати"
+          onClick={(e) => {
+            e.stopPropagation()
+            onCopyCoords(l)
+          }}
+        >
+          <ContentCopyIcon fontSize="small" />
+        </IconButton>
         {canEdit && (
           <>
             <IconButton
@@ -84,53 +105,32 @@ export default function LocationsSection({ worldId, accent, userRole }) {
   const [pendingPhoto, setPendingPhoto] = useState(null)
   const [search, setSearch] = useState('')
   const [catFilter, setCatFilter] = useState(null)
+  const [dimFilter, setDimFilter] = useState(null)
+  const [sortBy, setSortBy] = useState('name') // 'name' | 'newest' | 'distance'
   const canEdit = userRole && userRole !== 'viewer'
   const undo = useUndo()
   const { notify } = useFeedback()
 
   const { data: locations = [] } = useLocations(worldId)
 
-  // На ≤640px сітка 1-колонкова, тож карусель показує по 1 картці на слайд, щоб 2-гу не обрізало.
-  const [isSingleCol, setIsSingleCol] = useState(() =>
-    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-      ? window.matchMedia('(max-width: 640px)').matches
-      : false,
-  )
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined
-    const mq = window.matchMedia('(max-width: 640px)')
-    const onChange = (e) => setIsSingleCol(e.matches)
-    setIsSingleCol(mq.matches)
-    mq.addEventListener?.('change', onChange)
-    return () => mq.removeEventListener?.('change', onChange)
-  }, [])
-
-  const perPage = isSingleCol ? 1 : CAROUSEL_PER_PAGE
-  const isCarousel = !section.modal && locations.length > perPage
-  const pageCount = Math.max(1, Math.ceil(locations.length / perPage))
-  const { pos, realPage, instant, setPaused, step, jump } = useCarousel(
-    pageCount,
-    isCarousel,
-    CAROUSEL_INTERVAL,
-  )
-
-  const modalLocations = locations.filter((l) => {
-    if (catFilter && l.category !== catFilter) return false
+  const visibleLocations = useMemo(() => {
     const q = search.trim().toLowerCase()
-    if (section.modal && q) {
-      return `${l.name || ''} ${l.description || ''}`.toLowerCase().includes(q)
+    const filtered = locations.filter((l) => {
+      if (catFilter && l.category !== catFilter) return false
+      if (dimFilter && (l.dimension || 'overworld') !== dimFilter) return false
+      if (section.modal && q) {
+        return `${l.name || ''} ${l.description || ''}`.toLowerCase().includes(q)
+      }
+      return true
+    })
+    if (!section.modal || sortBy === 'name') return filtered
+    if (sortBy === 'newest') {
+      return [...filtered].sort((a, b) => (b.id || 0) - (a.id || 0))
     }
-    return true
-  })
-  const visibleLocations = section.modal ? modalLocations : locations.slice(0, perPage)
-
-  const chunks = useMemo(() => {
-    const out = []
-    for (let i = 0; i < locations.length; i += perPage) {
-      out.push(locations.slice(i, i + perPage))
-    }
-    return out
-  }, [locations, perPage])
+    return [...filtered].sort(
+      (a, b) => Math.hypot(a.x || 0, a.z || 0) - Math.hypot(b.x || 0, b.z || 0),
+    )
+  }, [locations, catFilter, dimFilter, search, section.modal, sortBy])
 
   const mutation = useMutation({
     mutationFn: ({ id, payload }) =>
@@ -148,6 +148,7 @@ export default function LocationsSection({ worldId, accent, userRole }) {
         data?.x?.[0] ||
         data?.y?.[0] ||
         data?.z?.[0] ||
+        data?.dimension?.[0] ||
         data?.detail ||
         'Не вдалося зберегти локацію'
       notify(msg)
@@ -162,6 +163,13 @@ export default function LocationsSection({ worldId, accent, userRole }) {
       message: `Локацію «${l.name}» видалено`,
       nouns: ['локація', 'локації', 'локацій'],
     })
+
+  const copyCoords = (l) => {
+    const text = formatCoordsText(l.x, l.y, l.z)
+    navigator.clipboard?.writeText(text).then(() => {
+      notify(`Координати скопійовано: ${text}`)
+    }).catch(() => {})
+  }
 
   const uploadPhotos = useMutation({
     mutationFn: ({ locationId, files }) =>
@@ -220,6 +228,7 @@ export default function LocationsSection({ worldId, accent, userRole }) {
       x: l.x ?? 0,
       y: l.y ?? 0,
       z: l.z ?? 0,
+      dimension: l.dimension || 'overworld',
       category: l.category || 'other',
     })
     setPendingPhoto(null)
@@ -231,13 +240,31 @@ export default function LocationsSection({ worldId, accent, userRole }) {
 
   const addPendingPhoto = (e) => {
     const file = e.target.files?.[0]
+    e.target.value = ''
     if (!file) return
+    if (!file.type.startsWith('image/')) {
+      notify('Потрібен файл зображення')
+      return
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      notify('Файл занадто великий (макс. 5 МБ)')
+      return
+    }
     setPendingPhoto((prev) => {
       if (prev) URL.revokeObjectURL(prev.url)
       return { file, url: URL.createObjectURL(file) }
     })
-    e.target.value = ''
   }
+
+  const buildPayload = (name) => ({
+    name,
+    description: form.description || '',
+    category: form.category,
+    dimension: form.dimension || 'overworld',
+    x: Math.round(Number(form.x) || 0),
+    y: Math.round(Number(form.y) || 0),
+    z: Math.round(Number(form.z) || 0),
+  })
 
   const saveCreate = async (close) => {
     const name = cleanLocationName(form.name)
@@ -245,14 +272,7 @@ export default function LocationsSection({ worldId, accent, userRole }) {
     try {
       const res = await mutation.mutateAsync({
         id: null,
-        payload: {
-          name,
-          description: form.description || '',
-          category: form.category,
-          x: Number(form.x) || 0,
-          y: Number(form.y) || 0,
-          z: Number(form.z) || 0,
-        },
+        payload: buildPayload(name),
       })
       if (pendingPhoto) {
         await uploadPhotos.mutateAsync({ locationId: res.data.id, files: [pendingPhoto.file] })
@@ -270,14 +290,7 @@ export default function LocationsSection({ worldId, accent, userRole }) {
     try {
       await mutation.mutateAsync({
         id: editingId,
-        payload: {
-          name,
-          description: form.description || '',
-          category: form.category,
-          x: Number(form.x) || 0,
-          y: Number(form.y) || 0,
-          z: Number(form.z) || 0,
-        },
+        payload: buildPayload(name),
       })
       if (pendingPhoto) {
         await uploadPhotos.mutateAsync({ locationId: editingId, files: [pendingPhoto.file] })
@@ -333,17 +346,13 @@ export default function LocationsSection({ worldId, accent, userRole }) {
         canEdit={canEdit}
         onEdit={openEdit}
         onDelete={deleteLocation}
+        onCopyCoords={copyCoords}
       />
     </ExpandableCard>
   )
 
   return (
-    <div
-      className={`${sharedStyles.card} ${isCarousel ? styles.cardCarousel : ''}`}
-      style={{ '--accent': accent }}
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-    >
+    <div className={sharedStyles.card} style={{ '--accent': accent }}>
       <div className={sharedStyles.sectionHeader}>
         <SectionHeading
           icon={<PlaceOutlinedIcon fontSize="small" />}
@@ -351,26 +360,6 @@ export default function LocationsSection({ worldId, accent, userRole }) {
           count={locations.length}
         />
         <div className={styles.headerActions}>
-          {isCarousel && (
-            <div className={styles.carouselNav}>
-              <button
-                type="button"
-                className={styles.carouselArrow}
-                aria-label="Попередні локації"
-                onClick={() => step(-1)}
-              >
-                <ChevronLeftIcon fontSize="small" />
-              </button>
-              <button
-                type="button"
-                className={styles.carouselArrow}
-                aria-label="Наступні локації"
-                onClick={() => step(1)}
-              >
-                <ChevronRightIcon fontSize="small" />
-              </button>
-            </div>
-          )}
           {canEdit && <SectionAddButton label="Нова локація" onClick={openNew} />}
           <SectionExpandButton />
         </div>
@@ -389,6 +378,34 @@ export default function LocationsSection({ worldId, accent, userRole }) {
               aria-label="Пошук локації"
             />
           </div>
+          <div className={styles.catChips} role="group" aria-label="Фільтр за виміром і сортування">
+            {locationDimensions.map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={dimFilter === value}
+                className={`${styles.catChip} ${dimFilter === value ? styles.catChipActive : ''}`}
+                onClick={() => setDimFilter(dimFilter === value ? null : value)}
+              >
+                {label}
+              </button>
+            ))}
+            {[
+              ['name', 'А–Я'],
+              ['newest', 'Нові'],
+              ['distance', 'Від 0, 0'],
+            ].map(([val, label]) => (
+              <button
+                key={val}
+                type="button"
+                aria-pressed={sortBy === val}
+                className={`${styles.catChip} ${sortBy === val ? styles.catChipActive : ''}`}
+                onClick={() => setSortBy(val)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <div className={styles.catChips} role="group" aria-label="Фільтр за категорією">
             {locationCategories.map(([value, label]) => (
               <button
@@ -406,103 +423,33 @@ export default function LocationsSection({ worldId, accent, userRole }) {
       )}
 
       <div
-        className={`${sharedStyles.body} ${
-          isCarousel
-            ? styles.carouselBody
-            : `${styles.locGrid} ${styles.gridFull} ${section.full ? styles.locGridWide : ''}`
+        className={`${sharedStyles.body} ${styles.locGrid} ${styles.gridFull} ${
+          section.full ? styles.locGridWide : ''
         }`}
       >
         {canEdit && creating && (
-          isCarousel ? (
-            <div
-              style={{
-                position: 'absolute',
-                top: '50%',
-                left: '50%',
-                width: 0,
-                height: 0,
-                overflow: 'hidden',
-                pointerEvents: 'none',
-              }}
-            >
-              <NewLocationCard
-                worldId={worldId}
-                accent={accent}
-                form={form}
-                setForm={setForm}
-                saving={mutation.isPending || uploadPhotos.isPending}
-                pendingPhoto={pendingPhoto}
-                onPickPhoto={addPendingPhoto}
-                onClearPhoto={() => setPendingPhoto(null)}
-                onSave={saveCreate}
-                onDiscard={discardCreate}
-              />
-            </div>
-          ) : (
-            <NewLocationCard
-              worldId={worldId}
-              accent={accent}
-              form={form}
-              setForm={setForm}
-              saving={mutation.isPending || uploadPhotos.isPending}
-              pendingPhoto={pendingPhoto}
-              onPickPhoto={addPendingPhoto}
-              onClearPhoto={() => setPendingPhoto(null)}
-              onSave={saveCreate}
-              onDiscard={discardCreate}
-            />
-          )
+          <NewLocationCard
+            worldId={worldId}
+            accent={accent}
+            form={form}
+            setForm={setForm}
+            saving={mutation.isPending || uploadPhotos.isPending}
+            pendingPhoto={pendingPhoto}
+            onPickPhoto={addPendingPhoto}
+            onClearPhoto={() => setPendingPhoto(null)}
+            onSave={saveCreate}
+            onDiscard={discardCreate}
+          />
         )}
-        {isCarousel ? (
-          <div className={styles.carouselViewport}>
-            <div
-              className={styles.carouselTrack}
-              style={{
-                transform: `translateX(-${pos * 100}%)`,
-                transition: instant ? 'none' : undefined,
-              }}
-            >
-              {[chunks[pageCount - 1], ...chunks, chunks[0]].map((chunk, i) => (
-                <div
-                  key={i}
-                  className={`${styles.locGrid} ${styles.carouselSlide}`}
-                  aria-hidden={i !== pos}
-                  inert={i !== pos}
-                >
-                  {chunk.map((l) => renderTile(l))}
-                </div>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <>
-            {visibleLocations.map((l) => renderTile(l))}
-            {visibleLocations.length === 0 && (
-              <p className={sharedStyles.emptyMsg}>
-                {locations.length === 0
-                  ? 'Світ ще не досліджений. Додай першу локацію.'
-                  : 'Нічого не знайдено.'}
-              </p>
-            )}
-          </>
+        {visibleLocations.map((l) => renderTile(l))}
+        {visibleLocations.length === 0 && (
+          <p className={sharedStyles.emptyMsg}>
+            {locations.length === 0
+              ? 'Світ ще не досліджений. Додай першу локацію.'
+              : 'Нічого не знайдено.'}
+          </p>
         )}
       </div>
-
-      {isCarousel && (
-        <div className={styles.carouselDots}>
-          {Array.from({ length: pageCount }, (_, i) => (
-            <button
-              key={i}
-              type="button"
-              className={`${styles.carouselDot} ${
-                i === realPage ? styles.carouselDotActive : ''
-              }`}
-              aria-label={`Сторінка ${i + 1} з ${pageCount}`}
-              onClick={() => jump(i)}
-            />
-          ))}
-        </div>
-      )}
     </div>
   )
 }

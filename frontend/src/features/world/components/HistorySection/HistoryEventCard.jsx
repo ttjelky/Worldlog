@@ -6,7 +6,6 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import { AddPhotoAlternate as AddPhotoAlternateIcon, LocationOnOutlined as LocationOnOutlinedIcon, MoreHoriz as MoreHorizIcon } from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
-import { STOCK_EVENT_IMAGES } from '../../../../shared/stockImages'
 import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
 import ExpandableCard from '../shared/ExpandableCard'
 import RelationshipButton from '../shared/RelationshipButton'
@@ -102,7 +101,7 @@ export default function HistoryEventCard({
               <div className={styles.eventTitle}>
                 <LocationBadgeText text={h.title} worldId={worldId} locations={locations} />
               </div>
-              {h.image_url ? (
+              {h.image_url && (
                 <ExpandableCard
                   clickOpens
                   showExpandBtn={false}
@@ -120,14 +119,6 @@ export default function HistoryEventCard({
                     <img src={h.image_url} alt={h.title} className={styles.heroPhoto} />
                   </button>
                 </ExpandableCard>
-              ) : (
-                <img
-                  src={STOCK_EVENT_IMAGES[h.event_type] || STOCK_EVENT_IMAGES.other}
-                  alt=""
-                  className={styles.heroPhoto}
-                  loading="lazy"
-                  decoding="async"
-                />
               )}
               {h.description && (
                 <>

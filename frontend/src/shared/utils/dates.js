@@ -19,11 +19,18 @@ export function isOverdueDate(iso) {
   return String(iso).slice(0, 10) < todayLocal()
 }
 
+export function parseLocalDate(iso) {
+  if (!iso) return null
+  const str = String(iso)
+  const d = new Date(str.length === 10 ? `${str}T00:00:00` : str)
+  return Number.isNaN(d.getTime()) ? null : d
+}
+
 export function formatLocalDate(iso, opts = { day: 'numeric', month: 'short', year: 'numeric' }) {
   if (!iso) return ''
   const str = String(iso)
-  const d = new Date(str.length === 10 ? `${str}T00:00:00` : str)
-  return Number.isNaN(d.getTime()) ? str : d.toLocaleDateString('uk-UA', opts)
+  const d = parseLocalDate(str)
+  return d ? d.toLocaleDateString('uk-UA', opts) : str
 }
 
 export function formatRelativeTime(iso) {

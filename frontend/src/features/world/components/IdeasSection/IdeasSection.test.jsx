@@ -67,6 +67,21 @@ describe('IdeasSection', () => {
   afterEach(() => cleanup())
 
   it('votes and unvotes an idea', async () => {
+    let voted = false
+    api.get.mockImplementation((url) => {
+      if (url.includes('/ideas/')) {
+        return Promise.resolve({
+          data: ideas.map((x) => (x.id === 1 ? { ...x, voted_by_me: voted } : { ...x })),
+        })
+      }
+      return Promise.resolve({ data: [] })
+    })
+    api.post.mockImplementation((url) => {
+      if (url.endsWith('/vote/')) voted = true
+      if (url.endsWith('/unvote/')) voted = false
+      return Promise.resolve({ data: {} })
+    })
+
     setup()
     const dialog = await openFullscreen()
     const voteBtn = within(dialog).getAllByRole('button', { name: 'Голосувати за ідею' })[0]
@@ -75,13 +90,12 @@ describe('IdeasSection', () => {
     await waitFor(() => {
       expect(api.post).toHaveBeenCalledWith('/worlds/1/ideas/1/vote/')
     })
-    expect(JSON.parse(localStorage.getItem('voted-ideas-1'))).toEqual([1])
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Прибрати голос' }))
+    const unvoteBtn = await within(dialog).findByRole('button', { name: 'Прибрати голос' })
+    fireEvent.click(unvoteBtn)
     await waitFor(() => {
       expect(api.post).toHaveBeenCalledWith('/worlds/1/ideas/1/unvote/')
     })
-    expect(JSON.parse(localStorage.getItem('voted-ideas-1'))).toEqual([])
   })
 
   it('status chips filter the list in fullscreen', async () => {

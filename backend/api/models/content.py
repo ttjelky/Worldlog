@@ -12,9 +12,33 @@ class Player(models.Model):
         DEAD = 'dead', 'Dead'
         MISSING = 'missing', 'Missing'
 
+    class EntityType(models.TextChoices):
+        PLAYER = 'player', 'Player'
+        NPC = 'npc', 'NPC'
+
     world = models.ForeignKey(World, on_delete=models.CASCADE, related_name='players')
     nickname = models.CharField(max_length=100)
-    role_note = models.CharField(max_length=200, blank=True)
+    entity_type = models.CharField(
+        max_length=10, choices=EntityType.choices, default=EntityType.PLAYER
+    )
+    minecraft_username = models.CharField(max_length=64, blank=True)
+    role_note = models.CharField(max_length=500, blank=True)
+    bio = models.TextField(blank=True)
+    faction = models.CharField(max_length=120, blank=True)
+    home_location = models.ForeignKey(
+        'Location',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='residents',
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='world_players',
+    )
     status = models.CharField(
         max_length=10, choices=Status.choices, default=Status.ALIVE
     )
@@ -40,12 +64,20 @@ class Location(models.Model):
         POI = 'poi', 'Point of interest'
         OTHER = 'other', 'Other'
 
+    class Dimension(models.TextChoices):
+        OVERWORLD = 'overworld', 'Overworld'
+        NETHER = 'nether', 'Nether'
+        END = 'end', 'End'
+
     world = models.ForeignKey(World, on_delete=models.CASCADE, related_name='locations')
     name = models.CharField(max_length=200)
     description = models.TextField(blank=True)
     x = models.IntegerField()
     y = models.IntegerField()
     z = models.IntegerField()
+    dimension = models.CharField(
+        max_length=16, choices=Dimension.choices, default=Dimension.OVERWORLD
+    )
     category = models.CharField(
         max_length=20, choices=Category.choices, default=Category.OTHER
     )
@@ -103,6 +135,9 @@ class TodoItem(models.Model):
     world = models.ForeignKey(World, on_delete=models.CASCADE, related_name='todos')
     project = models.ForeignKey(
         Project, on_delete=models.SET_NULL, null=True, blank=True, related_name='todos'
+    )
+    assigned_player = models.ForeignKey(
+        Player, on_delete=models.SET_NULL, null=True, blank=True, related_name='assigned_todos'
     )
     title = models.CharField(max_length=200)
     description = models.TextField(blank=True)
@@ -212,6 +247,7 @@ class Note(models.Model):
     is_pinned = models.BooleanField(default=False)
     color = models.CharField(max_length=20, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ['-created_at']
@@ -289,6 +325,7 @@ class WikiPage(models.Model):
         max_length=20, choices=PageType.choices, default=PageType.CUSTOM
     )
     content = models.TextField(blank=True)
+    cover_image = models.ImageField(upload_to='wiki_covers/', blank=True, null=True)
     emoji = models.CharField(max_length=32, blank=True)
     # Пер-типові поля інфобоксу: {'race': 'Ельф', 'faction': 'Орден' ...}
     infobox = models.JSONField(default=dict, blank=True)

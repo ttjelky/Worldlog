@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, IconButton } from '@mui/material'
+import { IconButton } from '@mui/material'
+import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
+import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined'
 import { Add as AddIcon, Close as CloseIcon, PushPin as PushPinIcon, PushPinOutlined as PushPinOutlinedIcon, Search as SearchIcon, StickyNote2Outlined as StickyNote2OutlinedIcon } from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
@@ -14,6 +16,7 @@ import { useUndo } from '../../../../shared/undo/UndoProvider'
 import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
 import LocationRichTextEditor from '../shared/LocationRichTextEditor'
 import LocationBadgeText from '../shared/LocationBadgeText'
+import MarkdownText from '../shared/MarkdownText'
 import { useLocations } from '../shared/locationData'
 import styles from './NotesSection.module.css'
 
@@ -36,11 +39,37 @@ const parseTags = (tags) =>
         .filter(Boolean)
     : []
 
-function NoteDetails({ note, worldId, locations, accent, canEdit, onEdit, onDelete }) {
+function NoteDetails({
+  note,
+  worldId,
+  locations,
+  accent,
+  canEdit,
+  onEdit,
+  onDelete,
+  onTogglePin,
+  onPromoteToWiki,
+  promoting,
+}) {
+  const { notify } = useFeedback()
   const tags = parseTags(note.tags)
 
+  const copyContent = () => {
+    const text = note.content ? `${note.title}\n\n${note.content}` : note.title
+    navigator.clipboard
+      ?.writeText(text)
+      .then(() => notify('Нотатку скопійовано'))
+      .catch(() => notify('Не вдалося скопіювати'))
+  }
+
   return (
-    <div className={`${sharedStyles.card} ${styles.details}`} style={{ '--accent': accent }}>
+    <div
+      className={`${sharedStyles.card} ${styles.details}`}
+      style={{
+        '--accent': accent,
+        borderLeft: note.color ? `4px solid ${note.color}` : undefined,
+      }}
+    >
       <div className={styles.detailsHead}>
         <h3 className={styles.detailsTitle}>
           <LocationBadgeText text={note.title} worldId={worldId} locations={locations} />
@@ -57,13 +86,24 @@ function NoteDetails({ note, worldId, locations, accent, canEdit, onEdit, onDele
       )}
 
       {note.content && (
-        <p className={styles.detailsContent}>
-          <LocationBadgeText text={note.content} worldId={worldId} locations={locations} small />
-        </p>
+        <MarkdownText
+          text={note.content}
+          worldId={worldId}
+          locations={locations}
+          className={styles.detailsContent}
+        />
       )}
 
       <div className={styles.detailsFooter}>
         <div className={styles.actionBtns}>
+          <IconButton
+            className={styles.actionBtn}
+            aria-label="Копіювати нотатку"
+            title="Копіювати текст"
+            onClick={copyContent}
+          >
+            <ContentCopyIcon fontSize="small" />
+          </IconButton>
           <RelationshipButton
             worldId={worldId}
             sourceType="note"
@@ -75,6 +115,27 @@ function NoteDetails({ note, worldId, locations, accent, canEdit, onEdit, onDele
           />
           {canEdit && (
             <>
+              <IconButton
+                className={styles.actionBtn}
+                aria-label={note.is_pinned ? 'Відкріпити нотатку' : 'Закріпити нотатку'}
+                title={note.is_pinned ? 'Відкріпити' : 'Закріпити'}
+                onClick={onTogglePin}
+              >
+                {note.is_pinned ? (
+                  <PushPinIcon fontSize="small" />
+                ) : (
+                  <PushPinOutlinedIcon fontSize="small" />
+                )}
+              </IconButton>
+              <IconButton
+                className={styles.actionBtn}
+                aria-label="Створити сторінку Вікі"
+                title="Перетворити на сторінку Вікі"
+                disabled={promoting}
+                onClick={onPromoteToWiki}
+              >
+                <MenuBookOutlinedIcon fontSize="small" />
+              </IconButton>
               <IconButton className={styles.actionBtn} aria-label="Редагувати нотатку" onClick={onEdit}>
                 <EditOutlinedIcon fontSize="small" />
               </IconButton>
@@ -367,6 +428,8 @@ function NoteItemCard({
   onCancelEdit,
   onDelete,
   onTogglePin,
+  onPromoteToWiki,
+  promoting,
   onDiscardEdit,
 }) {
   return (
@@ -398,6 +461,9 @@ function NoteItemCard({
               onDelete(note)
               close()
             }}
+            onTogglePin={() => onTogglePin(note)}
+            onPromoteToWiki={() => onPromoteToWiki(note)}
+            promoting={promoting}
           />
         )
       }
@@ -417,7 +483,7 @@ function NoteItemCard({
 }
 
 function NewNoteCard({ worldId, accent, form, setForm, saving, onSave, onDiscard }) {
-  const draftTitle = form.title.trim()
+  const draftTitle = cleanTitle(form.title)
 
   return (
     <ExpandableCard
@@ -489,21 +555,36 @@ export default function NotesSection({ worldId, accent, userRole }) {
       nouns: ['нотатку', 'нотатки', 'нотаток'],
     })
 
-  const togglePin = (n) => {
-    const next = !n.is_pinned
-    const key = queryKeys.notes(worldId)
-    const prev = qc.getQueryData(key)
-    qc.setQueryData(key, (old) =>
-      (old ?? []).map((x) => (x.id === n.id ? { ...x, is_pinned: next } : x)),
-    )
-    api
-      .patch(`/worlds/${worldId}/notes/${n.id}/`, { is_pinned: next })
-      .then(() => qc.invalidateQueries({ queryKey: key }))
-      .catch(() => {
-        if (prev) qc.setQueryData(key, prev)
-        notify('Не вдалося закріпити нотатку')
-      })
-  }
+  const pinMutation = useMutation({
+    mutationFn: ({ id, is_pinned }) => api.patch(`/worlds/${worldId}/notes/${id}/`, { is_pinned }),
+    onMutate: async ({ id, is_pinned }) => {
+      const key = queryKeys.notes(worldId)
+      await qc.cancelQueries({ queryKey: key })
+      const prev = qc.getQueryData(key)
+      qc.setQueryData(key, (old) =>
+        (old ?? []).map((x) => (x.id === id ? { ...x, is_pinned } : x)),
+      )
+      return { prev }
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.prev) qc.setQueryData(queryKeys.notes(worldId), ctx.prev)
+      notify('Не вдалося закріпити нотатку')
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: queryKeys.notes(worldId) }),
+  })
+  const togglePin = (n) => pinMutation.mutate({ id: n.id, is_pinned: !n.is_pinned })
+
+  const promoteMutation = useMutation({
+    mutationFn: (n) =>
+      api.post(`/worlds/${worldId}/notes/${n.id}/promote-to-wiki/`, { delete_note: false }),
+    onSuccess: (res) => {
+      qc.invalidateQueries({ queryKey: queryKeys.wiki(worldId) })
+      qc.invalidateQueries({ queryKey: queryKeys.wikiGraph(worldId) })
+      qc.invalidateQueries({ queryKey: queryKeys.world(worldId) })
+      notify(`Створено сторінку Вікі «${res.data?.title || ''}»`)
+    },
+    onError: () => notify('Не вдалося створити сторінку Вікі'),
+  })
 
   const openNew = () => {
     setEditingId(null)
@@ -511,6 +592,7 @@ export default function NotesSection({ worldId, accent, userRole }) {
     setCreating(true)
   }
   const openEdit = (n) => {
+    setCreating(false)
     setEditingId(n.id)
     setForm({
       title: n.title,
@@ -606,7 +688,14 @@ export default function NotesSection({ worldId, accent, userRole }) {
       )}
 
       {allTags.length > 0 && (
-        <div className={styles.tagFilter}>
+        <div
+          className={styles.tagFilter}
+          style={
+            !section.modal
+              ? { flexWrap: 'nowrap', overflowX: 'auto', scrollbarWidth: 'none' }
+              : undefined
+          }
+        >
           {allTags.map((tag) => (
             <button
               key={tag}
@@ -668,6 +757,8 @@ export default function NotesSection({ worldId, accent, userRole }) {
             onCancelEdit={discardEdit}
             onDelete={deleteNote}
             onTogglePin={togglePin}
+            onPromoteToWiki={(noteObj) => promoteMutation.mutate(noteObj)}
+            promoting={promoteMutation.isPending}
             onDiscardEdit={discardEdit}
           />
         ))}

@@ -241,7 +241,10 @@ export default function HistorySection({ worldId, accent, userRole }) {
       )
     }
     list.sort((a, b) => {
-      const diff = new Date(a.date) - new Date(b.date)
+      const diff =
+        String(a.date || '').localeCompare(String(b.date || '')) ||
+        ((a.game_day ?? 0) - (b.game_day ?? 0)) ||
+        ((a.id ?? 0) - (b.id ?? 0))
       return sortDir === 'asc' ? diff : -diff
     })
     return list
@@ -292,12 +295,35 @@ export default function HistorySection({ worldId, accent, userRole }) {
 
   const hasActiveFilters = typeFilter !== null || importantOnly || search.trim() !== ''
 
-  const exportJson = () => {
-    const blob = new Blob([JSON.stringify(filtered, null, 2)], { type: 'application/json' })
+  const exportMarkdown = () => {
+    const lines = ['# Історія світу', '']
+    grouped.forEach(({ epoch, chapterIndex, events: list }) => {
+      if (epoch) {
+        lines.push(`## Розділ ${roman(chapterIndex + 1)} · ${epoch.name}`)
+        if (epoch.description) lines.push('', epoch.description)
+        lines.push('')
+      } else {
+        lines.push('## Без розділу', '')
+      }
+      list.forEach((ev) => {
+        const dayPart = ev.game_day != null ? ` (День ${ev.game_day})` : ''
+        const star = ev.is_important ? ' ★' : ''
+        lines.push(`### ${ev.date}${dayPart} — ${ev.title}${star}`)
+        if (ev.description) lines.push('', ev.description)
+        if (ev.coordinates) {
+          lines.push('', `> Координати: ${ev.coordinates.x} / ${ev.coordinates.y} / ${ev.coordinates.z}`)
+        }
+        if (ev.participants_list?.length) {
+          lines.push('', `> Учасники: ${ev.participants_list.join(', ')}`)
+        }
+        lines.push('')
+      })
+    })
+    const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `history-world-${worldId}.json`
+    a.download = `history-world-${worldId}.md`
     a.click()
     URL.revokeObjectURL(url)
   }
@@ -326,7 +352,6 @@ export default function HistorySection({ worldId, accent, userRole }) {
 
       {section.modal && (
         <HistoryToolbar
-          isFull={section.full}
           stats={stats}
           eventsCount={events.length}
           filteredCount={filtered.length}
@@ -336,7 +361,12 @@ export default function HistorySection({ worldId, accent, userRole }) {
           onToggleSort={() => setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))}
           importantOnly={importantOnly}
           onToggleImportant={() => setImportantOnly((v) => !v)}
-          onExport={exportJson}
+          onExport={exportMarkdown}
+          canEdit={canEdit}
+          onNewEpoch={() => {
+            setEditingEpoch(null)
+            setEpochDialog(true)
+          }}
           search={search}
           onSearchChange={setSearch}
           typeFilter={typeFilter}
@@ -367,7 +397,20 @@ export default function HistorySection({ worldId, accent, userRole }) {
                 {miniLatest.map((h) => {
                   const color = typeColors[h.event_type] || typeColors.other
                   return (
-                    <div key={h.id} className={styles.miniRow}>
+                    <div
+                      key={h.id}
+                      className={styles.miniRow}
+                      role="button"
+                      tabIndex={0}
+                      style={{ cursor: 'pointer' }}
+                      onClick={() => section.open()}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault()
+                          section.open()
+                        }
+                      }}
+                    >
                       <span className={styles.miniDot} style={{ background: color }} />
                       <span className={styles.miniDate}>{fmtHistoryDate(h.date).slice(0, 5)}</span>
                       <span className={styles.miniTitle}>

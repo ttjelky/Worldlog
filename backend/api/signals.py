@@ -96,6 +96,11 @@ def _delete_player_media(sender, instance, **kwargs):
     _delete_file_safe(instance.avatar)
 
 
+@receiver(post_delete, sender=WikiPage)
+def _delete_wiki_media(sender, instance, **kwargs):
+    _delete_file_safe(instance.cover_image)
+
+
 @receiver(post_delete, sender=LocationScreenshot)
 def _delete_location_screenshot_media(sender, instance, **kwargs):
     _delete_file_safe(instance.image)

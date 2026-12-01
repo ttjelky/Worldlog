@@ -1,3 +1,5 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
 import sharedStyles from '../shared/section.module.css'
 import ExpandableCard, { AutoOpen } from '../shared/ExpandableCard'
 import LocationRichTextEditor from '../shared/LocationRichTextEditor'
@@ -32,9 +34,27 @@ export default function WikiEditor({
   saving,
   isNew,
   duplicate,
+  currentCoverUrl = null,
+  existingPages = [],
   onSave,
   onCancel,
 }) {
+  const { notify } = useFeedback()
+  const coverRef = useRef(null)
+  const [coverPreview, setCoverPreview] = useState(null)
+
+  useEffect(() => {
+    if (!(form.cover_image instanceof File)) {
+      setCoverPreview(null)
+      return undefined
+    }
+    const url = URL.createObjectURL(form.cover_image)
+    setCoverPreview(url)
+    return () => URL.revokeObjectURL(url)
+  }, [form.cover_image])
+
+  const shownCover = coverPreview || (!form.cover_image_clear ? currentCoverUrl : null)
+
   const canSave = cleanWikiTitle(form.title).length > 0 && !saving && !duplicate
   const submit = (e) => {
     e.preventDefault()
@@ -47,12 +67,91 @@ export default function WikiEditor({
     }
   }
   const pickType = (nextType) => {
-    setForm((f) => ({ ...f, page_type: nextType }))
+    const allowedKeys = new Set((INFOBOX_SCHEMAS[nextType] || []).map((f) => f.key))
+    setForm((f) => ({
+      ...f,
+      page_type: nextType,
+      infobox: Object.fromEntries(
+        Object.entries(f.infobox || {}).filter(([k]) => allowedKeys.has(k)),
+      ),
+    }))
+  }
+
+  const handleCoverPick = (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    if (!file.type.startsWith('image/')) {
+      notify('Потрібен файл зображення')
+      return
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      notify('Файл занадто великий (макс. 5 МБ)')
+      return
+    }
+    setForm((f) => ({ ...f, cover_image: file, cover_image_clear: false }))
+  }
+
+  // Живе автодоповнення для [[Посилань]] на існуючі сторінки Вікі
+  const wikiSuggestMatch = useMemo(() => {
+    const content = form.content || ''
+    const m = content.match(/\[\[([^[\]|]*)$/)
+    if (!m) return null
+    const q = m[1].trim().toLowerCase()
+    const matches = existingPages
+      .filter((p) => (p.title || '').toLowerCase().includes(q))
+      .slice(0, 6)
+    return matches.length > 0 ? { query: m[1], matches } : null
+  }, [form.content, existingPages])
+
+  const insertWikiLink = (title) => {
+    setForm((f) => ({
+      ...f,
+      content: (f.content || '').replace(/\[\[([^[\]|]*)$/, `[[${title}]]`),
+    }))
   }
 
   return (
     <div className={`${sharedStyles.card} ${styles.details}`} style={{ '--accent': accent }}>
       <form onSubmit={submit} onKeyDown={onKeyDown} className={styles.editorForm}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <input
+            ref={coverRef}
+            type="file"
+            accept="image/*"
+            hidden
+            aria-label="Обрати обкладинку сторінки"
+            onChange={handleCoverPick}
+          />
+          {shownCover && (
+            <div style={{ position: 'relative', borderRadius: 14, overflow: 'hidden', maxHeight: 200 }}>
+              <img
+                src={shownCover}
+                alt=""
+                style={{ width: '100%', height: 180, objectFit: 'cover', display: 'block' }}
+              />
+              <button
+                type="button"
+                className={styles.cancelBtn}
+                onClick={() =>
+                  setForm((f) => ({ ...f, cover_image: null, cover_image_clear: true }))
+                }
+                style={{ position: 'absolute', top: 8, right: 8, background: 'rgba(0,0,0,0.65)', color: '#fff' }}
+              >
+                Прибрати обкладинку
+              </button>
+            </div>
+          )}
+          <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
+            <button
+              type="button"
+              className={styles.cancelBtn}
+              onClick={() => coverRef.current?.click()}
+            >
+              {shownCover ? 'Змінити обкладинку' : '+ Додати обкладинку'}
+            </button>
+          </div>
+        </div>
         <div className={styles.detailsHead}>
           <div className={styles.titleRow}>
             <span className={styles.typeIconPreview} title={PAGE_TYPE_LABELS[form.page_type]}>
@@ -167,9 +266,36 @@ export default function WikiEditor({
             onChange={(e) => setForm((f) => ({ ...f, content: e.target.value }))}
             multiline
             minRows={8}
-            placeholder="Зміст… Посилання на інші сторінки: [[Назва]]"
+            placeholder="Підтримується Markdown (# Заголовок, **жирний**, - список) та посилання [[Назва]]"
             editableStyle={contentTextStyle}
           />
+          {wikiSuggestMatch && (
+            <div
+              role="listbox"
+              aria-label="Підказки сторінок Вікі"
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: 6,
+                marginTop: 8,
+                padding: '8px 10px',
+                borderRadius: 12,
+                background: 'var(--card-tile)',
+              }}
+            >
+              <span style={{ fontSize: 12, opacity: 0.7, alignSelf: 'center' }}>Вставити посилання:</span>
+              {wikiSuggestMatch.matches.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  className={styles.filterChip}
+                  onClick={() => insertWikiLink(p.title)}
+                >
+                  [[{p.title}]]
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className={styles.editorFooter}>

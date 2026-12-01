@@ -21,10 +21,7 @@ import TodosSection from './components/TodosSection/TodosSection'
 import HistorySection from './components/HistorySection/HistorySection'
 import NotesSection from './components/NotesSection/NotesSection'
 import ProjectsSection from './components/ProjectsSection/ProjectsSection'
-import BookmarksSection from './components/BookmarksSection/BookmarksSection'
-import IdeasSection from './components/IdeasSection/IdeasSection'
 import WikiSection from './components/WikiSection/WikiSection'
-import RelationshipsSection from './components/RelationshipsSection/RelationshipsSection'
 import ExpandableCard from './components/shared/ExpandableCard'
 import LocationViewerProvider from './components/shared/LocationViewer'
 import { getWorldTheme, themeDialogStyle } from './themes'
@@ -67,28 +64,13 @@ function buildCardContent({ world, worldId, accent, userRole, onJumpToSection })
       </ExpandableCard>
     ),
     projects: () => (
-      <ExpandableCard showExpandBtn={false}>
+      <ExpandableCard wide showExpandBtn={false}>
         <ProjectsSection worldId={worldId} accent={accent} userRole={userRole} />
-      </ExpandableCard>
-    ),
-    bookmarks: () => (
-      <ExpandableCard showExpandBtn={false}>
-        <BookmarksSection worldId={worldId} accent={accent} userRole={userRole} />
-      </ExpandableCard>
-    ),
-    ideas: () => (
-      <ExpandableCard showExpandBtn={false}>
-        <IdeasSection worldId={worldId} accent={accent} userRole={userRole} />
       </ExpandableCard>
     ),
     wiki: () => (
       <ExpandableCard extraWide showExpandBtn={false}>
         <WikiSection worldId={worldId} accent={accent} userRole={userRole} />
-      </ExpandableCard>
-    ),
-    relationships: () => (
-      <ExpandableCard extraWide showExpandBtn={false}>
-        <RelationshipsSection worldId={worldId} accent={accent} userRole={userRole} />
       </ExpandableCard>
     ),
   }
@@ -185,17 +167,6 @@ export default function WorldDetail({ onBack }) {
     if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current)
   }, [])
 
-  const jumpToSection = useCallback((sectionId) => {
-    const target = document.getElementById(`slot-${sectionId}`)
-    if (!target) return
-    target.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    setHighlightedSlot(sectionId)
-    if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current)
-    highlightTimerRef.current = setTimeout(() => {
-      setHighlightedSlot(null)
-    }, 1400)
-  }, [])
-
   const {
     boardRef,
     layout,
@@ -216,6 +187,29 @@ export default function WorldDetail({ onBack }) {
     applyPreset,
     resetLayout,
   } = useWorldLayout(worldId, editMode)
+
+  const jumpToSection = useCallback(
+    (sectionId) => {
+      const card = layout.cards.find((c) => c.id === sectionId)
+      const scrollAndHighlight = () => {
+        const target = document.getElementById(`slot-${sectionId}`)
+        if (!target) return
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        setHighlightedSlot(sectionId)
+        if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current)
+        highlightTimerRef.current = setTimeout(() => {
+          setHighlightedSlot(null)
+        }, 1400)
+      }
+      if (card?.hidden) {
+        onToggleCard(sectionId)
+        requestAnimationFrame(() => requestAnimationFrame(scrollAndHighlight))
+      } else {
+        scrollAndHighlight()
+      }
+    },
+    [layout.cards, onToggleCard],
+  )
 
   // Динамічний список рядів: при 1 картці в ряду створюються ряди 8..12 — не ховаємо їх.
   const rowIndices = useMemo(() => {
@@ -271,7 +265,7 @@ export default function WorldDetail({ onBack }) {
   const weights = layout.weights || {}
 
   const renderCard = (cardId, isSingle) => {
-    const weight = weights[cardId]
+    const weight = weights[cardId] ?? CARD_META[cardId]?.defaultWeight
     const style = !isSingle && weight ? { flex: `${weight} 1 0%` } : {}
     const isDragging = drag?.id === cardId
     const isOver = drag?.over === cardId
