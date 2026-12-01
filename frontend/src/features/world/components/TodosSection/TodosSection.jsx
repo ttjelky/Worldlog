@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Button,
@@ -109,6 +109,11 @@ export default function TodosSection({ worldId, accent, userRole }) {
   const [composerFocused, setComposerFocused] = useState(false)
   const [dueAnchor, setDueAnchor] = useState(null)
   const [priorityAnchor, setPriorityAnchor] = useState(null)
+  const [lockedCardHeight, setLockedCardHeight] = useState(null)
+  const cardRef = useRef(null)
+  const prevCardHeightRef = useRef(null)
+  const heightAnimRef = useRef(null)
+  const unlockHeightTimer = useRef(null)
   const composerRef = useRef(null)
   const titleInputRef = useRef(null)
 
@@ -354,6 +359,87 @@ export default function TodosSection({ worldId, accent, userRole }) {
     Boolean(dueAnchor) ||
     Boolean(priorityAnchor)
 
+  // Знімаємо фіксацію висоти картки після завершення анімації згортання композера
+  useEffect(() => {
+    if (unlockHeightTimer.current) {
+      clearTimeout(unlockHeightTimer.current)
+      unlockHeightTimer.current = null
+    }
+    if (section.modal) {
+      setLockedCardHeight(null)
+      return undefined
+    }
+    if (!composerExpanded && lockedCardHeight !== null) {
+      unlockHeightTimer.current = setTimeout(() => {
+        unlockHeightTimer.current = null
+        setLockedCardHeight(null)
+      }, 260)
+    }
+    return () => {
+      if (unlockHeightTimer.current) {
+        clearTimeout(unlockHeightTimer.current)
+        unlockHeightTimer.current = null
+      }
+    }
+  }, [composerExpanded, lockedCardHeight, section.modal])
+
+  const handleComposerFocus = () => {
+    if (unlockHeightTimer.current) {
+      clearTimeout(unlockHeightTimer.current)
+      unlockHeightTimer.current = null
+    }
+    if (!section.modal && !composerExpanded && lockedCardHeight === null && cardRef.current) {
+      const h = cardRef.current.getBoundingClientRect().height
+      if (h > 0) {
+        prevCardHeightRef.current = h
+        setLockedCardHeight(h)
+      }
+    }
+    setComposerFocused(true)
+  }
+
+  // Плавна зміна висоти картки при додаванні або видаленні задачі
+  useLayoutEffect(() => {
+    const el = cardRef.current
+    if (!el || section.modal || isLoading) return
+    if (lockedCardHeight !== null) return
+
+    heightAnimRef.current?.cancel()
+    heightAnimRef.current = null
+
+    const nextHeight = el.getBoundingClientRect().height
+    const prevHeight = prevCardHeightRef.current
+    prevCardHeightRef.current = nextHeight
+
+    if (
+      prevHeight == null ||
+      prevHeight <= 0 ||
+      nextHeight <= 0 ||
+      Math.abs(nextHeight - prevHeight) < 2 ||
+      typeof el.animate !== 'function'
+    ) {
+      return
+    }
+
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reducedMotion) return
+
+    const anim = el.animate(
+      [
+        { height: `${prevHeight}px`, maxHeight: `${prevHeight}px` },
+        { height: `${nextHeight}px`, maxHeight: `${nextHeight}px` },
+      ],
+      { duration: 240, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' },
+    )
+    heightAnimRef.current = anim
+    anim.onfinish = () => {
+      if (heightAnimRef.current === anim) heightAnimRef.current = null
+    }
+  }, [visibleTodos.length, lockedCardHeight, section.modal, isLoading])
+
   // Клік за межами поля нової задачі: якщо введено текст і не відкриті поповери
   // дедлайну / пріоритету — автоматично додаємо задачу до списку.
   useEffect(() => {
@@ -384,7 +470,16 @@ export default function TodosSection({ worldId, accent, userRole }) {
       : `${doneAll}/${allTodos.length}`
 
   return (
-    <div className={sharedStyles.card} style={{ '--accent': accent }}>
+    <div
+      ref={cardRef}
+      className={sharedStyles.card}
+      style={{
+        '--accent': accent,
+        ...(!section.modal && lockedCardHeight
+          ? { height: `${lockedCardHeight}px`, maxHeight: `${lockedCardHeight}px` }
+          : null),
+      }}
+    >
       <div className={sharedStyles.sectionHeader}>
         <SectionHeading
           icon={<CheckCircleOutlineIcon fontSize="small" />}
@@ -435,7 +530,7 @@ export default function TodosSection({ worldId, accent, userRole }) {
           ref={composerRef}
           className={`${styles.inlineComposer} ${composerExpanded ? styles.inlineComposerActive : ''}`}
           onSubmit={submitQuickTodo}
-          onFocus={() => setComposerFocused(true)}
+          onFocus={handleComposerFocus}
           onBlur={(e) => {
             if (!e.currentTarget.contains(e.relatedTarget) && !dueAnchor && !priorityAnchor) {
               setComposerFocused(false)
