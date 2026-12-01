@@ -1,9 +1,8 @@
 /* ==========================================================================
-   Секція Вікі у стилі відкритої двосторінкової книги Minecraft.
-   Попіксельно відповідає референсу (660×403 texture, pixelated rendering).
-   Повністю незалежна від теми світу.
-   Заголовки: Minecraft Ten · Основний текст: Minecraft 1.1
-   Точні кольори референсу: пергамент #FFFAEE, чорнило #7B583D, номери #D9CAA8
+   Секція Вікі: чистий повноекранний блок із заокругленими верхніми кутами
+   (дзеркально до Hero-секції), суцільний пергаментний фон #FFFAEE,
+   незалежний від теми світу.
+   Заголовки: Minecraft Ten · Основний текст: Minecraft 1.1 · Чорнило: #7B583D
    ========================================================================== */
 
 .bookSection {
@@ -11,10 +10,8 @@
   --book-ink-strong: #5f422b;
   --book-ink-muted: #98785c;
   --book-ink-subtle: #b49a7d;
-  --book-page-num: #d9caa8;
+  --book-page-num: #d4c3a1;
   --book-parchment: #fffaee;
-  --book-leather: #7c3723;
-  --book-outline: #050301;
 
   /* Локальне перевизначення токенів для MarkdownText, RelationshipList, WikiGraph */
   --card-bg: #fffaee;
@@ -23,293 +20,168 @@
   --card-subtle: #ad9276;
   --card-tile: rgba(123, 88, 61, 0.08);
   --card-tile-hover: rgba(123, 88, 61, 0.15);
-  --card-border: rgba(123, 88, 61, 0.24);
-  --card-border-strong: rgba(123, 88, 61, 0.42);
+  --card-border: rgba(123, 88, 61, 0.22);
+  --card-border-strong: rgba(123, 88, 61, 0.4);
   --accent: #7b583d;
 
   color-scheme: light;
   font-family: 'Minecraft 1.1', 'Inter', sans-serif;
   color: var(--book-ink);
-  position: relative;
+  background: var(--book-parchment);
+  border-radius: 32px 32px 0 0;
+  box-shadow: 0 -10px 30px rgba(13, 13, 15, 0.08);
   width: 100%;
-  padding: 36px 0 0;
-  overflow: hidden;
+  padding: clamp(24px, 3vw, 40px) clamp(20px, 3vw, 36px) clamp(32px, 4vw, 56px);
 }
 
-/* ---------- Закладки, що вилазять з-під верхнього краю сторінки (поверх палітурки) ---------- */
-
-.bookBookmarks {
-  position: absolute;
-  bottom: 96.11%;
-  left: 7.8%;
+.bookContainer {
+  width: 100%;
+  max-width: var(--wl-board-max, 1840px);
+  margin: 0 auto;
   display: flex;
-  align-items: flex-end;
-  gap: 6px;
-  z-index: 4;
+  flex-direction: column;
+  gap: clamp(20px, 2.5vw, 32px);
 }
 
-.bookBookmark {
-  position: relative;
+/* ---------- Верхня панель вкладок (Сторінки · Граф · Зв'язки) ---------- */
+
+.bookHeaderBar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding-bottom: 14px;
+  border-bottom: 2px dotted rgba(123, 88, 61, 0.28);
+}
+
+.bookTabs {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bookTab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   font-family: 'Minecraft Ten', 'Inter', sans-serif;
-  font-size: clamp(13px, 1.2vw, 17px);
+  font-size: clamp(15px, 1.25vw, 18px);
   font-weight: 400;
   letter-spacing: 0.03em;
   line-height: 1;
-  padding: 9px 16px 10px;
-  border: 3px solid var(--book-outline);
-  border-bottom: none;
-  background: #e5d5b3;
+  padding: 9px 18px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: rgba(123, 88, 61, 0.08);
   color: var(--book-ink-muted);
   cursor: pointer;
-  box-shadow:
-    inset 0 3px 0 rgba(255, 255, 255, 0.35),
-    inset 3px 0 0 rgba(255, 255, 255, 0.2),
-    inset -3px 0 0 rgba(123, 88, 61, 0.16),
-    inset 0 -3px 0 rgba(123, 88, 61, 0.24);
-  transition: background 0.12s ease, color 0.12s ease;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
 
-.bookBookmark:hover {
-  background: #f2e6ca;
+.bookTab:hover {
+  background: rgba(123, 88, 61, 0.15);
   color: var(--book-ink);
 }
 
-.bookBookmark:focus-visible {
+.bookTab:focus-visible {
   outline: 2px solid var(--book-ink);
-  outline-offset: 1px;
+  outline-offset: 2px;
 }
 
-.bookBookmarkActive {
-  background: linear-gradient(180deg, #fffaee 0%, #fffaee 78%, #f7eccd 100%);
-  color: var(--book-ink);
-  padding-top: 12px;
-  box-shadow:
-    inset 0 3px 0 #ffffff,
-    inset 3px 0 0 #efe2c4,
-    inset -3px 0 0 #dfd0ae,
-    inset 0 -2px 0 rgba(123, 88, 61, 0.18);
+.bookTabActive {
+  background: var(--book-ink);
+  color: var(--book-parchment);
 }
 
-.bookBookmarkActive:hover {
-  background: linear-gradient(180deg, #fffaee 0%, #fffaee 78%, #f7eccd 100%);
-  color: var(--book-ink);
+.bookTabActive:hover {
+  background: var(--book-ink-strong);
+  color: var(--book-parchment);
 }
 
-.bookBookmarkLabel {
-  display: inline-block;
-}
-
-.bookBookmarkCount {
+.bookTabCount {
   font-family: 'Minecraft 1.1', 'Inter', sans-serif;
-  font-size: clamp(11px, 0.95vw, 13px);
-  padding: 1px 5px;
+  font-size: 13px;
+  padding: 1px 6px;
+  border-radius: 999px;
   background: rgba(123, 88, 61, 0.14);
   color: inherit;
 }
 
-/* ---------- Попіксельний контейнер книги (нативна пропорція 298 / 180) ---------- */
+.bookTabActive .bookTabCount {
+  background: rgba(255, 250, 238, 0.2);
+}
 
-.bookCanvas {
-  position: relative;
-  z-index: 2;
+/* ---------- Розворот із двох колонок ---------- */
+
+.bookPanel {
   width: 100%;
-  aspect-ratio: 298 / 180;
-  /* Нижня шкіряна кромка (~5% висоти = ~3% ширини) виходить за нижній край сторінки */
-  margin-bottom: -3.1%;
-  user-select: text;
 }
 
-/* На ультрашироких моніторах (21:9 / 32:9) центруємо книгу й обмежуємо масштаб за висотою екрана */
-@media (min-width: 1920px) {
-  .bookCanvas {
-    max-width: min(var(--wl-book-max, 1760px), calc(84vh * 298 / 180));
-    margin-inline: auto;
-    margin-bottom: calc(min(var(--wl-book-max, 1760px), calc(84vh * 298 / 180)) * -0.031);
-  }
+.bookSpread {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
+  gap: clamp(24px, 3vw, 48px);
+  min-height: 520px;
 }
 
-.bookTexture {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  width: 100%;
-  height: 100%;
-  display: block;
-  image-rendering: -moz-crisp-edges;
-  image-rendering: crisp-edges;
-  image-rendering: pixelated;
-  pointer-events: none;
-  user-select: none;
-}
-
-/* ---------- Шар лівої та правої сторінок (точні % координати з 298×180) ---------- */
-
-.bookPanelWrap {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
-}
-
-.bookPagesLayer {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
+.bookDivider {
+  width: 1px;
+  background: repeating-linear-gradient(
+    180deg,
+    rgba(123, 88, 61, 0.26) 0 6px,
+    transparent 6px 12px
+  );
 }
 
 .bookPage {
-  position: absolute;
-  top: 7.4%;
-  height: 82.8%;
-  width: 39.8%;
   display: flex;
   flex-direction: column;
-  padding: clamp(12px, 1.8vw, 28px) clamp(12px, 2vw, 32px) clamp(26px, 3vw, 44px);
-  color: var(--book-ink);
-  pointer-events: auto;
-  overflow: hidden;
+  min-width: 0;
+  min-height: 520px;
 }
 
-.bookPageLeft {
-  left: 7.1%;
-}
-
+.bookPageLeft,
 .bookPageRight {
-  left: 53.1%;
+  position: relative;
 }
 
 .bookPageInner {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding-right: 4px;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(123, 88, 61, 0.35) transparent;
 }
 
-.bookPageInner::-webkit-scrollbar {
-  width: 6px;
+.pageFooter {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding-top: 24px;
+  margin-top: auto;
 }
 
-.bookPageInner::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.bookPageInner::-webkit-scrollbar-thumb {
-  background: rgba(123, 88, 61, 0.32);
-}
-
-.bookPageInner::-webkit-scrollbar-thumb:hover {
-  background: rgba(123, 88, 61, 0.52);
-}
-
-/* Номери сторінок унизу по центру (як "1" і "2" на референсі) */
 .pageNumber {
-  position: absolute;
-  left: 50%;
-  bottom: clamp(4px, 0.8vw, 12px);
-  transform: translateX(-50%);
   font-family: 'Minecraft 1.1', 'Inter', sans-serif;
-  font-size: clamp(14px, 1.4vw, 22px);
+  font-size: 17px;
   line-height: 1;
   color: var(--book-page-num);
   user-select: none;
-  pointer-events: none;
-}
-
-/* ---------- Попіксельні загнуті куточки (точні % координати з 660×403) ---------- */
-
-.pageCornerBtn {
-  position: absolute;
-  top: 85.36%;
-  width: 5.15%;
-  height: 9.68%;
-  z-index: 6;
-  padding: 0;
-  margin: 0;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  line-height: 0;
-  transition: transform 0.12s ease, filter 0.12s ease;
-}
-
-.pageCornerNext {
-  left: 91.21%;
-  transform-origin: bottom right;
-}
-
-.pageCornerPrev {
-  left: 3.64%;
-  transform-origin: bottom left;
-}
-
-.pageCornerBtn:hover {
-  transform: scale(1.08);
-  filter: brightness(1.03);
-}
-
-.pageCornerBtn:focus-visible {
-  outline: 2px solid var(--book-ink);
-  outline-offset: 2px;
-}
-
-.pageCornerImg {
-  width: 100%;
-  height: 100%;
-  display: block;
-  image-rendering: -moz-crisp-edges;
-  image-rendering: crisp-edges;
-  image-rendering: pixelated;
-}
-
-.pageCornerImgFlipped {
-  transform: scaleX(-1);
 }
 
 /* ---------- Повний розворот (Граф / Зв'язки) ---------- */
 
-.bookFullOverlay {
-  position: absolute;
-  z-index: 3;
-  left: 6.8%;
-  top: 7.2%;
-  width: 86.4%;
-  height: 83.2%;
-  padding: clamp(12px, 1.6vw, 24px);
-  /* Прозорий фон зберігає тінь центрального корінця книги */
-  background: transparent;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  pointer-events: auto;
-}
-
-.bookFullInner {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
+.bookFullSpread {
+  min-height: 560px;
   display: flex;
   flex-direction: column;
 }
 
-/* Мобільна навігація (на десктопі прихована — там працюють загнуті куточки) */
-.mobilePageNav {
-  display: none;
-}
-
-/* ---------- Ліва титульна сторінка (Стор. 1 — "Books and You / by ...") ---------- */
+/* ---------- Ліва титульна сторінка ---------- */
 
 .coverPage {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   min-height: 100%;
-  gap: 16px;
+  gap: 24px;
 }
 
 .coverTitleBlock {
@@ -319,15 +191,15 @@
   align-items: center;
   justify-content: center;
   text-align: center;
-  gap: 8px;
-  padding: 12px 8px;
+  gap: 10px;
+  padding: 24px 8px;
 }
 
 .coverTitle {
   margin: 0;
   font-family: 'Minecraft Ten', 'Inter', sans-serif;
   font-weight: 400;
-  font-size: clamp(24px, 2.7vw, 44px);
+  font-size: clamp(28px, 3vw, 46px);
   line-height: 1.1;
   letter-spacing: 0.03em;
   color: var(--book-ink);
@@ -339,23 +211,24 @@
   margin: 0;
   font-family: 'Minecraft 1.1', 'Inter', sans-serif;
   font-style: italic;
-  font-size: clamp(16px, 1.8vw, 26px);
+  font-size: clamp(17px, 1.8vw, 24px);
   line-height: 1.3;
   color: var(--book-ink);
 }
 
 .coverWriteBtn {
-  margin-top: 14px;
+  margin-top: 16px;
   font-family: 'Minecraft Ten', 'Inter', sans-serif;
-  font-size: clamp(14px, 1.2vw, 18px);
+  font-size: clamp(15px, 1.2vw, 18px);
   font-weight: 400;
   letter-spacing: 0.03em;
-  padding: 7px 18px;
+  padding: 9px 22px;
   border: 2px solid var(--book-ink);
+  border-radius: 12px;
   background: transparent;
   color: var(--book-ink);
   cursor: pointer;
-  transition: background 0.12s ease, color 0.12s ease;
+  transition: background 0.14s ease, color 0.14s ease;
 }
 
 .coverWriteBtn:hover {
@@ -364,18 +237,18 @@
 }
 
 .coverTools {
-  padding-top: 10px;
-  border-top: 2px dotted rgba(123, 88, 61, 0.35);
+  padding-top: 14px;
+  border-top: 2px dotted rgba(123, 88, 61, 0.32);
 }
 
-/* ---------- Права сторінка змісту (Стор. 2 — "Зміст:") ---------- */
+/* ---------- Права сторінка змісту ("Зміст:") ---------- */
 
 .tocPage {
   display: flex;
   flex-direction: column;
-  gap: clamp(14px, 2.4vw, 34px);
+  gap: clamp(16px, 2vw, 28px);
   min-height: 100%;
-  padding-top: clamp(8px, 2.2vw, 28px);
+  padding-top: 8px;
 }
 
 .tocHeader {
@@ -390,13 +263,13 @@
   margin: 0;
   font-family: 'Minecraft Ten', 'Inter', sans-serif;
   font-weight: 400;
-  font-size: clamp(22px, 2.2vw, 34px);
+  font-size: clamp(24px, 2.2vw, 34px);
   letter-spacing: 0.03em;
   color: var(--book-ink);
 }
 
 .tocRange {
-  font-size: clamp(13px, 1.1vw, 16px);
+  font-size: 14px;
   color: var(--book-ink-muted);
 }
 
@@ -406,7 +279,7 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: clamp(4px, 0.7vw, 10px);
+  gap: 8px;
 }
 
 .tocItem {
@@ -417,17 +290,18 @@
   width: 100%;
   display: flex;
   align-items: flex-end;
-  gap: 6px;
-  padding: 3px 4px;
+  gap: 8px;
+  padding: 6px 8px;
   border: none;
+  border-radius: 10px;
   background: transparent;
   color: var(--book-ink);
   font-family: 'Minecraft 1.1', 'Inter', sans-serif;
-  font-size: clamp(15px, 1.55vw, 24px);
-  line-height: 1.32;
+  font-size: clamp(16px, 1.45vw, 22px);
+  line-height: 1.35;
   text-align: left;
   cursor: pointer;
-  transition: background 0.1s ease, color 0.1s ease;
+  transition: background 0.12s ease, color 0.12s ease;
 }
 
 .tocEntryBtn:hover {
@@ -447,10 +321,10 @@
 }
 
 .tocDots {
-  flex: 1 1 20px;
-  min-width: 14px;
+  flex: 1 1 24px;
+  min-width: 16px;
   border-bottom: 3px dotted var(--book-ink);
-  opacity: 0.65;
+  opacity: 0.55;
   transform: translateY(-4px);
 }
 
@@ -476,29 +350,30 @@
   color: var(--book-ink-strong);
 }
 
-/* ---------- Пошук, сортування та фільтри в чистому чорнильному стилі ---------- */
+/* ---------- Пошук, сортування та фільтри ---------- */
 
 .toolbar {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
 .toolbarRow {
   display: flex;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: wrap;
+  align-items: center;
 }
 
 .searchWrap {
-  flex: 2 1 150px;
+  flex: 2 1 180px;
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 6px;
+  padding: 5px 8px;
   background: transparent;
   border: none;
-  border-bottom: 2px solid rgba(123, 88, 61, 0.45);
+  border-bottom: 2px solid rgba(123, 88, 61, 0.4);
 }
 
 .searchWrap:focus-within {
@@ -518,7 +393,7 @@
   background: transparent;
   color: var(--book-ink);
   font-family: 'Minecraft 1.1', 'Inter', sans-serif;
-  font-size: clamp(14px, 1.1vw, 17px);
+  font-size: 16px;
   outline: none;
 }
 
@@ -543,13 +418,13 @@
 .sortSelect {
   flex: 0 1 auto;
   min-width: 175px;
-  padding: 4px 6px;
+  padding: 5px 6px;
   border: none;
-  border-bottom: 2px solid rgba(123, 88, 61, 0.45);
+  border-bottom: 2px solid rgba(123, 88, 61, 0.4);
   background: transparent;
   color: var(--book-ink);
   font-family: 'Minecraft 1.1', 'Inter', sans-serif;
-  font-size: clamp(13px, 1vw, 15px);
+  font-size: 14px;
   outline: none;
   cursor: pointer;
 }
@@ -562,14 +437,15 @@
 .filterToggleBtn {
   flex: 0 0 auto;
   font-family: 'Minecraft 1.1', 'Inter', sans-serif;
-  font-size: clamp(12px, 0.95vw, 14px);
-  padding: 4px 10px;
+  font-size: 14px;
+  padding: 5px 12px;
   border: 1.5px solid rgba(123, 88, 61, 0.4);
+  border-radius: 999px;
   background: transparent;
   color: var(--book-ink);
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.1s ease, color 0.1s ease;
+  transition: background 0.12s ease, color 0.12s ease;
 }
 
 .filterToggleBtn:hover {
@@ -585,22 +461,23 @@
 .filterChips {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 6px;
 }
 
 .filterChip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   font-family: 'Minecraft 1.1', 'Inter', sans-serif;
-  font-size: clamp(12px, 0.95vw, 14px);
-  padding: 3px 8px;
-  border: 1.5px solid rgba(123, 88, 61, 0.35);
+  font-size: 13px;
+  padding: 4px 10px;
+  border: 1.5px solid rgba(123, 88, 61, 0.32);
+  border-radius: 999px;
   background: transparent;
   color: var(--book-ink);
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.1s ease, color 0.1s ease;
+  transition: background 0.12s ease, color 0.12s ease;
 }
 
 .filterChip:hover {
@@ -620,9 +497,10 @@
 
 .resetChip {
   font-family: 'Minecraft 1.1', 'Inter', sans-serif;
-  font-size: clamp(12px, 0.95vw, 14px);
-  padding: 3px 8px;
+  font-size: 13px;
+  padding: 4px 10px;
   border: 1.5px dashed rgba(123, 88, 61, 0.45);
+  border-radius: 999px;
   background: transparent;
   color: var(--book-ink-muted);
   cursor: pointer;
@@ -642,23 +520,23 @@
   justify-content: center;
   text-align: center;
   gap: 12px;
-  padding: 28px 12px;
+  padding: 40px 16px;
 }
 
 .bookEmptyText {
   margin: 0;
-  font-size: clamp(15px, 1.3vw, 19px);
-  line-height: 1.5;
+  font-size: clamp(16px, 1.3vw, 19px);
+  line-height: 1.55;
   color: var(--book-ink-muted);
-  max-width: 320px;
+  max-width: 360px;
 }
 
-/* ---------- Перегляд статті (Ліва й Права сторінки) ---------- */
+/* ---------- Перегляд статті (Ліва й Права колонки) ---------- */
 
 .pageDetail {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 
 .pageTopBar {
@@ -674,6 +552,26 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
+}
+
+.backBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: 'Minecraft Ten', 'Inter', sans-serif;
+  font-size: 16px;
+  letter-spacing: 0.02em;
+  color: var(--book-ink);
+  background: transparent;
+  border: none;
+  border-bottom: 2px dotted rgba(123, 88, 61, 0.55);
+  padding: 2px 4px;
+  cursor: pointer;
+}
+
+.backBtn:hover {
+  color: var(--book-ink-strong);
+  border-bottom-style: solid;
 }
 
 .tocQuickBtn {
@@ -700,26 +598,6 @@
   margin-right: 4px;
 }
 
-.backBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-family: 'Minecraft Ten', 'Inter', sans-serif;
-  font-size: clamp(14px, 1.1vw, 17px);
-  letter-spacing: 0.02em;
-  color: var(--book-ink);
-  background: transparent;
-  border: none;
-  border-bottom: 2px dotted rgba(123, 88, 61, 0.55);
-  padding: 2px 4px;
-  cursor: pointer;
-}
-
-.backBtn:hover {
-  color: var(--book-ink-strong);
-  border-bottom-style: solid;
-}
-
 .pageDetailActions {
   display: flex;
   align-items: center;
@@ -727,12 +605,13 @@
 }
 
 .bookIconBtn {
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1.5px solid rgba(123, 88, 61, 0.35);
+  border: 1.5px solid rgba(123, 88, 61, 0.32);
+  border-radius: 10px;
   background: transparent;
   color: var(--book-ink);
   cursor: pointer;
@@ -750,14 +629,15 @@
 
 .pageCoverFrame {
   position: relative;
-  border: 2px solid rgba(123, 88, 61, 0.45);
+  border: 2px solid rgba(123, 88, 61, 0.32);
+  border-radius: 16px;
+  overflow: hidden;
   background: #f5ebd5;
-  padding: 3px;
 }
 
 .pageCoverImg {
   width: 100%;
-  max-height: 180px;
+  max-height: 220px;
   object-fit: cover;
   display: block;
 }
@@ -766,19 +646,20 @@
   position: absolute;
   top: 8px;
   right: 8px;
-  border: 1.5px solid var(--book-outline);
+  border: none;
+  border-radius: 999px;
   background: rgba(95, 66, 43, 0.9);
   color: var(--book-parchment);
   font-family: 'Minecraft 1.1', 'Inter', sans-serif;
   font-size: 13px;
-  padding: 3px 8px;
+  padding: 4px 12px;
   cursor: pointer;
 }
 
 .pageDetailHeadline {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: 12px;
 }
 
 .pageDetailEmoji {
@@ -799,7 +680,7 @@
   margin: 0;
   font-family: 'Minecraft Ten', 'Inter', sans-serif;
   font-weight: 400;
-  font-size: clamp(22px, 2.2vw, 34px);
+  font-size: clamp(24px, 2.4vw, 36px);
   line-height: 1.1;
   letter-spacing: 0.02em;
   color: var(--book-ink);
@@ -810,8 +691,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  margin-top: 5px;
+  gap: 8px;
+  margin-top: 6px;
 }
 
 .pageDetailTypeChip {
@@ -819,15 +700,17 @@
   align-items: center;
   gap: 4px;
   font-size: 13px;
-  padding: 1px 7px;
-  border: 1px solid rgba(123, 88, 61, 0.35);
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(123, 88, 61, 0.32);
   color: var(--book-ink);
 }
 
 .statusBadge {
   font-size: 13px;
-  padding: 1px 7px;
-  border: 1px solid rgba(123, 88, 61, 0.3);
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(123, 88, 61, 0.28);
   color: var(--book-ink-strong);
 }
 
@@ -842,16 +725,16 @@
 }
 
 .infobox {
-  border-top: 2px dotted rgba(123, 88, 61, 0.4);
-  border-bottom: 2px dotted rgba(123, 88, 61, 0.4);
+  border-top: 2px dotted rgba(123, 88, 61, 0.36);
+  border-bottom: 2px dotted rgba(123, 88, 61, 0.36);
 }
 
 .infoboxRow {
   display: flex;
-  gap: 10px;
-  padding: 6px 4px;
-  font-size: clamp(13px, 1.05vw, 16px);
-  line-height: 1.35;
+  gap: 12px;
+  padding: 7px 4px;
+  font-size: 15px;
+  line-height: 1.4;
 }
 
 .infoboxRow + .infoboxRow {
@@ -859,7 +742,7 @@
 }
 
 .infoboxLabel {
-  flex: 0 0 120px;
+  flex: 0 0 135px;
   color: var(--book-ink-muted);
 }
 
@@ -883,7 +766,7 @@
 .nestedBlock {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
 }
 
 .nestedBlockTitle {
@@ -909,8 +792,9 @@
   font-size: 14px;
   color: var(--book-ink);
   background: transparent;
-  border: 1px solid rgba(123, 88, 61, 0.35);
-  padding: 3px 9px;
+  border: 1px solid rgba(123, 88, 61, 0.32);
+  border-radius: 999px;
+  padding: 4px 12px;
   cursor: pointer;
 }
 
@@ -936,8 +820,8 @@
 
 .pageDetailContent {
   font-family: 'Minecraft 1.1', 'Inter', sans-serif;
-  font-size: clamp(15px, 1.4vw, 21px);
-  line-height: 1.65;
+  font-size: clamp(16px, 1.35vw, 20px);
+  line-height: 1.7;
   color: var(--book-ink);
   white-space: pre-wrap;
   overflow-wrap: break-word;
@@ -980,24 +864,24 @@
   color: var(--book-ink-muted);
 }
 
-/* ---------- Редактор «Книга з пером» ---------- */
+/* ---------- Редактор сторінки ---------- */
 
 .editorCol {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .editorRightCol {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   min-height: 100%;
 }
 
 .editorBadge {
   font-family: 'Minecraft Ten', 'Inter', sans-serif;
-  font-size: clamp(15px, 1.2vw, 18px);
+  font-size: 16px;
   letter-spacing: 0.03em;
   color: var(--book-ink-muted);
 }
@@ -1005,9 +889,9 @@
 .titleRow {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 6px;
-  border-bottom: 2px solid rgba(123, 88, 61, 0.45);
+  gap: 10px;
+  padding: 6px 8px;
+  border-bottom: 2px solid rgba(123, 88, 61, 0.4);
 }
 
 .typeIconPreview {
@@ -1028,32 +912,32 @@
   font-size: 14px;
   color: #9e2a20;
   border-left: 3px solid #9e2a20;
-  padding: 4px 8px;
+  padding: 4px 10px;
 }
 
 .editorCoverRow {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: 8px;
 }
 
 .typePickRow {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 6px;
 }
 
 .infoGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: 10px;
 }
 
 .infoField {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
 }
 
@@ -1066,12 +950,12 @@
   width: 100%;
   box-sizing: border-box;
   border: none;
-  border-bottom: 1.5px solid rgba(123, 88, 61, 0.4);
+  border-bottom: 1.5px solid rgba(123, 88, 61, 0.38);
   background: transparent;
   color: var(--book-ink);
   font-family: 'Minecraft 1.1', 'Inter', sans-serif;
-  font-size: 14px;
-  padding: 5px 4px;
+  font-size: 15px;
+  padding: 6px 4px;
   outline: none;
 }
 
@@ -1091,15 +975,17 @@ select.infoInput option {
 .editorMetaRow {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: 10px;
 }
 
 .editorBody {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 6px 4px;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: rgba(123, 88, 61, 0.05);
 }
 
 .wikiSuggestBox {
@@ -1107,7 +993,7 @@ select.infoInput option {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  padding: 6px 4px;
+  padding-top: 8px;
   border-top: 1px dotted rgba(123, 88, 61, 0.35);
 }
 
@@ -1120,14 +1006,14 @@ select.infoInput option {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: wrap;
-  padding-top: 6px;
-  border-top: 2px dotted rgba(123, 88, 61, 0.35);
+  padding-top: 10px;
+  border-top: 2px dotted rgba(123, 88, 61, 0.3);
 }
 
 .editorHint {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--book-ink-subtle);
 }
 
@@ -1141,8 +1027,9 @@ select.infoInput option {
 .cancelBtn {
   font-family: 'Minecraft 1.1', 'Inter', sans-serif;
   font-size: 14px;
-  padding: 6px 12px;
-  border: 1.5px solid rgba(123, 88, 61, 0.45);
+  padding: 8px 16px;
+  border: 1.5px solid rgba(123, 88, 61, 0.4);
+  border-radius: 999px;
   background: transparent;
   color: var(--book-ink);
   cursor: pointer;
@@ -1156,8 +1043,9 @@ select.infoInput option {
   font-family: 'Minecraft Ten', 'Inter', sans-serif;
   font-size: 15px;
   letter-spacing: 0.03em;
-  padding: 6px 18px;
+  padding: 8px 22px;
   border: 2px solid var(--book-ink);
+  border-radius: 999px;
   background: var(--book-ink);
   color: var(--book-parchment);
   cursor: pointer;
@@ -1172,105 +1060,39 @@ select.infoInput option {
   cursor: default;
 }
 
-/* ---------- Адаптивність для вузьких екранів (<= 900px) ---------- */
+/* ---------- Адаптивність ---------- */
 
 @media (max-width: 900px) {
   .bookSection {
-    padding-top: 0;
+    border-radius: 24px 24px 0 0;
   }
 
-  .bookBookmarks {
-    position: static;
-    padding: 0 0 0 12px;
-    margin-bottom: -4px;
-    gap: 6px;
+  .bookSpread {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    min-height: 0;
   }
 
-  .bookBookmark {
-    font-size: 13px;
-    padding: 7px 12px 10px;
-  }
-
-  .bookBookmarkActive {
-    padding-top: 10px;
-  }
-
-  .bookCanvas {
-    aspect-ratio: auto;
-    margin-bottom: 0;
-    background: #7c3723;
-    border: 4px solid #050301;
-    border-bottom: none;
-    padding: 12px 10px 0;
-  }
-
-  .bookTexture {
-    display: none;
-  }
-
-  .bookPanelWrap {
-    position: static;
-    pointer-events: auto;
-  }
-
-  .bookPagesLayer {
-    position: static;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    pointer-events: auto;
+  .bookDivider {
+    width: 100%;
+    height: 1px;
+    background: repeating-linear-gradient(
+      90deg,
+      rgba(123, 88, 61, 0.28) 0 6px,
+      transparent 6px 12px
+    );
   }
 
   .bookPage {
-    position: relative;
-    top: auto;
-    left: auto;
-    width: 100%;
-    height: auto;
-    min-height: 280px;
-    background: var(--book-parchment);
-    border: 2px solid #d5c3a5;
-    padding: 20px 18px 42px;
-  }
-
-  .bookFullOverlay {
-    position: static;
-    width: 100%;
-    height: auto;
-    min-height: 420px;
-    background: var(--book-parchment);
-    border: 2px solid #d5c3a5;
-  }
-
-  .pageCornerBtn {
-    display: none;
-  }
-
-  .mobilePageNav {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 10px 2px 12px;
-  }
-
-  .mobileNavBtn {
-    font-family: 'Minecraft Ten', 'Inter', sans-serif;
-    font-size: 14px;
-    letter-spacing: 0.02em;
-    padding: 8px 14px;
-    border: 2px solid var(--book-outline);
-    background: var(--book-parchment);
-    color: var(--book-ink);
-    cursor: pointer;
-    max-width: 48%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    min-height: 220px;
   }
 
   .infoGrid,
   .editorMetaRow {
     grid-template-columns: 1fr;
+  }
+
+  .editorHint {
+    display: none;
   }
 }

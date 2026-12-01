@@ -115,17 +115,17 @@ describe('WikiSection (Minecraft Book)', () => {
     })
   })
 
-  it('flips between articles using bottom page corners', async () => {
+  it('flips between articles using keyboard arrows', async () => {
     setup()
     fireEvent.click(await screen.findByRole('button', { name: 'Відкрити сторінку «Дракон»' }))
     await screen.findByRole('button', { name: 'Зміст' })
 
-    // Перегортаємо правим куточком на наступну статтю («Замок»)
-    fireEvent.click(screen.getByRole('button', { name: 'Наступна: Замок' }))
+    // Перегортаємо стрілкою вправо на наступну статтю («Замок»)
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
     expect(await screen.findByText('Стародавня фортеця на півночі.')).not.toBeNull()
 
-    // Перегортаємо лівим куточком назад на «Дракон»
-    fireEvent.click(screen.getByRole('button', { name: 'Попередня: Дракон' }))
+    // Перегортаємо стрілкою вліво назад на «Дракон»
+    fireEvent.keyDown(window, { key: 'ArrowLeft' })
     expect(await screen.findByText('Нова')).not.toBeNull()
   })
 })
