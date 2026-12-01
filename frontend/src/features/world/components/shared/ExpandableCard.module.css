@@ -89,6 +89,7 @@
 }
 
 .backdropClosing {
+  pointer-events: none;
   animation: backdropOut 0.28s cubic-bezier(0.32, 0.72, 0, 1) forwards;
 }
 

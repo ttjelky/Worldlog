@@ -117,13 +117,20 @@ export default function ExpandableCard({
 
   const startFadeOut = useCallback(() => {
     clearTimers()
+    // Коли окремого expandedContent немає, модалка вже показує компактний вигляд
+    // на своєму точному місці — одразу завершуємо без затримки, щоб картка була
+    // клікабельною миттєво.
+    if (!expandedContent) {
+      finishClose()
+      return
+    }
     setFading(true)
     // Страховка на випадок prefers-reduced-motion або jsdom, де transitionend не спрацьовує
     fadeTimer.current = setTimeout(() => {
       fadeTimer.current = null
       finishClose()
     }, 150)
-  }, [clearTimers, finishClose])
+  }, [clearTimers, expandedContent, finishClose])
 
   const open = useCallback(() => {
     const el = cardRef.current
