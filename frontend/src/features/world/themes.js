@@ -191,33 +191,6 @@ export const WORLD_THEMES = {
     dialogMuted: '#5C5033',
     dialogOutline: '#cbb589',
   },
-  warm_ocean: {
-    id: 'warm_ocean',
-    name: 'Океан',
-    tagline: 'Морська прохолода й призмарин',
-    isDark: false,
-    pageBg: '#D2E9F2',
-    accentRed: '#2F5D8A',
-    accentGreen: '#1F7064',
-    cover: '#245E70',
-    ink: '#123A44',
-    soft: 'rgba(18, 58, 68, 0.07)',
-    softHover: 'rgba(18, 58, 68, 0.12)',
-    activeBg: '#123A44',
-    activeBgHover: '#1D4F5C',
-    activeInk: '#ffffff',
-    rowBg: 'rgba(18, 58, 68, 0.05)',
-    rowLabel: 'rgba(18, 58, 68, 0.6)',
-    outline: 'rgba(18, 58, 68, 0.18)',
-    outlineHover: 'rgba(18, 58, 68, 0.4)',
-    dragOver: '#2F5D8A',
-    resize: 'rgba(18, 58, 68, 0.3)',
-    resizeActive: 'rgba(18, 58, 68, 0.5)',
-    dialogBg: '#E9F4F8',
-    dialogInk: '#123A44',
-    dialogMuted: '#3B5E68',
-    dialogOutline: '#9ec2ce',
-  },
   pale_garden: {
     id: 'pale_garden',
     name: 'Блідий сад',
@@ -247,7 +220,7 @@ export const WORLD_THEMES = {
   },
 }
 
-export const DEFAULT_THEME_ID = 'sulfur_caves'
+export const DEFAULT_THEME_ID = 'pale_garden'
 
 export function getWorldTheme(themeId) {
   return WORLD_THEMES[themeId] || WORLD_THEMES[DEFAULT_THEME_ID]

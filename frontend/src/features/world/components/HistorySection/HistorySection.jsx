@@ -429,51 +429,82 @@ export default function HistorySection({ worldId, accent, userRole }) {
             section.modal ? styles.timelineFull : ''
           } ${styles.timelineWide}`}
         >
-          {epochs.length === 0 && canEdit ? (
-            <div className={styles.epochEmpty}>
-              <p className={sharedStyles.emptyMsg}>
-                Ще немає розділів. Створи перший, щоб групувати історію світу.
+          {events.length === 0 && epochs.length === 0 ? (
+            <div className={styles.emptyCard}>
+              <div className={styles.emptyIconWrap} aria-hidden="true">
+                <HistoryIcon fontSize="medium" />
+              </div>
+              <h3 className={styles.emptyTitle}>Літопис ще порожній</h3>
+              <p className={styles.emptyDesc}>
+                Зафіксуй першу подію або створи розділ, щоб групувати історію світу по епохах.
               </p>
-              <Button size="small" onClick={() => setEpochDialog(true)} className={styles.epochBtn}>
-                Створити розділ
-              </Button>
+              {canEdit && (
+                <div className={styles.emptyActions}>
+                  <Button
+                    size="small"
+                    onClick={() => openNew()}
+                    startIcon={<AddIcon fontSize="small" />}
+                    className={styles.emptyPrimaryBtn}
+                  >
+                    Нова подія
+                  </Button>
+                  <Button
+                    size="small"
+                    onClick={() => setEpochDialog(true)}
+                    className={styles.epochBtn}
+                  >
+                    Створити розділ
+                  </Button>
+                </div>
+              )}
             </div>
-          ) : null}
+          ) : (
+            <>
+              {epochs.length === 0 && events.length > 0 && canEdit && (
+                <div className={styles.epochBanner}>
+                  <span className={styles.epochBannerText}>
+                    Створи розділ, щоб групувати події по епохах.
+                  </span>
+                  <Button
+                    size="small"
+                    onClick={() => setEpochDialog(true)}
+                    className={styles.epochBtn}
+                  >
+                    Створити розділ
+                  </Button>
+                </div>
+              )}
 
-          {grouped.length === 0 && events.length > 0 && (
-            <p className={sharedStyles.emptyMsg}>Немає подій за обраними фільтрами.</p>
-          )}
+              {grouped.length === 0 && events.length > 0 && (
+                <p className={sharedStyles.emptyMsg}>Немає подій за обраними фільтрами.</p>
+              )}
 
-          {grouped.map(({ epoch, chapterIndex, events: list }) => (
-            <EpochBlock
-              key={epoch ? epoch.id : 'none'}
-              epoch={epoch}
-              events={list}
-              index={chapterIndex}
-              worldId={worldId}
-              locations={locations}
-              accent={accent}
-              canEdit={canEdit}
-              hasActiveFilters={hasActiveFilters}
-              deletingImage={deleteImageMutation.isPending}
-              onEditEpoch={(ep) => {
-                setEditingEpoch(ep)
-                setEpochDialog(true)
-              }}
-              onCloseEpoch={setCloseEpoch}
-              onDeleteEpoch={deleteEpoch}
-              onAddEvent={openNew}
-              onDeleteImage={(id) => deleteImageMutation.mutate(id)}
-              onCopyCoords={copyCoords}
-              onEditEvent={openEdit}
-              onDeleteEvent={deleteEvent}
-            />
-          ))}
-
-          {events.length === 0 && (
-            <p className={sharedStyles.emptyMsg}>
-              Літопис порожній. Зафіксуй першу подію світу.
-            </p>
+              {grouped.map(({ epoch, chapterIndex, events: list }) => (
+                <EpochBlock
+                  key={epoch ? epoch.id : 'none'}
+                  epoch={epoch}
+                  events={list}
+                  index={chapterIndex}
+                  worldId={worldId}
+                  locations={locations}
+                  accent={accent}
+                  canEdit={canEdit}
+                  hasActiveFilters={hasActiveFilters}
+                  deletingImage={deleteImageMutation.isPending}
+                  onEditEpoch={(ep) => {
+                    setEditingEpoch(ep)
+                    setEpochDialog(true)
+                  }}
+                  onCloseEpoch={setCloseEpoch}
+                  onDeleteEpoch={deleteEpoch}
+                  onAddEvent={openNew}
+                  onDeleteImage={(id) => deleteImageMutation.mutate(id)}
+                  onCopyCoords={copyCoords}
+                  onEditEvent={openEdit}
+                  onDeleteEvent={deleteEvent}
+                />
+              ))}
+            </>
           )}
         </div>
       )}

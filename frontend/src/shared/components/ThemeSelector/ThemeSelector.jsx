@@ -184,11 +184,6 @@ export default function ThemeSelector({
                 {theme.tagline && (
                   <span className={styles.optionTagline}>{theme.tagline}</span>
                 )}
-                <span className={styles.swatches} aria-hidden="true">
-                  <span className={styles.swatch} style={{ background: theme.accentRed }} />
-                  <span className={styles.swatch} style={{ background: theme.accentGreen }} />
-                  <span className={styles.swatch} style={{ background: theme.cover }} />
-                </span>
               </span>
 
               {selected && (

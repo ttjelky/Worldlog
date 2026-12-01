@@ -13,12 +13,12 @@ class World(models.Model):
     cover_image = models.ImageField(upload_to='world_covers/', blank=True, null=True)
 
     class StockCover(models.TextChoices):
-        FROZEN_SHIPWRECK = 'frozen-shipwreck', 'Крижаний берег'
-        ANCIENT_RUINS = 'ancient-ruins', 'Давні руїни'
+        FROZEN_SHIPWRECK = 'frozen-shipwreck', 'Крижаний корабель'
+        ANCIENT_RUINS = 'ancient-ruins', 'Моховий ліс'
         DEEP_PORTAL = 'deep-portal', 'Глибинний портал'
-        RAINY_TOWERS = 'rainy-towers', 'Вежі під дощем'
+        RAINY_TOWERS = 'rainy-towers', 'Дощові рівнини'
         BIRCH_FOREST = 'birch-forest', 'Березовий гай'
-        SKY_TEMPLE = 'sky-temple', 'Небесний храм'
+        SKY_TEMPLE = 'sky-temple', 'Вежа'
         MANGROVE_SWAMP = 'mangrove-swamp', 'Мангрові хащі'
         MOONLIT_LAKE = 'moonlit-lake', 'Місячне озеро'
         SUNSET_SWAMP = 'sunset-swamp', 'Захід над болотом'
@@ -38,11 +38,10 @@ class World(models.Model):
         CHERRY_GROVE = 'cherry_grove', 'Вишнева роща'
         SKIES = 'skies', 'Небеса'
         DESERT = 'desert', 'Пустеля'
-        WARM_OCEAN = 'warm_ocean', 'Океан'
         PALE_GARDEN = 'pale_garden', 'Блідий сад'
 
     theme = models.CharField(
-        max_length=20, choices=Theme.choices, default=Theme.SULFUR_CAVES
+        max_length=20, choices=Theme.choices, default=Theme.PALE_GARDEN
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

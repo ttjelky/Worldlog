@@ -69,7 +69,7 @@ describe('world themes', () => {
     expect(darkStyle.colorScheme).toBe('dark')
   })
 
-  it('meets WCAG AA (>= 4.5:1) contrast for white text on card accents across all 9 biomes', () => {
+  it('meets WCAG AA (>= 4.5:1) contrast for white text on card accents across all biomes', () => {
     for (const theme of Object.values(WORLD_THEMES)) {
       expect(
         contrastRatio('#ffffff', theme.accentRed),

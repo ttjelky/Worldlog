@@ -9,14 +9,9 @@
   visibility: hidden;
 }
 
-/* Ця крос-фейд анімація вмикається лише в короткій "fading"-фазі — ПІСЛЯ
-   того, як модалка вже повністю стиснулась і завмерла на своєму місці
-   (.modalClosing нижче завершився). До того картка лишається прихованою
-   через visibility:hidden вище, тому рух і розчинення ніколи не
-   накладаються одне на одне — немає ефекту "телепорту". */
 .wrapper.isClosing {
   visibility: visible;
-  animation: wrapperFadeIn 0.16s ease-out forwards;
+  animation: wrapperFadeIn 0.1s ease-out forwards;
 }
 
 @keyframes wrapperFadeIn {
@@ -89,11 +84,12 @@
   align-items: center;
   justify-content: center;
   padding: 24px;
-  animation: backdropIn 0.35s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  overscroll-behavior: contain;
+  animation: backdropIn 0.3s cubic-bezier(0.32, 0.72, 0, 1) forwards;
 }
 
 .backdropClosing {
-  animation: backdropOut 0.35s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  animation: backdropOut 0.28s cubic-bezier(0.32, 0.72, 0, 1) forwards;
 }
 
 /* ---------- Modal ---------- */
@@ -106,16 +102,23 @@
   z-index: 1001;
   border-radius: 32px;
   overflow: visible;
+  outline: none;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
   transform-origin: var(--origin-x) var(--origin-y);
-  animation: modalExpand 0.35s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  animation: modalExpand 0.3s cubic-bezier(0.32, 0.72, 0, 1) forwards;
   width: var(--origin-w);
   height: var(--origin-h);
   top: var(--origin-y);
   left: var(--origin-x);
   max-height: calc(100vh - 48px);
   max-width: calc(100vw - 48px);
+  overscroll-behavior: contain;
   will-change: width, height, top, left, transform;
+}
+
+.modal:focus,
+.modal:focus-visible {
+  outline: none;
 }
 
 .modalWide {
@@ -127,7 +130,7 @@
   --expanded-h: min(720px, calc(100vh - 48px));
 }
 
-/* ---------- Керування модалкою (повний екран + закриття) ---------- */
+/* ---------- Керування модалкою (повний екран на ПК, закриття на телефоні) ---------- */
 
 .modalControls {
   position: absolute;
@@ -137,6 +140,12 @@
   align-items: center;
   gap: 8px;
   z-index: 6;
+  transition: opacity 0.14s ease;
+}
+
+.modalControlsHidden {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .fullBtn,
@@ -178,34 +187,40 @@
 }
 
 .modalFullIn {
-  animation: modalFullIn 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  animation: modalFullIn 0.28s cubic-bezier(0.32, 0.72, 0, 1) forwards;
   max-width: none;
   max-height: none;
 }
 
 .modalFullOut {
-  animation: modalFullOut 0.28s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  animation: modalFullOut 0.26s cubic-bezier(0.32, 0.72, 0, 1) forwards;
   max-width: none;
   max-height: none;
 }
 
-.modalFullIn .modalContent,
-.modalFullOut .modalContent {
+.modalFullIn .modalContent {
   border-radius: 28px 28px 0 0;
 }
 
-.modalClosing {
-  animation: modalCollapse 0.35s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+.modalFullOut .modalContent {
+  border-radius: 32px;
 }
 
-/* Фаза 2: короткий crossfade, вмикається лише коли форма вже завмерла на
-   фінальному місці (.modalClosing лишається застосованим, щоб заморожений
-   forwards-стан розміру/позиції/border-radius не "відпускався"). Тут
-   анімується лише opacity — через transition, а не keyframes, щоб не
-   конкурувати з уже застосованою анімацією форми за ту саму властивість. */
+.modalClosing {
+  max-width: none;
+  max-height: none;
+  pointer-events: none;
+  animation: modalCollapse 0.28s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+}
+
+.modalClosingMeasured {
+  animation: modalCollapseMeasured 0.28s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+}
+
+/* Коротка фаза зникнення оболонки вже після повернення на слот */
 .modalFadingOut {
   opacity: 0;
-  transition: opacity 0.16s ease-out;
+  transition: opacity 0.1s ease-out;
 }
 
 /* ---------- Modal content ---------- */
@@ -216,6 +231,11 @@
   overflow-y: auto;
   border-radius: 32px;
   scrollbar-width: none;
+  transition: border-radius 0.26s ease, opacity 0.15s ease;
+}
+
+.modalContentFading {
+  opacity: 0;
 }
 
 .modalContent::-webkit-scrollbar {
@@ -247,7 +267,7 @@
     top: var(--origin-y);
     left: var(--origin-x);
     transform: none;
-    border-radius: 32px;
+    border-radius: 28px;
     opacity: 1;
   }
   to {
@@ -276,11 +296,30 @@
     top: var(--origin-y);
     left: var(--origin-x);
     transform: none;
-    border-radius: 32px;
+    border-radius: 28px;
   }
 }
 
-/* Звичайна модалка -> на весь екран (12px з боків, 64px зверху, низ до краю) */
+@keyframes modalCollapseMeasured {
+  from {
+    width: var(--close-from-w);
+    height: var(--close-from-h);
+    top: var(--close-from-y);
+    left: var(--close-from-x);
+    transform: none;
+    border-radius: 32px;
+  }
+  to {
+    width: var(--origin-w);
+    height: var(--origin-h);
+    top: var(--origin-y);
+    left: var(--origin-x);
+    transform: none;
+    border-radius: 28px;
+  }
+}
+
+/* Звичайна модалка -> на весь екран (64px зверху, низ до краю) */
 @keyframes modalFullIn {
   from {
     width: var(--expanded-w);

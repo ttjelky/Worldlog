@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Button,
@@ -109,6 +109,7 @@ export default function TodosSection({ worldId, accent, userRole }) {
   const [composerFocused, setComposerFocused] = useState(false)
   const [dueAnchor, setDueAnchor] = useState(null)
   const [priorityAnchor, setPriorityAnchor] = useState(null)
+  const composerRef = useRef(null)
   const titleInputRef = useRef(null)
 
   const todosKey = queryKeys.todos(worldId)
@@ -290,36 +291,59 @@ export default function TodosSection({ worldId, accent, userRole }) {
         due_date,
         is_done: false,
       }),
-    onSuccess: () => {
+    onSuccess: (_res, variables) => {
       setQuickTitle('')
       setQuickPriority('medium')
       setQuickDueDate('')
       qc.invalidateQueries({ queryKey: todosKey })
       qc.invalidateQueries({ queryKey: worldKey })
-      titleInputRef.current?.focus()
+      if (variables?.keepFocus !== false) {
+        titleInputRef.current?.focus()
+      } else {
+        setComposerFocused(false)
+      }
     },
     onError: (e) => {
       const data = e.response?.data
       notify(data?.title?.[0] || data?.due_date?.[0] || data?.detail || 'Не вдалося додати завдання')
     },
   })
+
+  const createQuickTodo = useCallback(
+    ({ keepFocus = true } = {}) => {
+      const title = quickTitle.trim()
+      if (!title || quickAddMutation.isPending) return false
+      const fallbackCalendarDue =
+        viewMode === 'calendar'
+          ? dateFilter === 'tomorrow'
+            ? localTomorrow
+            : dateFilter && dateFilter !== 'today'
+              ? dateFilter
+              : localToday
+          : null
+      quickAddMutation.mutate({
+        title,
+        priority: quickPriority,
+        due_date: quickDueDate || fallbackCalendarDue,
+        keepFocus,
+      })
+      return true
+    },
+    [
+      quickTitle,
+      quickPriority,
+      quickDueDate,
+      viewMode,
+      dateFilter,
+      localToday,
+      localTomorrow,
+      quickAddMutation,
+    ],
+  )
+
   const submitQuickTodo = (e) => {
     e.preventDefault()
-    const title = quickTitle.trim()
-    if (!title || quickAddMutation.isPending) return
-    const fallbackCalendarDue =
-      viewMode === 'calendar'
-        ? dateFilter === 'tomorrow'
-          ? localTomorrow
-          : dateFilter && dateFilter !== 'today'
-            ? dateFilter
-            : localToday
-        : null
-    quickAddMutation.mutate({
-      title,
-      priority: quickPriority,
-      due_date: quickDueDate || fallbackCalendarDue,
-    })
+    createQuickTodo({ keepFocus: true })
   }
 
   const composerExpanded =
@@ -329,6 +353,24 @@ export default function TodosSection({ worldId, accent, userRole }) {
     quickPriority !== 'medium' ||
     Boolean(dueAnchor) ||
     Boolean(priorityAnchor)
+
+  // Клік за межами поля нової задачі: якщо введено текст і не відкриті поповери
+  // дедлайну / пріоритету — автоматично додаємо задачу до списку.
+  useEffect(() => {
+    if (!composerExpanded) return undefined
+    const handleOutsidePointerDown = (e) => {
+      if (dueAnchor || priorityAnchor) return
+      const formEl = composerRef.current
+      if (!formEl || formEl.contains(e.target)) return
+      if (quickTitle.trim()) {
+        createQuickTodo({ keepFocus: false })
+      } else {
+        setComposerFocused(false)
+      }
+    }
+    document.addEventListener('pointerdown', handleOutsidePointerDown)
+    return () => document.removeEventListener('pointerdown', handleOutsidePointerDown)
+  }, [composerExpanded, dueAnchor, priorityAnchor, quickTitle, createQuickTodo])
 
   const [quickPriorityDot, quickPriorityLabel] = priorities[quickPriority] || priorities.medium
 
@@ -390,6 +432,7 @@ export default function TodosSection({ worldId, accent, userRole }) {
 
       {canEdit && (
         <form
+          ref={composerRef}
           className={`${styles.inlineComposer} ${composerExpanded ? styles.inlineComposerActive : ''}`}
           onSubmit={submitQuickTodo}
           onFocus={() => setComposerFocused(true)}
@@ -430,41 +473,49 @@ export default function TodosSection({ worldId, accent, userRole }) {
               disabled={quickAddMutation.isPending}
             />
           </div>
-          {composerExpanded && (
-            <div className={styles.inlineToolbar}>
-              <button
-                type="button"
-                className={`${styles.inlinePickerBtn} ${quickDueDate ? styles.inlinePickerBtnActive : ''}`}
-                aria-label="Обрати дедлайн"
-                aria-expanded={Boolean(dueAnchor)}
-                onClick={(e) => setDueAnchor(e.currentTarget)}
-              >
-                <CalendarTodayIcon sx={{ fontSize: 13 }} />
-                <span>{formatDueTriggerLabel(quickDueDate)}</span>
-                <KeyboardArrowDownIcon sx={{ fontSize: 15 }} />
-              </button>
+          <div
+            className={`${styles.inlineToolbarCollapse} ${composerExpanded ? styles.inlineToolbarCollapseOpen : ''}`}
+            aria-hidden={!composerExpanded}
+          >
+            <div className={styles.inlineToolbarInner}>
+              <div className={styles.inlineToolbar}>
+                <button
+                  type="button"
+                  tabIndex={composerExpanded ? 0 : -1}
+                  className={`${styles.inlinePickerBtn} ${quickDueDate ? styles.inlinePickerBtnActive : ''}`}
+                  aria-label="Обрати дедлайн"
+                  aria-expanded={Boolean(dueAnchor)}
+                  onClick={(e) => setDueAnchor(e.currentTarget)}
+                >
+                  <CalendarTodayIcon sx={{ fontSize: 13 }} />
+                  <span>{formatDueTriggerLabel(quickDueDate)}</span>
+                  <KeyboardArrowDownIcon sx={{ fontSize: 15 }} />
+                </button>
 
-              <button
-                type="button"
-                className={`${styles.inlinePickerBtn} ${quickPriority !== 'medium' ? styles.inlinePickerBtnActive : ''}`}
-                aria-label="Обрати пріоритет"
-                aria-expanded={Boolean(priorityAnchor)}
-                onClick={(e) => setPriorityAnchor(e.currentTarget)}
-              >
-                <span className={styles.priorityDot} style={{ background: quickPriorityDot }} />
-                <span>{quickPriorityLabel}</span>
-                <KeyboardArrowDownIcon sx={{ fontSize: 15 }} />
-              </button>
+                <button
+                  type="button"
+                  tabIndex={composerExpanded ? 0 : -1}
+                  className={`${styles.inlinePickerBtn} ${quickPriority !== 'medium' ? styles.inlinePickerBtnActive : ''}`}
+                  aria-label="Обрати пріоритет"
+                  aria-expanded={Boolean(priorityAnchor)}
+                  onClick={(e) => setPriorityAnchor(e.currentTarget)}
+                >
+                  <span className={styles.priorityDot} style={{ background: quickPriorityDot }} />
+                  <span>{quickPriorityLabel}</span>
+                  <KeyboardArrowDownIcon sx={{ fontSize: 15 }} />
+                </button>
 
-              <button
-                type="submit"
-                className={styles.inlineSubmitBtn}
-                disabled={!quickTitle.trim() || quickAddMutation.isPending}
-              >
-                Додати
-              </button>
+                <button
+                  type="submit"
+                  tabIndex={composerExpanded ? 0 : -1}
+                  className={styles.inlineSubmitBtn}
+                  disabled={!quickTitle.trim() || quickAddMutation.isPending}
+                >
+                  Додати
+                </button>
+              </div>
             </div>
-          )}
+          </div>
 
           <Popover
             open={Boolean(dueAnchor)}

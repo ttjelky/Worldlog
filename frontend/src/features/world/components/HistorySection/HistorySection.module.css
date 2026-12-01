@@ -1,41 +1,340 @@
 /* Ширина модалки історії: між wide і extraWide */
 :global(.wl-history-modal.wl-history-modal) {
   --expanded-w: min(960px, calc(100vw - 48px));
+  --expanded-h: min(640px, calc(100vh - 48px));
 }
 
 .timeline {
   position: relative;
-  padding-left: 4px;
+  padding-left: 2px;
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 20px;
 }
 
 .timelineFull {
   max-height: none;
 }
 
-/* ---- Тулбар: кнопки ліворуч, міні-статистика праворуч ---- */
-.toolbar {
+/* ---- Тулбар розгорнутої історії ---- */
+.toolbarWrap {
   display: flex;
-  flex-direction: row;
-  /* Стати завжди рівно з кнопками, яка б ті не мали висоту */
-  align-items: stretch;
-  gap: 16px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 12px;
   margin-bottom: 16px;
 }
 
-.toolbar .filters {
-  order: 1;
-  flex: 1 1 320px;
+/* Компактна смужка статистики (4 рівні тональні плитки) */
+.statsGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.statTile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--card-tile);
   min-width: 0;
+}
+
+.statIconBox {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--card-accent-soft);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+:global([data-theme='dark']) .statIconBox {
+  color: color-mix(in srgb, var(--accent) 55%, #ffffff);
+}
+
+.statIcon {
+  width: 16px !important;
+  height: 16px !important;
+}
+
+.statCopy {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.statValue {
+  font-weight: 800;
+  font-size: 18px;
+  color: var(--card-ink);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.statLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--card-muted);
+  white-space: nowrap;
+}
+
+/* Ряд керування: перемикач розділів зліва + фільтри/дії справа */
+.controlsBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.segmentGroup {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--card-tile);
+}
+
+.segmentBtn {
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--card-muted);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 14px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.segmentBtn:hover {
+  color: var(--card-ink);
+}
+
+.segmentBtnActive {
+  background: var(--accent);
+  color: var(--card-on-accent);
+}
+
+.segmentBtnActive:hover {
+  color: var(--card-on-accent);
+}
+
+.controlActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.controlPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 13px;
+  border: none;
+  border-radius: 999px;
+  background: var(--card-tile);
+  color: var(--card-ink);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.controlPill:hover {
+  background: var(--card-tile-hover);
+}
+
+.controlPillActive {
+  background: var(--accent);
+  color: var(--card-on-accent);
+}
+
+.controlPillActive:hover {
+  background: var(--accent);
+  color: var(--card-on-accent);
+}
+
+.controlPillAccent {
+  background: var(--card-accent-soft);
+  color: var(--accent);
+}
+
+:global([data-theme='dark']) .controlPillAccent {
+  color: color-mix(in srgb, var(--accent) 50%, #ffffff);
+}
+
+.controlPillAccent:hover {
+  background: var(--card-accent-soft-hover);
+}
+
+.controlIcon {
+  width: 15px !important;
+  height: 15px !important;
+  flex-shrink: 0;
+}
+
+/* Пошук + чіпи типів подій */
+.searchFilterRow {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.searchFilterRow .rowSearch {
+  width: 100%;
   margin-bottom: 0;
 }
 
-.toolbar .statsRow {
-  order: 2;
-  margin-bottom: 0;
+.typeChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.typeChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--card-muted);
+  background: var(--card-tile);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.typeChip:hover {
+  background: var(--card-tile-hover);
+  color: var(--card-ink);
+}
+
+.typeChipActive {
+  background: var(--accent);
+  color: var(--card-on-accent);
+}
+
+.typeChipActive:hover {
+  background: var(--accent);
+  color: var(--card-on-accent);
+}
+
+.typeChipDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.countNote {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--card-muted);
+}
+
+/* Порожній стан літопису */
+.emptyCard {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+  padding: 36px 24px;
+  border-radius: 22px;
+  background: var(--card-tile);
+}
+
+.emptyIconWrap {
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: var(--card-accent-soft);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+:global([data-theme='dark']) .emptyIconWrap {
+  color: color-mix(in srgb, var(--accent) 55%, #ffffff);
+}
+
+.emptyTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--card-ink);
+}
+
+.emptyDesc {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--card-muted);
+  max-width: 44ch;
+}
+
+.emptyActions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.emptyPrimaryBtn {
+  background: var(--accent) !important;
+  color: var(--card-on-accent) !important;
+  border-radius: 999px !important;
+  text-transform: none !important;
+  font-family: inherit !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  padding: 6px 16px !important;
+  box-shadow: none !important;
+}
+
+.emptyPrimaryBtn:hover {
+  filter: brightness(0.92);
+}
+
+/* Банер створення першого розділу, коли події вже є */
+.epochBanner {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--card-tile);
+}
+
+.epochBannerText {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--card-muted);
 }
 
 /* Повноекранний режим: розділ на всю ширину, події змійкою */
@@ -55,146 +354,10 @@
   min-width: 0;
 }
 
-.typeChips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 12px;
-}
-
-/* Пошук і фільтри за типом — в один ряд */
-.searchFilterRow {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  flex-wrap: wrap;
-  margin-bottom: 12px;
-}
-
-.searchFilterRow .rowSearch {
-  flex: 1 1 220px;
-  min-width: 0;
-  display: flex;
-  margin-bottom: 0;
-}
-
-.searchFilterRow .typeChips {
-  flex: 3 1 320px;
-  margin-bottom: 0;
-}
-
-.typeChip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border: none;
-  border-radius: 16px;
-  padding: 12px 14px;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  color: color-mix(in srgb, white 85%, var(--accent, #1d1a22));
-  background: color-mix(in srgb, white 16%, var(--accent, #1d1a22));
-  cursor: pointer;
-  transition:
-    background 0.15s ease,
-    color 0.15s ease,
-    border-radius 0.25s ease-out;
-}
-
-.typeChip:hover {
-  background: color-mix(in srgb, white 26%, var(--accent, #1d1a22));
-  color: var(--card-ink);
-}
-
-.typeChipActive {
-  background: var(--accent);
-  border-radius: 26px;
-  color: #ffffff;
-}
-
-.typeChipActive:hover {
-  background: var(--accent);
-  color: #ffffff;
-}
-
 @media (max-width: 900px) {
   .timelineWide {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-
-/* ---- Статистика: міні-смужка ---- */
-.statsRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 16px;
-}
-
-.stat {
-  position: relative;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  padding: 0 14px;
-  height: auto;
-  align-self: stretch;
-  border-radius: 999px;
-  box-shadow: none;
-  background: color-mix(in srgb, black 18%, var(--accent, #1d1a22));
-  text-align: left;
-  overflow: hidden;
-}
-
-.statIcon {
-  width: 16px !important;
-  height: 16px !important;
-  color: color-mix(in srgb, white 85%, var(--accent, #1d1a22));
-  flex-shrink: 0;
-}
-
-.statValue {
-  font-weight: 800;
-  font-size: 18px;
-  color: var(--card-ink);
-  line-height: 1;
-}
-
-.statLabel {
-  font-size: 11px;
-  font-weight: 600;
-  color: color-mix(in srgb, white 72%, var(--accent, #1d1a22));
-}
-
-/* ---- Фільтри ---- */
-.filters {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 16px;
-}
-
-.epochFilterButton {
-  border-radius: 999px !important;
-  border: none !important;
-  color: var(--card-ink) !important;
-  background: color-mix(in srgb, var(--accent, #1d1a22) 38%, #000000) !important;
-  text-transform: none !important;
-  font-size: 12.5px !important;
-  font-weight: 600 !important;
-}
-
-.epochFilterButton:hover {
-  background: color-mix(in srgb, var(--accent, #1d1a22) 50%, #000000) !important;
-}
-
-.epochFilterButtonActive {
-  color: var(--card-ink) !important;
-  background: color-mix(in srgb, var(--accent, var(--page-active-bg, #1d1a22)) 72%, #000000) !important;
 }
 
 /* ---- Розділи ---- */
@@ -202,17 +365,14 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  /* Контейнер для container query: вузька картка сама складає
-     літопис в односторонню стрічку */
   container-type: inline-size;
 }
 
-/* Розділ: номер і назва в один ряд */
 .epochHeader {
   background: transparent;
   border: none;
   border-radius: 0;
-  padding: 10px 0 12px;
+  padding: 8px 0 10px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -223,22 +383,23 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 16px;
+  gap: 14px;
   width: 100%;
-  margin-bottom: 0;
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  color: var(--card-ink);
+  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--card-muted);
 }
 
 .chapterKicker::before,
 .chapterKicker::after {
   content: '';
   height: 1px;
-  width: min(140px, 20vw);
+  width: min(120px, 18vw);
   flex-shrink: 0;
-  background: color-mix(in srgb, white 25%, var(--accent, #1d1a22));
+  background: var(--card-border-strong);
 }
 
 /* Події поза розділами — тонкий розділювач */
@@ -246,10 +407,10 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 6px 0 2px;
-  font-size: 13px;
+  margin: 4px 0 2px;
+  font-size: 12.5px;
   font-weight: 700;
-  color: color-mix(in srgb, white 50%, var(--accent, #1d1a22));
+  color: var(--card-muted);
 }
 
 .noneDivider::before,
@@ -257,7 +418,7 @@
   content: '';
   flex: 1;
   height: 1px;
-  background: color-mix(in srgb, white 15%, var(--accent, #1d1a22));
+  background: var(--card-border);
 }
 
 .epochTopRow {
@@ -274,7 +435,7 @@
 
 .epochName {
   font-weight: 800;
-  font-size: clamp(26px, 4vw, 36px);
+  font-size: clamp(22px, 3.2vw, 30px);
   letter-spacing: -0.02em;
   line-height: 1.15;
   color: var(--card-ink);
@@ -287,7 +448,7 @@
   flex-shrink: 0;
   margin-left: auto;
   margin-right: auto;
-  margin-top: 12px;
+  margin-top: 10px;
 }
 
 .epochCloseBtn {
@@ -295,28 +456,29 @@
   border: none !important;
   border-radius: 999px !important;
   text-transform: none !important;
+  font-family: inherit !important;
   font-size: 12px !important;
   font-weight: 600 !important;
   padding: 4px 12px !important;
-  background: color-mix(in srgb, white 8%, var(--accent, #1d1a22));
+  background: var(--card-tile) !important;
 }
 
 .epochCloseBtn:hover {
-  background: color-mix(in srgb, white 16%, var(--accent, #1d1a22)) !important;
+  background: var(--card-tile-hover) !important;
 }
 
 .epochDeleteBtn {
-  color: color-mix(in srgb, white 70%, var(--accent, #1d1a22)) !important;
+  color: var(--card-muted) !important;
 }
 
 .epochDeleteBtn:hover {
-  background: color-mix(in srgb, white 14%, var(--accent, #1d1a22)) !important;
+  background: var(--card-tile) !important;
   color: var(--card-ink) !important;
 }
 
 .epochMeta {
-  font-size: 12px;
-  color: color-mix(in srgb, white 60%, var(--accent, #1d1a22));
+  font-size: 12.5px;
+  color: var(--card-muted);
   margin-top: 6px;
   display: flex;
   justify-content: center;
@@ -325,29 +487,30 @@
 }
 
 .epochDesc {
-  font-size: 13px;
-  color: color-mix(in srgb, white 72%, var(--accent, #1d1a22));
+  font-size: 13.5px;
+  color: var(--card-muted);
   margin: 6px 0 0;
   text-align: center;
   max-width: 62ch;
 }
 
-.epochEmpty {
-  margin-bottom: 8px;
-}
-
 .epochBtn {
-  color: var(--card-ink) !important;
-  background: color-mix(in srgb, white 14%, var(--accent, #1d1a22)) !important;
+  color: var(--accent) !important;
+  background: var(--card-accent-soft) !important;
   border-radius: 999px !important;
   text-transform: none !important;
-  font-size: 12.5px !important;
+  font-family: inherit !important;
+  font-size: 13px !important;
   font-weight: 600 !important;
-  margin-top: 8px;
+  padding: 6px 16px !important;
+}
+
+:global([data-theme='dark']) .epochBtn {
+  color: color-mix(in srgb, var(--accent) 50%, #ffffff) !important;
 }
 
 .epochBtn:hover {
-  background: color-mix(in srgb, white 24%, var(--accent, #1d1a22)) !important;
+  background: var(--card-accent-soft-hover) !important;
 }
 
 .epochEmptyState {
@@ -356,9 +519,9 @@
   align-items: center;
   text-align: center;
   gap: 8px;
-  padding: 14px 18px;
-  border-radius: 14px;
-  background: color-mix(in srgb, white 6%, var(--accent, #1d1a22));
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: var(--card-tile);
 }
 
 .epochBlock > .epochEmptyText {
@@ -368,20 +531,26 @@
 .epochEmptyText {
   margin: 0;
   font-size: 13px;
-  color: color-mix(in srgb, white 60%, var(--accent, #1d1a22));
+  color: var(--card-muted);
 }
 
 .epochEmptyBtn {
-  color: var(--card-ink) !important;
-  background: color-mix(in srgb, white 14%, var(--accent, #1d1a22)) !important;
+  color: var(--accent) !important;
+  background: var(--card-accent-soft) !important;
   border-radius: 999px !important;
   text-transform: none !important;
+  font-family: inherit !important;
   font-size: 12.5px !important;
   font-weight: 600 !important;
+  padding: 5px 14px !important;
+}
+
+:global([data-theme='dark']) .epochEmptyBtn {
+  color: color-mix(in srgb, var(--accent) 50%, #ffffff) !important;
 }
 
 .epochEmptyBtn:hover {
-  background: color-mix(in srgb, white 24%, var(--accent, #1d1a22)) !important;
+  background: var(--card-accent-soft-hover) !important;
 }
 
 .epochTimeline {
@@ -389,9 +558,7 @@
   padding-left: 46px;
 }
 
-/* Літопис у повноекранному режимі: розділ на всю ширину, події чергуються
-   ліворуч/праворуч від центрального хребта. Кожен ряд — subgrid
-   (картка | хребет | картка), усі позиції задані явно. */
+/* Літопис у широкому режимі: події чергуються ліворуч/праворуч від центрального хребта */
 .timelineWide .epochTimeline {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr);
@@ -461,15 +628,11 @@
   margin-bottom: 14px;
 }
 
-/* Картка ліворуч від хребта: дзеркалимо рядок — дата до лінії,
-   дії на зовнішній край. DOM-порядок не чіпаємо (a11y/фокус).
-   Тільки коли хребет реально по центру (широкий контейнер). */
 @container (min-width: 601px) {
   .timelineWide .event:nth-child(odd) .eventHeader {
     flex-direction: row-reverse;
   }
 
-  /* Вміст — теж до хребта: текст праворуч, ряди навпаки */
   .timelineWide .event:nth-child(odd) .eventLeft {
     text-align: right;
   }
@@ -487,20 +650,6 @@
   }
 }
 
-/* Широкий контейнер: велика книжкова глава */
-@container (min-width: 601px) {
-  .timelineWide .chapterKicker {
-    font-size: clamp(30px, 4.5vw, 48px);
-    font-weight: 400;
-    letter-spacing: -0.06em;
-  }
-
-  .timelineWide .epochName {
-    font-size: clamp(32px, 5vw, 46px);
-  }
-}
-
-/* Вузький контейнер (міні-картка): одностороння стрічка зліва */
 @container (max-width: 600px) {
   .timelineWide .epochTimeline {
     grid-template-columns: minmax(0, 1fr);
@@ -522,12 +671,8 @@
     margin-left: 52px;
   }
 
-  .timelineWide .chapterKicker {
-    font-size: 20px;
-  }
-
   .timelineWide .epochName {
-    font-size: 22px;
+    font-size: 20px;
   }
 }
 
@@ -556,7 +701,7 @@
   bottom: 0;
   width: 3px;
   transform: translateX(-50%);
-  background: color-mix(in srgb, white 28%, var(--accent, #1d1a22));
+  background: var(--card-border-strong);
   border-radius: 999px;
   z-index: 1;
 }
@@ -578,20 +723,22 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 0 0 4px color-mix(in srgb, white 14%, var(--accent, #1d1a22));
+  box-shadow: 0 0 0 4px var(--card-bg);
 }
 
 .nodeIcon {
   width: 16px !important;
   height: 16px !important;
-  color: var(--card-ink);
+  color: #ffffff;
 }
 
 .nodeImportant {
   width: 36px;
   height: 36px;
   margin-top: 7px;
-  box-shadow: 0 0 0 5px color-mix(in srgb, white 24%, var(--accent, #1d1a22)), 0 0 16px var(--type-color, #e8855a);
+  box-shadow:
+    0 0 0 4px var(--card-bg),
+    0 0 14px color-mix(in srgb, var(--type-color, #e8855a) 55%, transparent);
 }
 
 .nodeImportant .nodeIcon {
@@ -606,13 +753,15 @@
 }
 
 .eventCard {
-  border-radius: 22px;
+  border-radius: 20px;
   padding: 14px 16px;
-  background: color-mix(in srgb, white 10%, var(--accent, #1d1a22));
+  background: var(--card-tile);
+  border: 1px solid var(--card-border);
 }
 
 .eventCardImportant {
-  background: color-mix(in srgb, white 20%, var(--accent, #1d1a22));
+  background: var(--card-tile-strong);
+  border-color: var(--card-border-strong);
 }
 
 /* Скелетони, доки їде список подій */
@@ -623,13 +772,13 @@
 }
 
 .skeletonCard {
-  height: 120px;
-  border-radius: 22px;
+  height: 108px;
+  border-radius: 20px;
   background: linear-gradient(
     90deg,
-    color-mix(in srgb, white 8%, var(--accent, #1d1a22)) 25%,
-    color-mix(in srgb, white 18%, var(--accent, #1d1a22)) 50%,
-    color-mix(in srgb, white 8%, var(--accent, #1d1a22)) 75%
+    var(--card-tile) 25%,
+    var(--card-tile-hover) 50%,
+    var(--card-tile) 75%
   );
   background-size: 400px 100%;
   animation: historyShimmer 1.5s ease-in-out infinite;
@@ -661,10 +810,15 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 12px;
-  border-radius: 12px;
-  background: color-mix(in srgb, white 8%, var(--accent, #1d1a22));
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: var(--card-tile);
   min-width: 0;
+  transition: background 0.15s ease;
+}
+
+.miniRow:hover {
+  background: var(--card-tile-hover);
 }
 
 .miniDot {
@@ -678,7 +832,7 @@
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
-  color: color-mix(in srgb, white 62%, var(--accent, #1d1a22));
+  color: var(--card-muted);
 }
 
 .miniTitle {
@@ -687,7 +841,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--card-ink);
 }
@@ -714,13 +868,13 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-width: 54px;
+  min-width: 52px;
   padding-top: 2px;
   flex-shrink: 0;
 }
 
 .dateDay {
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.02em;
@@ -731,7 +885,7 @@
   margin-top: 2px;
   font-size: 11px;
   font-weight: 700;
-  color: color-mix(in srgb, white 62%, var(--accent, #1d1a22));
+  color: var(--card-muted);
 }
 
 .dateGameDay {
@@ -739,7 +893,7 @@
   font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
-  color: color-mix(in srgb, white 50%, var(--accent, #1d1a22));
+  color: var(--card-subtle);
 }
 
 .eventMeta {
@@ -750,24 +904,29 @@
 }
 
 .importantPill {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
   padding: 2px 9px;
   border-radius: 999px;
-  background: color-mix(in srgb, #e8855a 32%, var(--accent, #1d1a22));
-  color: #f6b993;
+  background: color-mix(in srgb, #e8855a 20%, transparent);
+  color: #b44b1e;
+}
+
+:global([data-theme='dark']) .importantPill {
+  background: color-mix(in srgb, #e8855a 28%, transparent);
+  color: #ffb899;
 }
 
 .eventTitle {
   font-family: inherit;
-  font-weight: 800;
-  font-size: 20px;
-  letter-spacing: -0.02em;
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: -0.015em;
   color: var(--card-ink);
-  line-height: 1.2;
+  line-height: 1.25;
   flex: 1;
   min-width: 0;
-  margin-top: 6px;
+  margin-top: 4px;
 }
 
 /* Книжковий орнамент-розділювач між заголовком і текстом */
@@ -775,9 +934,9 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 10px 0 2px;
-  color: color-mix(in srgb, white 40%, var(--accent, #1d1a22));
-  font-size: 13px;
+  margin: 8px 0 2px;
+  color: var(--card-subtle);
+  font-size: 12px;
   line-height: 1;
 }
 
@@ -786,31 +945,31 @@
   content: '';
   height: 1px;
   flex: 1;
-  background: color-mix(in srgb, white 22%, var(--accent, #1d1a22));
+  background: var(--card-border);
 }
 
 .eventDesc {
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 1.55;
-  color: color-mix(in srgb, white 72%, var(--accent, #1d1a22));
-  margin: 8px 0 0;
+  color: var(--card-muted);
+  margin: 6px 0 0;
 }
 
 .eventExtras {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
   margin-top: 10px;
 }
 
 .eventExtras :global(.MuiIconButton-root) {
-  color: color-mix(in srgb, white 60%, var(--accent, #1d1a22));
+  color: var(--card-muted);
   padding: 4px;
 }
 
 .eventExtras :global(.MuiIconButton-root:hover) {
-  background: color-mix(in srgb, white 18%, var(--accent, #1d1a22));
+  background: var(--card-tile-hover);
   color: var(--card-ink);
 }
 
@@ -830,7 +989,7 @@
 
 .heroPhoto {
   width: 100%;
-  max-height: 110px;
+  max-height: 120px;
   aspect-ratio: 21 / 9;
   object-fit: cover;
   display: block;
@@ -845,7 +1004,7 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  background: color-mix(in srgb, white 20%, var(--accent, #1d1a22));
+  background: var(--card-accent-soft);
   color: var(--card-ink);
   font-size: 13px;
   font-weight: 800;
@@ -855,25 +1014,25 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 12px;
-  border-radius: 12px;
+  padding: 6px 11px;
+  border-radius: 999px;
   border: none;
-  background: color-mix(in srgb, white 8%, var(--accent, #1d1a22));
-  color: color-mix(in srgb, white 85%, var(--accent, #1d1a22));
+  background: var(--card-accent-soft);
+  color: var(--card-ink);
+  font-family: inherit;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition: background 0.15s ease;
 }
 
 .addPhotoBtn:hover {
-  background: color-mix(in srgb, white 16%, var(--accent, #1d1a22));
-  color: var(--card-ink);
+  background: var(--card-accent-soft-hover);
 }
 
 .addPhotoIcon {
-  width: 16px !important;
-  height: 16px !important;
+  width: 15px !important;
+  height: 15px !important;
 }
 
 .coordsPill {
@@ -883,30 +1042,25 @@
   font-family: inherit;
   font-size: 12px;
   font-weight: 600;
-  color: color-mix(in srgb, white 75%, var(--accent, #1d1a22));
+  color: var(--card-muted);
   padding: 4px 10px;
   border-radius: 999px;
-  background: color-mix(in srgb, black 18%, var(--accent, #1d1a22));
-  border: none;
+  background: var(--card-tile-hover);
+  border: 1px solid var(--card-border);
   cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
 }
 
 .coordsPill:hover {
   color: var(--card-ink);
-}
-
-.countNote {
-  margin: 0 0 10px;
-  font-size: 12px;
-  font-weight: 600;
-  color: color-mix(in srgb, white 60%, var(--accent, #1d1a22));
+  border-color: var(--card-border-strong);
 }
 
 .photoRemovedHint {
   margin: 4px 0 0;
   font-size: 12px;
   font-weight: 500;
-  color: color-mix(in srgb, white 65%, var(--accent, #1d1a22));
+  color: var(--card-muted);
 }
 
 .participants {
@@ -919,7 +1073,7 @@
 .participantChip {
   font-size: 11px !important;
   height: 24px !important;
-  background: color-mix(in srgb, white 13%, var(--accent, #1d1a22)) !important;
+  background: var(--card-accent-soft) !important;
   color: var(--card-ink) !important;
   border: none !important;
 }
@@ -929,7 +1083,7 @@
 }
 
 .participantChip :global(.MuiChip-deleteIcon) {
-  color: color-mix(in srgb, white 70%, var(--accent, #1d1a22));
+  color: var(--card-muted);
 }
 
 .rowActions {
@@ -941,13 +1095,13 @@
 }
 
 .rowActions :global(.MuiIconButton-root) {
-  color: color-mix(in srgb, white 60%, var(--accent, #1d1a22));
+  color: var(--card-muted);
   padding: 6px;
   border-radius: 10px;
 }
 
 .rowActions :global(.MuiIconButton-root:hover) {
-  background: color-mix(in srgb, white 18%, var(--accent, #1d1a22));
+  background: var(--card-tile-hover);
   color: var(--card-ink);
 }
 
@@ -1013,8 +1167,8 @@
   position: absolute;
   top: -8px;
   right: -8px;
-  background: #000000;
-  color: var(--card-ink);
+  background: #1d1a22;
+  color: #ffffff;
 }
 
 /* ---------- Форма: важливість + учасники в один ряд ---------- */
@@ -1029,8 +1183,6 @@
 .importantBtn {
   flex-shrink: 0;
   white-space: nowrap;
-  /* = висота MUI-інпута з кастомним бордером; не stretch, бо підказка
-     під селектом розтягує ряд */
   height: 58px;
   border: none;
   border-radius: 12px;
@@ -1054,11 +1206,9 @@
 }
 
 .importantBtnActive {
-  /* 30px > половини висоти — візуально та сама пігулка, але перехід
-     12 → 30 інтерполюється плавно, без стрибка через кламп */
   border-radius: 30px;
   background: var(--accent, #6f42c6);
-  color: var(--card-ink);
+  color: #ffffff;
 }
 
 .importantBtnActive:hover {
@@ -1079,7 +1229,6 @@
 }
 
 /* ---- Лайтбокс ---- */
-/* Фото в модалці ExpandableCard */
 .heroPhotoFull {
   width: auto;
   max-width: 100%;
@@ -1090,8 +1239,6 @@
   display: block;
 }
 
-/* Вікно рівно за розміром фото: перебиваємо фіксований бокс модалки.
-   Без анімацій — миттєве відкриття/закриття (див. проп instant). */
 .photoModal.photoModal {
   top: 50% !important;
   left: 50% !important;
@@ -1105,8 +1252,8 @@
 
 /* ---- Мобільна адаптивність ---- */
 @media (max-width: 760px) {
-  .statsRow {
-    gap: 8px;
+  .statsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .epochTimeline {
@@ -1117,7 +1264,6 @@
     margin-left: 48px;
   }
 
-  /* Вузько: літопис складається в односторонню стрічку */
   .timelineWide .epochTimeline {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1140,7 +1286,7 @@
 
   .epochEmptyState {
     margin-left: 0;
-    padding: 12px 14px;
+    padding: 14px;
   }
 
   .epochCloseBtn {

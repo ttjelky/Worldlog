@@ -10,12 +10,12 @@ export const STOCK_AVATARS = [
   "https://images.unsplash.com/photo-1564349683136-77e08dba1ef7?q=80&w=256&auto=format&fit=crop",
 ];
 export const STOCK_WORLD_COVER_ITEMS = [
-  { id: 'frozen-shipwreck', url: '/world-covers/frozen-shipwreck.jpg', label: 'Крижаний берег' },
-  { id: 'ancient-ruins', url: '/world-covers/ancient-ruins.jpg', label: 'Давні руїни' },
+  { id: 'frozen-shipwreck', url: '/world-covers/frozen-shipwreck.jpg', label: 'Крижаний корабель' },
+  { id: 'ancient-ruins', url: '/world-covers/ancient-ruins.jpg', label: 'Моховий ліс' },
   { id: 'deep-portal', url: '/world-covers/deep-portal.jpg', label: 'Глибинний портал' },
-  { id: 'rainy-towers', url: '/world-covers/rainy-towers.jpg', label: 'Вежі під дощем' },
+  { id: 'rainy-towers', url: '/world-covers/rainy-towers.jpg', label: 'Дощові рівнини' },
   { id: 'birch-forest', url: '/world-covers/birch-forest.jpg', label: 'Березовий гай' },
-  { id: 'sky-temple', url: '/world-covers/sky-temple.jpg', label: 'Небесний храм' },
+  { id: 'sky-temple', url: '/world-covers/sky-temple.jpg', label: 'Вежа' },
   { id: 'mangrove-swamp', url: '/world-covers/mangrove-swamp.jpg', label: 'Мангрові хащі' },
   { id: 'moonlit-lake', url: '/world-covers/moonlit-lake.jpg', label: 'Місячне озеро' },
   { id: 'sunset-swamp', url: '/world-covers/sunset-swamp.jpg', label: 'Захід над болотом' },

@@ -89,7 +89,7 @@ describe('ExpandableCard mobile close and filters (A2)', () => {
     expect(document.body.style.overflow).toBe('')
   })
 
-  it('toggles fullscreen icon between expand and exit on desktop and shows close button', () => {
+  it('toggles fullscreen icon between expand and exit on desktop and hides close button', () => {
     const origMatchMedia = window.matchMedia
     window.matchMedia = () => ({
       matches: false,
@@ -107,11 +107,11 @@ describe('ExpandableCard mobile close and filters (A2)', () => {
 
       fireEvent.click(screen.getByRole('button', { name: 'Розгорнути картку' }))
       const fullBtn = screen.getByRole('button', { name: 'На весь екран' })
-      expect(screen.getByRole('button', { name: 'Закрити' })).not.toBeNull()
+      expect(screen.queryByRole('button', { name: 'Закрити' })).toBeNull()
 
       fireEvent.click(fullBtn)
       expect(screen.getByRole('button', { name: 'Згорнути з повного екрана' })).not.toBeNull()
-      expect(screen.getByRole('button', { name: 'Закрити' })).not.toBeNull()
+      expect(screen.queryByRole('button', { name: 'Закрити' })).toBeNull()
     } finally {
       window.matchMedia = origMatchMedia
     }

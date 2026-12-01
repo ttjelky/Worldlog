@@ -1,7 +1,15 @@
-import { Button } from '@mui/material'
-import { AutoAwesome as AutoAwesomeIcon, Dangerous as DangerousIcon, Flag as FlagIcon, MenuBook as MenuBookIcon, Search as SearchIcon, Star as StarIcon, StarBorder as StarBorderIcon } from '../../../../shared/components/PixelIcon/icons'
+import {
+  Add as AddIcon,
+  AutoAwesome as AutoAwesomeIcon,
+  Dangerous as DangerousIcon,
+  Flag as FlagIcon,
+  MenuBook as MenuBookIcon,
+  Search as SearchIcon,
+  Star as StarIcon,
+  StarBorder as StarBorderIcon,
+} from '../../../../shared/components/PixelIcon/icons'
 import sharedStyles from '../shared/section.module.css'
-import { eventTypes } from './historyMeta'
+import { eventTypes, typeColors } from './historyMeta'
 import styles from './HistorySection.module.css'
 
 export default function HistoryToolbar({
@@ -23,57 +31,73 @@ export default function HistoryToolbar({
   onTypeFilterChange,
 }) {
   return (
-    <>
-      <div className={styles.toolbar}>
-        <div className={styles.statsRow}>
-          <div className={styles.stat}>
+    <div className={styles.toolbarWrap}>
+      <div className={styles.statsGrid} aria-label="Статистика літопису">
+        <div className={styles.statTile}>
+          <span className={styles.statIconBox} aria-hidden="true">
             <AutoAwesomeIcon className={styles.statIcon} />
+          </span>
+          <div className={styles.statCopy}>
             <span className={styles.statValue}>{stats.total}</span>
             <span className={styles.statLabel}>подій</span>
           </div>
-          <div className={styles.stat}>
+        </div>
+        <div className={styles.statTile}>
+          <span className={styles.statIconBox} aria-hidden="true">
             <DangerousIcon className={styles.statIcon} />
+          </span>
+          <div className={styles.statCopy}>
             <span className={styles.statValue}>{stats.bosses}</span>
             <span className={styles.statLabel}>босів</span>
           </div>
-          <div className={styles.stat}>
+        </div>
+        <div className={styles.statTile}>
+          <span className={styles.statIconBox} aria-hidden="true">
             <FlagIcon className={styles.statIcon} />
+          </span>
+          <div className={styles.statCopy}>
             <span className={styles.statValue}>{stats.important}</span>
             <span className={styles.statLabel}>важливих</span>
           </div>
-          <div className={styles.stat}>
+        </div>
+        <div className={styles.statTile}>
+          <span className={styles.statIconBox} aria-hidden="true">
             <MenuBookIcon className={styles.statIcon} />
+          </span>
+          <div className={styles.statCopy}>
             <span className={styles.statValue}>{stats.epochs}</span>
             <span className={styles.statLabel}>розділів</span>
           </div>
         </div>
+      </div>
 
-        <div className={styles.filters} role="group" aria-label="Фільтр розділів">
-          <Button
-            size="small"
-            variant={epochFilter === 'all' ? 'contained' : 'outlined'}
+      <div className={styles.controlsBar}>
+        <div className={styles.segmentGroup} role="group" aria-label="Фільтр розділів">
+          <button
+            type="button"
             aria-pressed={epochFilter === 'all'}
             onClick={() => onEpochFilterChange('all')}
-            className={`${styles.epochFilterButton} ${
-              epochFilter === 'all' ? styles.epochFilterButtonActive : ''
+            className={`${styles.segmentBtn} ${
+              epochFilter === 'all' ? styles.segmentBtnActive : ''
             }`}
           >
             Усі розділи
-          </Button>
-          <Button
-            size="small"
-            variant={epochFilter === 'current' ? 'contained' : 'outlined'}
+          </button>
+          <button
+            type="button"
             aria-pressed={epochFilter === 'current'}
             onClick={() => onEpochFilterChange('current')}
-            className={`${styles.epochFilterButton} ${
-              epochFilter === 'current' ? styles.epochFilterButtonActive : ''
+            className={`${styles.segmentBtn} ${
+              epochFilter === 'current' ? styles.segmentBtnActive : ''
             }`}
           >
-            Поточний розділ
-          </Button>
-          <Button
-            size="small"
-            variant="outlined"
+            Поточний
+          </button>
+        </div>
+
+        <div className={styles.controlActions}>
+          <button
+            type="button"
             onClick={onToggleSort}
             title="Порядок дат"
             aria-label={
@@ -81,52 +105,48 @@ export default function HistoryToolbar({
                 ? 'Спочатку давні, натисніть для зміни'
                 : 'Спочатку нові, натисніть для зміни'
             }
-            className={styles.epochFilterButton}
+            className={styles.controlPill}
           >
             {sortDir === 'asc' ? 'Давні ↑' : 'Нові ↓'}
-          </Button>
-          <Button
-            size="small"
-            variant={importantOnly ? 'contained' : 'outlined'}
+          </button>
+          <button
+            type="button"
             aria-pressed={importantOnly}
             onClick={onToggleImportant}
             title="Тільки важливі події"
-            startIcon={importantOnly ? <StarIcon /> : <StarBorderIcon />}
-            className={`${styles.epochFilterButton} ${
-              importantOnly ? styles.epochFilterButtonActive : ''
+            className={`${styles.controlPill} ${
+              importantOnly ? styles.controlPillActive : ''
             }`}
           >
-            Важливі
-          </Button>
+            {importantOnly ? (
+              <StarIcon className={styles.controlIcon} />
+            ) : (
+              <StarBorderIcon className={styles.controlIcon} />
+            )}
+            <span>Важливі</span>
+          </button>
           {canEdit && onNewEpoch && (
-            <Button
-              size="small"
-              variant="outlined"
+            <button
+              type="button"
               onClick={onNewEpoch}
-              className={styles.epochFilterButton}
+              className={`${styles.controlPill} ${styles.controlPillAccent}`}
             >
-              + Новий розділ
-            </Button>
+              <AddIcon className={styles.controlIcon} />
+              <span>Новий розділ</span>
+            </button>
           )}
           {eventsCount > 0 && (
-            <Button
-              size="small"
-              variant="outlined"
+            <button
+              type="button"
               onClick={onExport}
               title="Завантажити літопис у Markdown"
-              className={styles.epochFilterButton}
+              className={styles.controlPill}
             >
               Експорт MD
-            </Button>
+            </button>
           )}
         </div>
       </div>
-
-      {filteredCount !== eventsCount && (
-        <p className={styles.countNote}>
-          Показано {filteredCount} з {eventsCount}
-        </p>
-      )}
 
       <div className={styles.searchFilterRow}>
         <div className={`${sharedStyles.searchWrap} ${styles.rowSearch}`}>
@@ -141,19 +161,33 @@ export default function HistoryToolbar({
           />
         </div>
         <div className={styles.typeChips} role="group" aria-label="Фільтр за типом події">
-          {eventTypes.map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={typeFilter === value}
-              className={`${styles.typeChip} ${typeFilter === value ? styles.typeChipActive : ''}`}
-              onClick={() => onTypeFilterChange(typeFilter === value ? null : value)}
-            >
-              {label}
-            </button>
-          ))}
+          {eventTypes.map(([value, label]) => {
+            const active = typeFilter === value
+            return (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={active}
+                className={`${styles.typeChip} ${active ? styles.typeChipActive : ''}`}
+                onClick={() => onTypeFilterChange(active ? null : value)}
+              >
+                <span
+                  className={styles.typeChipDot}
+                  style={{ background: active ? 'currentColor' : typeColors[value] }}
+                  aria-hidden="true"
+                />
+                <span>{label}</span>
+              </button>
+            )
+          })}
         </div>
       </div>
-    </>
+
+      {filteredCount !== eventsCount && (
+        <p className={styles.countNote}>
+          Показано {filteredCount} з {eventsCount}
+        </p>
+      )}
+    </div>
   )
 }

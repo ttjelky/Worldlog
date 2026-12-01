@@ -91,4 +91,34 @@ describe('TodosSection', () => {
       })
     })
   })
+
+  it('auto-submits typed todo when clicking outside the composer (excluding deadline/priority popovers)', async () => {
+    setup()
+    await waitFor(() => {
+      expect(screen.getByText('Побудувати базу')).toBeTruthy()
+    })
+
+    const input = screen.getByLabelText('Нова задача')
+    fireEvent.focus(input)
+    fireEvent.change(input, { target: { value: 'Зібрати дерево' } })
+
+    // Opening and choosing priority should NOT trigger outside-click submit
+    fireEvent.click(screen.getByRole('button', { name: 'Обрати пріоритет' }))
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Високий' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Високий' }))
+    expect(api.post).not.toHaveBeenCalled()
+
+    // Clicking outside the composer submits the todo
+    fireEvent.pointerDown(document.body)
+
+    await waitFor(() => {
+      expect(api.post).toHaveBeenCalledWith('/worlds/1/todos/', {
+        title: 'Зібрати дерево',
+        description: '',
+        priority: 'high',
+        due_date: null,
+        is_done: false,
+      })
+    })
+  })
 })

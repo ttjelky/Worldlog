@@ -32,7 +32,7 @@ export const ExpandableCardContext = createContext({
  *                     expandedContent({ close }), де close закриває модалку
  * - wide            — ширша розгорнута модалка (для секції локацій)
  * - extraWide       — ще просторіша модалка (для секції вікі)
- * - onClose           — необов'язковий колбек, викликається коли модалка
+ * - onClose         — необов'язковий колбек, викликається коли модалка
  *                     повністю закрилась (після анімації). Зручно, щоб
  *                     скинути стан редагування/чернетки всередині.
  */
@@ -57,22 +57,22 @@ export default function ExpandableCard({
   const modalRef = useRef(null)
   const modalIdRef = useRef(null)
   if (!modalIdRef.current) modalIdRef.current = Symbol('expandable-card')
+
   const [expanded, setExpanded] = useState(false)
   const [closing, setClosing] = useState(false)
-  // Друга (коротка) фаза закриття: стартує лише ПІСЛЯ того, як анімація
-  // стиснення (closing) повністю завершилась і картка вже стоїть на своєму
-  // фінальному місці нерухомо. Лише тоді відбувається швидкий crossfade
-  // між детальним контентом модалки та справжньою маленькою карткою —
-  // так рух і розчинення ніколи не накладаються одне на одне.
   const [fading, setFading] = useState(false)
   const [rect, setRect] = useState(null)
+  const [closeFromRect, setCloseFromRect] = useState(null)
   const [portalTheme, setPortalTheme] = useState('light')
   const prevFocusRef = useRef(null)
+  const backdropPressedRef = useRef(false)
+
   // Режим «на весь екран»: full — цільовий стан, fullAnim — активна
   // анімація переходу ('in' | 'out' | null)
   const [full, setFull] = useState(false)
   const [fullAnim, setFullAnim] = useState(null)
   const fullTimer = useRef(null)
+
   // На ≤768px розгорнута картка вже займає весь екран — передаємо full=true,
   // щоб пошук і фільтри у секціях були доступні на мобільних.
   const [isMobile, setIsMobile] = useState(() =>
@@ -89,16 +89,41 @@ export default function ExpandableCard({
     return () => mq.removeEventListener?.('change', onChange)
   }, [])
   const effectiveFull = full || isMobile
-  // Страховка закриття: якщо кастомний клас модалки (modalClassName)
-  // перебиває анімацію стиснення, її animationend не прийде — тоді
-  // йдемо у фазу фейду таймером. Нормальний шлях встигає раніше.
+
   const closeTimer = useRef(null)
-  const clearCloseTimer = useCallback(() => {
+  const fadeTimer = useRef(null)
+  const clearTimers = useCallback(() => {
     if (closeTimer.current) {
       clearTimeout(closeTimer.current)
       closeTimer.current = null
     }
+    if (fadeTimer.current) {
+      clearTimeout(fadeTimer.current)
+      fadeTimer.current = null
+    }
   }, [])
+
+  const finishClose = useCallback(() => {
+    clearTimers()
+    setExpanded(false)
+    setClosing(false)
+    setFading(false)
+    setRect(null)
+    setCloseFromRect(null)
+    setFull(false)
+    setFullAnim(null)
+    if (prevFocusRef.current?.isConnected) prevFocusRef.current.focus?.()
+  }, [clearTimers])
+
+  const startFadeOut = useCallback(() => {
+    clearTimers()
+    setFading(true)
+    // Страховка на випадок prefers-reduced-motion або jsdom, де transitionend не спрацьовує
+    fadeTimer.current = setTimeout(() => {
+      fadeTimer.current = null
+      finishClose()
+    }, 150)
+  }, [clearTimers, finishClose])
 
   const open = useCallback(() => {
     const el = cardRef.current
@@ -106,39 +131,63 @@ export default function ExpandableCard({
     prevFocusRef.current = document.activeElement
     setPortalTheme(el.closest('[data-theme]')?.getAttribute('data-theme') || 'light')
     setRect(el.getBoundingClientRect())
+    setCloseFromRect(null)
     setClosing(false)
     setFading(false)
     setFull(false)
     setFullAnim(null)
-    if (fullTimer.current) clearTimeout(fullTimer.current)
-    clearCloseTimer()
+    if (fullTimer.current) {
+      clearTimeout(fullTimer.current)
+      fullTimer.current = null
+    }
+    clearTimers()
     setExpanded(true)
-  }, [clearCloseTimer])
+  }, [clearTimers])
+
+  const stateRef = useRef({ expanded: false, closing: false })
+  stateRef.current = { expanded, closing }
 
   const close = useCallback(() => {
-    if (instant) {
-      clearCloseTimer()
-      if (fullTimer.current) clearTimeout(fullTimer.current)
-      setClosing(false)
-      setFading(false)
-      setFull(false)
-      setFullAnim(null)
-      setExpanded(false)
+    if (!stateRef.current.expanded || stateRef.current.closing) return
+    if (fullTimer.current) {
+      clearTimeout(fullTimer.current)
+      fullTimer.current = null
+    }
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    if (instant || reducedMotion) {
+      finishClose()
       return
     }
+
+    // Переміряємо реальні координати модалки і картки перед згортанням,
+    // щоб анімація завжди стартувала з фактичного положення (включно з повним екраном)
+    // і точно потрапляла на актуальний слот картки.
+    const currentModalRect = modalRef.current?.getBoundingClientRect()
+    const currentCardRect = cardRef.current?.getBoundingClientRect()
+    if (currentCardRect && (currentCardRect.width > 0 || currentCardRect.height > 0)) {
+      setRect(currentCardRect)
+    }
+    if (currentModalRect && (currentModalRect.width > 0 || currentModalRect.height > 0)) {
+      setCloseFromRect(currentModalRect)
+    }
+
     setClosing(true)
     setFading(false)
     setFull(false)
     setFullAnim(null)
-    if (fullTimer.current) clearTimeout(fullTimer.current)
-    clearCloseTimer()
+    clearTimers()
     closeTimer.current = setTimeout(() => {
       closeTimer.current = null
-      setFading(true)
-    }, 400)
-  }, [clearCloseTimer, instant])
+      startFadeOut()
+    }, 320)
+  }, [clearTimers, finishClose, instant, startFadeOut])
 
   const toggleFull = useCallback(() => {
+    if (stateRef.current.closing) return
     if (fullTimer.current) clearTimeout(fullTimer.current)
     if (!full) {
       setFull(true)
@@ -149,6 +198,7 @@ export default function ExpandableCard({
       // modalFullOut у forwards-режимі тримає кінцеву геометрію звичайної модалки.
       setFullAnim('out')
       fullTimer.current = setTimeout(() => {
+        fullTimer.current = null
         setFull(false)
       }, 280)
     }
@@ -158,6 +208,7 @@ export default function ExpandableCard({
     () => () => {
       if (fullTimer.current) clearTimeout(fullTimer.current)
       if (closeTimer.current) clearTimeout(closeTimer.current)
+      if (fadeTimer.current) clearTimeout(fadeTimer.current)
     },
     [],
   )
@@ -175,8 +226,6 @@ export default function ExpandableCard({
 
   // Сповіщаємо батька про повне закриття модалки (після анімації),
   // щоб можна було скинути внутрішній стан (редагування, чернетка).
-  // Завжди викликаємо актуальний колбек через ref, щоб не залежати
-  // від замикань. На монтуванні не викликається.
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
   const wasExpandedRef = useRef(false)
@@ -187,8 +236,17 @@ export default function ExpandableCard({
     wasExpandedRef.current = expanded
   }, [expanded])
 
+  const onBackdropPointerDown = (e) => {
+    backdropPressedRef.current = e.target === e.currentTarget
+  }
+
   const onBackdropClick = (e) => {
+    if (closing) return
+    // Якщо клік почався всередині модалки (наприклад, виділення тексту),
+    // не закриваємо її при відпусканні курсора на фоні.
     if (e.target !== e.currentTarget) return
+    if (e.detail !== 0 && !backdropPressedRef.current) return
+    backdropPressedRef.current = false
     // На повному екрані видно лише верхню смугу фону — клік по ній
     // згортає до звичайної модалки, а не закриває картку
     if (full) toggleFull()
@@ -223,7 +281,7 @@ export default function ExpandableCard({
       }
     }
     document.addEventListener('keydown', onKey)
-    modalRef.current?.focus()
+    modalRef.current?.focus({ preventScroll: true })
     return () => {
       document.removeEventListener('keydown', onKey)
       popModal(modalId)
@@ -231,25 +289,16 @@ export default function ExpandableCard({
   }, [expanded, close])
 
   const onModalAnimEnd = (e) => {
-    // Кінець CSS-анімації (стиснення форми) — фаза 1 завершена, картка вже
-    // нерухомо стоїть на фінальному місці. Тепер вмикаємо короткий фейд.
     if (e.target !== modalRef.current) return
     if (closing && !fading) {
-      clearCloseTimer()
-      setFading(true)
+      startFadeOut()
     }
   }
 
   const onModalTransitionEnd = (e) => {
-    // Кінець CSS-переходу opacity (фаза 2, короткий crossfade) — можна
-    // прибирати portal.
     if (e.target !== modalRef.current || e.propertyName !== 'opacity') return
     if (fading) {
-      setExpanded(false)
-      setClosing(false)
-      setFading(false)
-      setRect(null)
-      if (prevFocusRef.current?.isConnected) prevFocusRef.current.focus?.()
+      finishClose()
     }
   }
 
@@ -267,18 +316,46 @@ export default function ExpandableCard({
   }, [open])
 
   // Прихована копія (wrapper) і копія в модалці отримують різний контекст:
-  // modal=true означає «це справжній розгорнутий вигляд»
+  // під час закриття одразу перемикаємо modal=false, щоб контент усередині
+  // картки не лишався розгорнутим до кінця стиснення й не підмінявся різко в кінці.
   const collapsedCtx = useMemo(
     () => ({ expanded, open, autoOpen, close, modal: false, full: false, registerInlineExpand }),
     [expanded, open, autoOpen, close, registerInlineExpand],
   )
   const modalCtx = useMemo(
-    () => ({ expanded: true, open: () => {}, autoOpen: () => {}, close, modal: true, full: effectiveFull, registerInlineExpand: () => () => {} }),
-    [close, effectiveFull],
+    () => ({
+      expanded: !closing,
+      open: () => {},
+      autoOpen: () => {},
+      close,
+      modal: !closing,
+      full: closing ? false : effectiveFull,
+      registerInlineExpand: () => () => {},
+    }),
+    [closing, close, effectiveFull],
   )
-  // Коли картка розгорнута без окремого expandedContent, не монтуємо дублікат children
-  // у прихованій обгортці — лишаємо порожній плейсхолдер тої самої висоти.
-  const unmountCollapsed = expanded && !fading && !expandedContent
+
+  // Під час відкритого стану не тримаємо дублікат children у прихованій обгортці,
+  // а на початку closing монтуємо його завчасно (до завершення стиснення),
+  // щоб картка вже була готова без стрибка верстки.
+  const unmountCollapsed = expanded && !closing && !fading && !expandedContent
+
+  const modalStyle = rect
+    ? {
+        '--origin-x': `${rect.left}px`,
+        '--origin-y': `${rect.top}px`,
+        '--origin-w': `${rect.width}px`,
+        '--origin-h': `${rect.height}px`,
+        ...(closeFromRect
+          ? {
+              '--close-from-x': `${closeFromRect.left}px`,
+              '--close-from-y': `${closeFromRect.top}px`,
+              '--close-from-w': `${closeFromRect.width}px`,
+              '--close-from-h': `${closeFromRect.height}px`,
+            }
+          : null),
+      }
+    : undefined
 
   return (
     <>
@@ -319,6 +396,7 @@ export default function ExpandableCard({
             <div
               className={`${styles.backdrop} ${closing ? styles.backdropClosing : ''}`}
               data-theme={portalTheme}
+              onPointerDown={onBackdropPointerDown}
               onClick={onBackdropClick}
             >
               <div
@@ -331,19 +409,16 @@ export default function ExpandableCard({
                   extraWide ? styles.modalExtraWide : ''
                 } ${modalClassName} ${
                   closing ? styles.modalClosing : ''
-                } ${fading ? styles.modalFadingOut : ''} ${
-                  fullAnim === 'in' ? styles.modalFullIn : ''
-                } ${fullAnim === 'out' ? styles.modalFullOut : ''}`}
-                style={{
-                  '--origin-x': `${rect.left}px`,
-                  '--origin-y': `${rect.top}px`,
-                  '--origin-w': `${rect.width}px`,
-                  '--origin-h': `${rect.height}px`,
-                }}
+                } ${closing && closeFromRect ? styles.modalClosingMeasured : ''} ${
+                  fading ? styles.modalFadingOut : ''
+                } ${fullAnim === 'in' ? styles.modalFullIn : ''} ${
+                  fullAnim === 'out' ? styles.modalFullOut : ''
+                }`}
+                style={modalStyle}
                 onAnimationEnd={onModalAnimEnd}
                 onTransitionEnd={onModalTransitionEnd}
               >
-                <div className={styles.modalControls}>
+                <div className={`${styles.modalControls} ${closing ? styles.modalControlsHidden : ''}`}>
                   {!isMobile && (
                     <button
                       type="button"
@@ -358,20 +433,26 @@ export default function ExpandableCard({
                       {full ? <FullscreenExitIcon fontSize="small" /> : <FullscreenIcon fontSize="small" />}
                     </button>
                   )}
-                  <button
-                    type="button"
-                    className={styles.closeBtn}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      close()
-                    }}
-                    aria-label="Закрити"
-                    title="Закрити (Esc)"
-                  >
-                    <CloseIcon fontSize="small" />
-                  </button>
+                  {isMobile && (
+                    <button
+                      type="button"
+                      className={styles.closeBtn}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        close()
+                      }}
+                      aria-label="Закрити"
+                      title="Закрити (Esc)"
+                    >
+                      <CloseIcon fontSize="small" />
+                    </button>
+                  )}
                 </div>
-                <div className={`${styles.modalContent} ${effectiveFull ? 'wl-modal-full' : ''}`}>
+                <div
+                  className={`${styles.modalContent} ${effectiveFull && !closing ? 'wl-modal-full' : ''} ${
+                    closing && expandedContent ? styles.modalContentFading : ''
+                  }`}
+                >
                   {typeof expandedContent === 'function'
                     ? expandedContent({ close })
                     : (expandedContent ?? children)}

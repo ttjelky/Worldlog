@@ -113,7 +113,7 @@ describe('WorldEditDialog & ThemeSelector', () => {
 
     // Choose stock cover
     fireEvent.click(screen.getByRole('tab', { name: 'Обкладинка' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Давні руїни' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Моховий ліс' }))
 
     // Submit form
     fireEvent.click(screen.getByRole('button', { name: 'Зберегти' }))
