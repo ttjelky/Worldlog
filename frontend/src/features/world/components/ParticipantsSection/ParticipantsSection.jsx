@@ -11,7 +11,9 @@ import {
   MenuItem,
   TextField,
 } from '@mui/material'
-import { Check as CheckIcon, Close as CloseIcon, DeleteOutlined as DeleteOutlinedIcon, EditOutlined as EditOutlinedIcon, Logout as LogoutIcon, PersonAdd as PersonAddIcon } from '../../../../shared/components/PixelIcon/icons'
+import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
+import { Check as CheckIcon, Close as CloseIcon, Logout as LogoutIcon, PersonAdd as PersonAddIcon } from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { useAuth } from '../../../../auth'
 import { queryKeys } from '../../../../shared/api/queryKeys'

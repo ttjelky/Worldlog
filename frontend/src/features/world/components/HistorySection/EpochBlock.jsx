@@ -1,5 +1,7 @@
 import { Button, IconButton } from '@mui/material'
-import { Add as AddIcon, DeleteOutlined as DeleteOutlinedIcon, EditOutlined as EditOutlinedIcon, Flag as FlagIcon } from '../../../../shared/components/PixelIcon/icons'
+import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
+import { Add as AddIcon, Flag as FlagIcon } from '../../../../shared/components/PixelIcon/icons'
 import HistoryEventCard from './HistoryEventCard'
 import { fmtHistoryDate, roman } from './historyMeta'
 import { plural } from '../../../../shared/utils/plural'

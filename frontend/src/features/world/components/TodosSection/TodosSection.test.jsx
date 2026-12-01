@@ -1,17 +1,12 @@
 // @vitest-environment jsdom
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  cleanup,
-} from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import api from '../../../../api'
 import UndoProvider from '../../../../shared/undo/UndoProvider'
+import { tomorrowLocal } from '../../../../shared/utils/dates'
 import TodosSection from './TodosSection'
 
 vi.mock('../../../../api', () => ({
@@ -19,29 +14,16 @@ vi.mock('../../../../api', () => ({
 }))
 
 const todos = [
-  { id: 1, world: 1, project: null, title: 'A', is_done: false, priority: 'medium', order: 0 },
-  { id: 2, world: 1, project: null, title: 'B', is_done: false, priority: 'medium', order: 0 },
-  { id: 3, world: 1, project: null, title: 'C', is_done: false, priority: 'medium', order: 0 },
+  { id: 1, world: 1, project: null, title: 'Побудувати базу', is_done: false, priority: 'medium', order: 0 },
+  { id: 2, world: 1, project: null, title: 'Знайти діаманти', is_done: true, priority: 'high', order: 1 },
 ]
 
-let serverTodos = []
-
 function mockApi() {
-  serverTodos = todos.map((t) => ({ ...t }))
   api.get.mockImplementation((url) => {
-    if (url.includes('/todos/')) return Promise.resolve({ data: serverTodos.map((t) => ({ ...t })) })
+    if (url.includes('/todos/')) return Promise.resolve({ data: todos.map((t) => ({ ...t })) })
     return Promise.resolve({ data: [] })
   })
-  api.post.mockImplementation((url, payload) => {
-    if (url.includes('/todos/reorder/')) {
-      payload.ids.forEach((id, index) => {
-        const t = serverTodos.find((x) => x.id === id)
-        if (t) t.order = index
-      })
-      return Promise.resolve({ data: { ok: true, ids: payload.ids } })
-    }
-    return Promise.resolve({ data: {} })
-  })
+  api.post.mockResolvedValue({ data: { id: 3, title: 'Нова ціль', priority: 'high', due_date: tomorrowLocal(), is_done: false } })
 }
 
 function setup() {
@@ -57,62 +39,56 @@ function setup() {
   )
 }
 
-const rowOf = (title) =>
-  screen.getByText(title).closest('[draggable="true"]')
-
-const titlesInDomOrder = () =>
-  screen.getAllByText(/^[ABC]$/).map((el) => el.textContent)
-
-function dragEventProps() {
-  const store = {}
-  return {
-    dataTransfer: {
-      effectAllowed: '',
-      dropEffect: '',
-      setData: (k, v) => {
-        store[k] = v
-      },
-      getData: (k) => store[k],
-    },
-  }
-}
-
-describe('TodosSection drag-and-drop reorder', () => {
+describe('TodosSection', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockApi()
   })
   afterEach(() => cleanup())
 
-  it('drops first row onto last and persists the order', async () => {
+  it('renders todos without drag-and-drop, without relationships button, and without "+" add button', async () => {
     setup()
-    // Початковий порядок: нові зверху (C, B, A)
     await waitFor(() => {
-      expect(titlesInDomOrder()).toEqual(['C', 'B', 'A'])
+      expect(screen.getByText('Побудувати базу')).toBeTruthy()
     })
 
-    const rowA = rowOf('A')
-    const rowC = rowOf('C')
-    expect(rowA).not.toBeNull()
-    expect(rowC).not.toBeNull()
+    // No "+" add button in header
+    expect(screen.queryByRole('button', { name: 'Нова задача' })).toBeNull()
+    // No relationships button on tasks
+    expect(screen.queryByRole('button', { name: "Зв'язки" })).toBeNull()
+    // No draggable rows
+    expect(document.querySelector('[draggable="true"]')).toBeNull()
+  })
 
-    fireEvent.dragStart(rowA, dragEventProps())
-    // setDrag ставиться через requestAnimationFrame — чекаємо його
+  it('creates a todo inline with priority and deadline dropdowns', async () => {
+    setup()
     await waitFor(() => {
-      expect(rowOf('A').className).toMatch(/todoDragging/)
+      expect(screen.getByText('Побудувати базу')).toBeTruthy()
     })
-    fireEvent.dragOver(rowC, dragEventProps())
-    fireEvent.drop(rowC, dragEventProps())
+
+    const input = screen.getByLabelText('Нова задача')
+    fireEvent.focus(input)
+    fireEvent.change(input, { target: { value: 'Перемогти дракона' } })
+
+    // Select deadline via dropdown
+    fireEvent.click(screen.getByRole('button', { name: 'Обрати дедлайн' }))
+    fireEvent.click(screen.getByRole('button', { name: /Завтра/ }))
+
+    // Select priority via dropdown
+    fireEvent.click(screen.getByRole('button', { name: 'Обрати пріоритет' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Терміновий' }))
+
+    // Submit
+    fireEvent.click(screen.getByRole('button', { name: 'Додати' }))
 
     await waitFor(() => {
-      expect(api.post).toHaveBeenCalledWith('/worlds/1/todos/reorder/', {
-        project: null,
-        ids: [1, 3, 2],
+      expect(api.post).toHaveBeenCalledWith('/worlds/1/todos/', {
+        title: 'Перемогти дракона',
+        description: '',
+        priority: 'urgent',
+        due_date: tomorrowLocal(),
+        is_done: false,
       })
-    })
-    // Після рефетчу сервер повертає новий порядок: A переїхав нагору
-    await waitFor(() => {
-      expect(titlesInDomOrder()).toEqual(['A', 'C', 'B'])
     })
   })
 })

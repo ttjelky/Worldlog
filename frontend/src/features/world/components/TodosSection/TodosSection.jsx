@@ -9,12 +9,22 @@ import {
   DialogTitle,
   IconButton,
   MenuItem,
+  Popover,
   TextField,
 } from '@mui/material'
-import { Add as AddIcon, CalendarToday as CalendarTodayIcon, Check as CheckIcon, ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon, DeleteOutlined as DeleteOutlinedIcon, DragIndicator as DragIndicatorIcon, EditOutlined as EditOutlinedIcon, FolderOutlined as FolderOutlinedIcon, CheckCircleOutline as CheckCircleOutlineIcon, PixelCheckbox, PixelCheckboxChecked } from '../../../../shared/components/PixelIcon/icons'
+import CalendarTodayIcon from '@mui/icons-material/CalendarToday'
+import CheckIcon from '@mui/icons-material/Check'
+import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
+import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
+import {
+  CheckCircleOutline as CheckCircleOutlineIcon,
+  ChevronLeft as ChevronLeftIcon,
+  ChevronRight as ChevronRightIcon,
+  FolderOutlined as FolderOutlinedIcon,
+} from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
-import { useFlipList } from '../../../../shared/hooks/useFlipList'
 import {
   formatLocalDate,
   isOverdueDate,
@@ -23,9 +33,8 @@ import {
   tomorrowLocal,
 } from '../../../../shared/utils/dates'
 import { useExpandableCard } from '../shared/ExpandableCard'
-import SectionHeading, { SectionAddButton, SectionExpandButton } from '../shared/SectionHeading'
+import SectionHeading, { SectionExpandButton } from '../shared/SectionHeading'
 import sharedStyles from '../shared/section.module.css'
-import RelationshipButton from '../shared/RelationshipButton'
 import { useUndo } from '../../../../shared/undo/UndoProvider'
 import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
 import LocationRichTextEditor from '../shared/LocationRichTextEditor'
@@ -44,18 +53,29 @@ const empty = { title: '', description: '', priority: 'medium', due_date: '' }
 
 const startOfMonth = (d) => new Date(d.getFullYear(), d.getMonth(), 1)
 const addMonths = (d, n) => new Date(d.getFullYear(), d.getMonth() + n, 1)
+const nextWeekLocal = () => {
+  const d = new Date()
+  d.setDate(d.getDate() + 7)
+  return toLocalISODate(d)
+}
 const monthLabel = (d) => {
   const s = new Intl.DateTimeFormat('uk-UA', { month: 'long', year: 'numeric' }).format(d)
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
 
-function cleanTodoPayload(form, editing) {
+function formatDueTriggerLabel(iso) {
+  if (!iso) return 'Дедлайн'
+  if (iso === todayLocal()) return 'Сьогодні'
+  if (iso === tomorrowLocal()) return 'Завтра'
+  return formatLocalDate(iso, { day: 'numeric', month: 'short' })
+}
+
+function cleanTodoPayload(form) {
   return {
     title: (form.title || '').trim(),
     description: form.description || '',
     priority: form.priority || 'medium',
     due_date: form.due_date || null,
-    ...(editing ? {} : { is_done: false }),
   }
 }
 
@@ -71,8 +91,16 @@ export default function TodosSection({ worldId, accent, userRole }) {
   const [dateFilter, setDateFilter] = useState(null) // null | 'today' | 'tomorrow' | 'YYYY-MM-DD'
   const [month, setMonth] = useState(() => startOfMonth(new Date()))
   const [search, setSearch] = useState('')
-  const [overDate, setOverDate] = useState(null)
   const canEdit = userRole && userRole !== 'viewer'
+
+  // Inline Apple Reminders-style composer state
+  const [quickTitle, setQuickTitle] = useState('')
+  const [quickPriority, setQuickPriority] = useState('medium')
+  const [quickDueDate, setQuickDueDate] = useState('')
+  const [composerFocused, setComposerFocused] = useState(false)
+  const [dueAnchor, setDueAnchor] = useState(null)
+  const [priorityAnchor, setPriorityAnchor] = useState(null)
+  const titleInputRef = useRef(null)
 
   const todosKey = queryKeys.todos(worldId)
   const projectsKey = queryKeys.projects(worldId)
@@ -162,25 +190,14 @@ export default function TodosSection({ worldId, accent, userRole }) {
     return cells
   }, [month])
   const localToday = todayLocal()
-
-  // Перетягування: у списку без фільтрів — зміна порядку; в календарі — перенесення на день.
-  const listDndEnabled =
-    canEdit && viewMode === 'list' && scope === 'unassigned' && !priorityFilter && !q
-  const calDndEnabled = canEdit && viewMode === 'calendar' && section.modal
-  const dndEnabled = listDndEnabled || calDndEnabled
-
-  const [drag, setDrag] = useState(null)
-  const listRef = useRef(null)
-  const snapshotTodoRects = useFlipList(listRef, [allTodos])
+  const localTomorrow = tomorrowLocal()
+  const localNextWeek = nextWeekLocal()
 
   const undo = useUndo()
   const { notify } = useFeedback()
 
   const mutation = useMutation({
-    mutationFn: (payload) =>
-      editing
-        ? api.patch(`/worlds/${worldId}/todos/${editing.id}/`, payload)
-        : api.post(`/worlds/${worldId}/todos/`, payload),
+    mutationFn: (payload) => api.patch(`/worlds/${worldId}/todos/${editing.id}/`, payload),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: todosKey })
       qc.invalidateQueries({ queryKey: projectsKey })
@@ -188,7 +205,9 @@ export default function TodosSection({ worldId, accent, userRole }) {
     },
     onError: (err) => {
       const data = err?.response?.data
-      notify(data?.title?.[0] || data?.due_date?.[0] || data?.detail || 'Не вдалося зберегти завдання')
+      notify(
+        data?.title?.[0] || data?.due_date?.[0] || data?.detail || 'Не вдалося зберегти завдання',
+      )
     },
   })
 
@@ -227,99 +246,6 @@ export default function TodosSection({ worldId, accent, userRole }) {
     visibleTodos.filter((t) => t.is_done).forEach(deleteTodo)
   }
 
-  const moveTodo = async (fromId, toId) => {
-    const sorted = [...unassignedTodos].sort(
-      (a, b) => (a.order ?? 0) - (b.order ?? 0) || b.id - a.id,
-    )
-    const ids = sorted.map((t) => t.id)
-    const from = ids.indexOf(fromId)
-    if (from === -1) return
-    ids.splice(from, 1)
-    const to = toId == null ? ids.length : ids.indexOf(toId)
-    if (to === -1) return
-    ids.splice(to, 0, fromId)
-    if (ids.join(',') === sorted.map((t) => t.id).join(',')) return
-    const prev = qc.getQueryData(todosKey)
-    qc.setQueryData(todosKey, (old) =>
-      (old ?? []).map((t) => {
-        const i = ids.indexOf(t.id)
-        return i === -1 ? t : { ...t, order: i }
-      }),
-    )
-    try {
-      await api.post(`/worlds/${worldId}/todos/reorder/`, { project: null, ids })
-    } catch {
-      if (prev) qc.setQueryData(todosKey, prev)
-      notify('Не вдалося змінити порядок завдань')
-    } finally {
-      qc.invalidateQueries({ queryKey: todosKey })
-      qc.invalidateQueries({ queryKey: projectsKey })
-      qc.invalidateQueries({ queryKey: worldKey })
-    }
-  }
-
-  const reschedule = async (id, iso) => {
-    const t = allTodos.find((x) => x.id === id)
-    if (!t || t.due_date === iso) return
-    snapshotTodoRects()
-    const prev = qc.getQueryData(todosKey)
-    qc.setQueryData(todosKey, (old) =>
-      (old ?? []).map((x) => (x.id === id ? { ...x, due_date: iso } : x)),
-    )
-    try {
-      await api.patch(`/worlds/${worldId}/todos/${id}/`, { due_date: iso })
-    } catch {
-      if (prev) qc.setQueryData(todosKey, prev)
-      notify('Не вдалося перенести завдання')
-    } finally {
-      qc.invalidateQueries({ queryKey: todosKey })
-      qc.invalidateQueries({ queryKey: projectsKey })
-      qc.invalidateQueries({ queryKey: worldKey })
-    }
-  }
-
-  const onTodoDragStart = (e, id) => {
-    if (!dndEnabled) return
-    e.dataTransfer.effectAllowed = 'move'
-    e.dataTransfer.setData('text/plain', String(id))
-    requestAnimationFrame(() => setDrag({ id }))
-  }
-
-  const onTodoDragOver = (e, id) => {
-    if (!drag || !listDndEnabled) return
-    e.preventDefault()
-    e.dataTransfer.dropEffect = 'move'
-    setDrag((d) => (d && d.over !== id ? { ...d, over: id } : d))
-  }
-
-  const onTodoDrop = (e, targetId) => {
-    e.preventDefault()
-    e.stopPropagation()
-    if (!drag || !listDndEnabled) return
-    const sourceId = drag.id
-    setDrag(null)
-    if (sourceId === targetId) return
-    snapshotTodoRects()
-    moveTodo(sourceId, targetId)
-  }
-
-  const onTodoDropEnd = (e) => {
-    e.preventDefault()
-    if (!drag || !listDndEnabled) return
-    const sourceId = drag.id
-    setDrag(null)
-    snapshotTodoRects()
-    moveTodo(sourceId, null)
-  }
-
-  const openNew = () => {
-    setEditing(null)
-    setForm({
-      ...empty,
-      due_date: viewMode === 'calendar' ? todayLocal() : '',
-    })
-    setOpen(true)
-  }
   const openEdit = (t) => {
     setEditing(t)
     setForm({
@@ -332,39 +258,63 @@ export default function TodosSection({ worldId, accent, userRole }) {
   }
   const submit = (e) => {
     e.preventDefault()
-    if (!(form.title || '').trim() || mutation.isPending) return
+    if (!editing || !(form.title || '').trim() || mutation.isPending) return
     mutation
-      .mutateAsync(cleanTodoPayload(form, editing))
+      .mutateAsync(cleanTodoPayload(form))
       .then(() => setOpen(false))
       .catch(() => {})
   }
 
-  const [quickTitle, setQuickTitle] = useState('')
   const quickAddMutation = useMutation({
-    mutationFn: (title) =>
+    mutationFn: ({ title, priority, due_date }) =>
       api.post(`/worlds/${worldId}/todos/`, {
         title,
         description: '',
-        priority: priorityFilter || 'medium',
-        due_date: viewMode === 'calendar' ? todayLocal() : null,
+        priority,
+        due_date,
         is_done: false,
       }),
     onSuccess: () => {
       setQuickTitle('')
+      setQuickPriority('medium')
+      setQuickDueDate('')
       qc.invalidateQueries({ queryKey: todosKey })
       qc.invalidateQueries({ queryKey: worldKey })
+      titleInputRef.current?.focus()
     },
     onError: (e) => {
       const data = e.response?.data
-      notify(data?.title?.[0] || data?.detail || 'Не вдалося додати завдання')
+      notify(data?.title?.[0] || data?.due_date?.[0] || data?.detail || 'Не вдалося додати завдання')
     },
   })
   const submitQuickTodo = (e) => {
     e.preventDefault()
     const title = quickTitle.trim()
     if (!title || quickAddMutation.isPending) return
-    quickAddMutation.mutate(title)
+    const fallbackCalendarDue =
+      viewMode === 'calendar'
+        ? dateFilter === 'tomorrow'
+          ? localTomorrow
+          : dateFilter && dateFilter !== 'today'
+            ? dateFilter
+            : localToday
+        : null
+    quickAddMutation.mutate({
+      title,
+      priority: quickPriority,
+      due_date: quickDueDate || fallbackCalendarDue,
+    })
   }
+
+  const composerExpanded =
+    composerFocused ||
+    quickTitle.trim().length > 0 ||
+    Boolean(quickDueDate) ||
+    quickPriority !== 'medium' ||
+    Boolean(dueAnchor) ||
+    Boolean(priorityAnchor)
+
+  const [quickPriorityDot, quickPriorityLabel] = priorities[quickPriority] || priorities.medium
 
   const doneAll = allTodos.filter((t) => t.is_done).length
   const visibleDone = visibleTodos.filter((t) => t.is_done).length
@@ -413,31 +363,201 @@ export default function TodosSection({ worldId, accent, userRole }) {
               </span>
             </button>
           )}
-          {canEdit && <SectionAddButton label="Нова задача" onClick={openNew} />}
           <SectionExpandButton />
         </div>
       </div>
 
-      {canEdit && viewMode === 'list' && (
-        <form className={sharedStyles.quickAddForm} onSubmit={submitQuickTodo}>
-          <input
-            type="text"
-            className={sharedStyles.quickAddInput}
-            placeholder="Швидко додати задачу…"
-            aria-label="Швидко додати задачу"
-            value={quickTitle}
-            onChange={(e) => setQuickTitle(e.target.value)}
-            disabled={quickAddMutation.isPending}
-          />
-          {quickTitle.trim() && (
-            <button
-              type="submit"
-              className={sharedStyles.quickAddSubmit}
+      {canEdit && (
+        <form
+          className={`${styles.inlineComposer} ${composerExpanded ? styles.inlineComposerActive : ''}`}
+          onSubmit={submitQuickTodo}
+          onFocus={() => setComposerFocused(true)}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget) && !dueAnchor && !priorityAnchor) {
+              setComposerFocused(false)
+            }
+          }}
+        >
+          <div className={styles.inlineTopRow}>
+            <Checkbox
+              className={`${styles.todoCheckbox} ${styles.inlineCheckbox}`}
+              checked={false}
+              disabled
+              size="small"
+              aria-hidden="true"
+              tabIndex={-1}
+            />
+            <input
+              ref={titleInputRef}
+              type="text"
+              className={styles.inlineTitleInput}
+              placeholder="Нова задача…"
+              aria-label="Нова задача"
+              value={quickTitle}
+              onChange={(e) => setQuickTitle(e.target.value)}
+              onKeyDown={(e) => {
+                if (
+                  e.key === 'Escape' &&
+                  !quickTitle.trim() &&
+                  !quickDueDate &&
+                  quickPriority === 'medium'
+                ) {
+                  e.currentTarget.blur()
+                  setComposerFocused(false)
+                }
+              }}
               disabled={quickAddMutation.isPending}
-            >
-              Додати
-            </button>
+            />
+          </div>
+          {composerExpanded && (
+            <div className={styles.inlineToolbar}>
+              <button
+                type="button"
+                className={`${styles.inlinePickerBtn} ${quickDueDate ? styles.inlinePickerBtnActive : ''}`}
+                aria-label="Обрати дедлайн"
+                aria-expanded={Boolean(dueAnchor)}
+                onClick={(e) => setDueAnchor(e.currentTarget)}
+              >
+                <CalendarTodayIcon sx={{ fontSize: 13 }} />
+                <span>{formatDueTriggerLabel(quickDueDate)}</span>
+                <KeyboardArrowDownIcon sx={{ fontSize: 15 }} />
+              </button>
+
+              <button
+                type="button"
+                className={`${styles.inlinePickerBtn} ${quickPriority !== 'medium' ? styles.inlinePickerBtnActive : ''}`}
+                aria-label="Обрати пріоритет"
+                aria-expanded={Boolean(priorityAnchor)}
+                onClick={(e) => setPriorityAnchor(e.currentTarget)}
+              >
+                <span className={styles.priorityDot} style={{ background: quickPriorityDot }} />
+                <span>{quickPriorityLabel}</span>
+                <KeyboardArrowDownIcon sx={{ fontSize: 15 }} />
+              </button>
+
+              <button
+                type="submit"
+                className={styles.inlineSubmitBtn}
+                disabled={!quickTitle.trim() || quickAddMutation.isPending}
+              >
+                Додати
+              </button>
+            </div>
           )}
+
+          <Popover
+            open={Boolean(dueAnchor)}
+            anchorEl={dueAnchor}
+            onClose={() => setDueAnchor(null)}
+            anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+            transformOrigin={{ vertical: 'top', horizontal: 'left' }}
+            slotProps={{
+              paper: { className: styles.composerPopover, style: { '--accent': accent } },
+            }}
+          >
+            <div className={styles.popoverList}>
+              <button
+                type="button"
+                className={`${styles.popoverOption} ${quickDueDate === localToday ? styles.popoverOptionActive : ''}`}
+                onClick={() => {
+                  setQuickDueDate(localToday)
+                  setDueAnchor(null)
+                }}
+              >
+                <span>Сьогодні</span>
+                <span className={styles.popoverHint}>
+                  {formatLocalDate(localToday, { day: 'numeric', month: 'short' })}
+                </span>
+              </button>
+              <button
+                type="button"
+                className={`${styles.popoverOption} ${quickDueDate === localTomorrow ? styles.popoverOptionActive : ''}`}
+                onClick={() => {
+                  setQuickDueDate(localTomorrow)
+                  setDueAnchor(null)
+                }}
+              >
+                <span>Завтра</span>
+                <span className={styles.popoverHint}>
+                  {formatLocalDate(localTomorrow, { day: 'numeric', month: 'short' })}
+                </span>
+              </button>
+              <button
+                type="button"
+                className={`${styles.popoverOption} ${quickDueDate === localNextWeek ? styles.popoverOptionActive : ''}`}
+                onClick={() => {
+                  setQuickDueDate(localNextWeek)
+                  setDueAnchor(null)
+                }}
+              >
+                <span>Через тиждень</span>
+                <span className={styles.popoverHint}>
+                  {formatLocalDate(localNextWeek, { day: 'numeric', month: 'short' })}
+                </span>
+              </button>
+              <div className={styles.popoverDivider} />
+              <div className={styles.popoverDateBox}>
+                <label className={styles.popoverDateLabel} htmlFor={`todo-due-${worldId}`}>
+                  Інша дата
+                </label>
+                <input
+                  id={`todo-due-${worldId}`}
+                  type="date"
+                  className={styles.popoverDateInput}
+                  aria-label="Дата дедлайну"
+                  value={quickDueDate}
+                  onChange={(e) => {
+                    setQuickDueDate(e.target.value)
+                    setDueAnchor(null)
+                  }}
+                />
+              </div>
+              {quickDueDate && (
+                <>
+                  <div className={styles.popoverDivider} />
+                  <button
+                    type="button"
+                    className={`${styles.popoverOption} ${styles.popoverClearBtn}`}
+                    onClick={() => {
+                      setQuickDueDate('')
+                      setDueAnchor(null)
+                    }}
+                  >
+                    Прибрати дедлайн
+                  </button>
+                </>
+              )}
+            </div>
+          </Popover>
+
+          <Popover
+            open={Boolean(priorityAnchor)}
+            anchorEl={priorityAnchor}
+            onClose={() => setPriorityAnchor(null)}
+            anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+            transformOrigin={{ vertical: 'top', horizontal: 'left' }}
+            slotProps={{
+              paper: { className: styles.composerPopover, style: { '--accent': accent } },
+            }}
+          >
+            <div className={styles.popoverList}>
+              {Object.entries(priorities).map(([value, [color, label]]) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={`${styles.popoverOption} ${quickPriority === value ? styles.popoverOptionActive : ''}`}
+                  onClick={() => {
+                    setQuickPriority(value)
+                    setPriorityAnchor(null)
+                  }}
+                >
+                  <span className={styles.priorityDot} style={{ background: color }} />
+                  <span>{label}</span>
+                  {quickPriority === value && <CheckIcon className={styles.popoverCheck} />}
+                </button>
+              ))}
+            </div>
+          </Popover>
         </form>
       )}
 
@@ -550,34 +670,8 @@ export default function TodosSection({ worldId, accent, userRole }) {
                     type="button"
                     className={`${styles.calDay} ${iso === localToday ? styles.calToday : ''} ${
                       dateFilter === iso ? styles.calSelected : ''
-                    } ${count > 0 ? styles.calHasTodos : ''} ${
-                      overDate === iso ? styles.calDropOver : ''
-                    }`}
+                    } ${count > 0 ? styles.calHasTodos : ''}`}
                     onClick={() => setDateFilter(dateFilter === iso ? null : iso)}
-                    onDragOver={
-                      calDndEnabled
-                        ? (e) => {
-                            e.preventDefault()
-                            e.dataTransfer.dropEffect = 'move'
-                            setOverDate(iso)
-                          }
-                        : undefined
-                    }
-                    onDragLeave={
-                      calDndEnabled
-                        ? () => setOverDate((cur) => (cur === iso ? null : cur))
-                        : undefined
-                    }
-                    onDrop={
-                      calDndEnabled
-                        ? (e) => {
-                            e.preventDefault()
-                            if (drag?.id != null) reschedule(drag.id, iso)
-                            setDrag(null)
-                            setOverDate(null)
-                          }
-                        : undefined
-                    }
                     aria-pressed={dateFilter === iso}
                     aria-label={`${iso}, відкритих завдань: ${count}`}
                   >
@@ -592,12 +686,9 @@ export default function TodosSection({ worldId, accent, userRole }) {
       )}
 
       <div
-        ref={listRef}
         className={`${sharedStyles.body} ${styles.todoList} ${
           section.modal ? styles.todoListFull : ''
         } ${section.full && viewMode === 'list' ? styles.todoListWide : ''}`}
-        onDragOver={listDndEnabled ? (e) => e.preventDefault() : undefined}
-        onDrop={listDndEnabled ? onTodoDropEnd : undefined}
       >
         {calendarProjects.map((p) => (
           <div key={`proj-${p.id}`} className={styles.projectDueRow}>
@@ -617,17 +708,7 @@ export default function TodosSection({ worldId, accent, userRole }) {
             <div
               key={t.id}
               data-slot-id={t.id}
-              className={`${styles.todoItem} ${t.is_done ? styles.todoItemDone : ''} ${
-                drag?.id === t.id ? styles.todoDragging : ''
-              } ${drag?.over === t.id ? styles.todoDragOver : ''}`}
-              draggable={dndEnabled}
-              onDragStart={dndEnabled ? (e) => onTodoDragStart(e, t.id) : undefined}
-              onDragOver={listDndEnabled ? (e) => onTodoDragOver(e, t.id) : undefined}
-              onDrop={listDndEnabled ? (e) => onTodoDrop(e, t.id) : undefined}
-              onDragEnd={() => {
-                setDrag(null)
-                setOverDate(null)
-              }}
+              className={`${styles.todoItem} ${t.is_done ? styles.todoItemDone : ''}`}
               onClick={canEdit ? () => toggle.mutate(t) : undefined}
               onKeyDown={
                 canEdit
@@ -644,12 +725,7 @@ export default function TodosSection({ worldId, accent, userRole }) {
               tabIndex={canEdit ? 0 : undefined}
               style={canEdit ? undefined : { cursor: 'default' }}
             >
-              {dndEnabled && (
-                <DragIndicatorIcon className={styles.dragHandle} aria-hidden="true" />
-              )}
               <Checkbox
-                icon={<PixelCheckbox />}
-                checkedIcon={<PixelCheckboxChecked />}
                 className={styles.todoCheckbox}
                 checked={t.is_done}
                 disabled={!canEdit}
@@ -701,40 +777,30 @@ export default function TodosSection({ worldId, accent, userRole }) {
                   {label}
                 </span>
               </div>
-              <div className={styles.rowActions}>
-                <RelationshipButton
-                  worldId={worldId}
-                  sourceType="todo"
-                  sourceId={t.id}
-                  name={t.title}
-                  accent={accent}
-                  canEdit={canEdit}
-                />
-                {canEdit && (
-                  <>
-                    <IconButton
-                      size="small"
-                      aria-label="Редагувати завдання"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        openEdit(t)
-                      }}
-                    >
-                      <EditOutlinedIcon fontSize="small" />
-                    </IconButton>
-                    <IconButton
-                      size="small"
-                      aria-label="Видалити завдання"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        deleteTodo(t)
-                      }}
-                    >
-                      <DeleteOutlinedIcon fontSize="small" />
-                    </IconButton>
-                  </>
-                )}
-              </div>
+              {canEdit && (
+                <div className={styles.rowActions}>
+                  <IconButton
+                    size="small"
+                    aria-label="Редагувати завдання"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      openEdit(t)
+                    }}
+                  >
+                    <EditOutlinedIcon fontSize="small" />
+                  </IconButton>
+                  <IconButton
+                    size="small"
+                    aria-label="Видалити завдання"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      deleteTodo(t)
+                    }}
+                  >
+                    <DeleteOutlinedIcon fontSize="small" />
+                  </IconButton>
+                </div>
+              )}
             </div>
           )
         })}
@@ -762,7 +828,7 @@ export default function TodosSection({ worldId, accent, userRole }) {
         }}
       >
         <form onSubmit={submit}>
-          <DialogTitle>{editing ? 'Редагувати завдання' : 'Нове завдання'}</DialogTitle>
+          <DialogTitle>Редагувати завдання</DialogTitle>
           <DialogContent>
             <div className={sharedStyles.formFields}>
               <LocationRichTextEditor

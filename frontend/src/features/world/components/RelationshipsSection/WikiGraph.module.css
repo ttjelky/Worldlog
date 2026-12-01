@@ -13,10 +13,9 @@
   text-align: left;
   padding: 40px 24px;
   margin: auto 0;
-  font-family: 'Minecraft 1.1', 'Inter', sans-serif;
-  font-size: 13px;
-  font-weight: 400;
-  letter-spacing: 0.01em;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
   line-height: 1.45;
   color: var(--card-subtle);
   background: transparent;

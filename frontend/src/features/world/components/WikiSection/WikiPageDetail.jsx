@@ -1,5 +1,7 @@
 import { IconButton } from '@mui/material'
-import { ArrowBack as ArrowBackIcon, DeleteOutlined as DeleteOutlinedIcon, Description as DescriptionIcon, EditOutlined as EditOutlinedIcon } from '../../../../shared/components/PixelIcon/icons'
+import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
+import { ArrowBack as ArrowBackIcon, Description as DescriptionIcon } from '../../../../shared/components/PixelIcon/icons'
 import RelationshipList from '../shared/RelationshipList'
 import { useLocations } from '../shared/locationData'
 import {

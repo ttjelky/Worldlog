@@ -6,7 +6,7 @@ import {
   IconButton,
   Tooltip,
 } from '@mui/material'
-import { Link as LinkIcon } from '../../../../shared/components/PixelIcon/icons'
+import LinkIcon from '@mui/icons-material/Link'
 import RelationshipList from './RelationshipList'
 import sharedStyles from './section.module.css'
 import styles from './RelationshipList.module.css'

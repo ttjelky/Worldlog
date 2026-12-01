@@ -9,7 +9,9 @@ import {
   IconButton,
   TextField,
 } from '@mui/material'
-import { Add as AddIcon, ContentCopy as ContentCopyIcon, DeleteOutlined as DeleteOutlinedIcon, EditOutlined as EditOutlinedIcon, OpenInNew as OpenInNewIcon, PushPin as PushPinIcon, PushPinOutlined as PushPinOutlinedIcon, Search as SearchIcon, BookmarkBorder as BookmarkBorderIcon } from '../../../../shared/components/PixelIcon/icons'
+import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
+import { Add as AddIcon, ContentCopy as ContentCopyIcon, OpenInNew as OpenInNewIcon, PushPin as PushPinIcon, PushPinOutlined as PushPinOutlinedIcon, Search as SearchIcon, BookmarkBorder as BookmarkBorderIcon } from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import { useExpandableCard } from '../shared/ExpandableCard'

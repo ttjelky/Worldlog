@@ -1,7 +1,10 @@
 import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Checkbox, IconButton } from '@mui/material'
-import { Add as AddIcon, Check as CheckIcon, DeleteOutlined as DeleteOutlinedIcon, DragIndicator as DragIndicatorIcon, EditOutlined as EditOutlinedIcon, Search as SearchIcon, PixelCheckbox, PixelCheckboxChecked } from '../../../../shared/components/PixelIcon/icons'
+import CheckIcon from '@mui/icons-material/Check'
+import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
+import { Add as AddIcon, DragIndicator as DragIndicatorIcon, Search as SearchIcon } from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import { useFlipList } from '../../../../shared/hooks/useFlipList'
@@ -466,8 +469,6 @@ export default function ProjectDetails({
                   <DragIndicatorIcon className={styles.dragHandle} aria-hidden="true" />
                 )}
                 <Checkbox
-                  icon={<PixelCheckbox />}
-                  checkedIcon={<PixelCheckboxChecked />}
                   checked={t.is_done}
                   onClick={(e) => e.stopPropagation()}
                   onChange={canEdit ? toggle : undefined}

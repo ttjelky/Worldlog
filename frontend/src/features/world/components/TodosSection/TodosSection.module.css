@@ -79,24 +79,217 @@
   text-decoration: line-through;
 }
 
-.todoDragging {
-  opacity: 0.4;
+.inlineComposer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--card-tile);
+  margin-bottom: 8px;
+  transition: background 0.15s ease;
 }
 
-.todoDragOver {
-  outline: 2px solid var(--accent) !important;
-  outline-offset: 2px;
+.inlineComposer:hover,
+.inlineComposerActive {
+  background: var(--card-tile-hover);
 }
 
-.dragHandle {
-  flex-shrink: 0;
-  font-size: 18px !important;
+.inlineTopRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.inlineCheckbox {
+  pointer-events: none;
+  opacity: 0.45;
+}
+
+.inlineTitleInput {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--card-ink);
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+  padding: 0;
+  outline: none;
+}
+
+.inlineTitleInput::placeholder {
   color: var(--card-subtle);
-  cursor: grab;
+  font-weight: 500;
 }
 
-.dragHandle:active {
-  cursor: grabbing;
+.inlineToolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding-left: 44px;
+}
+
+.inlinePickerBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: none;
+  border-radius: 999px;
+  background: var(--card-tile);
+  color: var(--card-ink);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  padding: 4px 10px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.inlinePickerBtn:hover {
+  background: var(--card-accent-soft);
+}
+
+.inlinePickerBtnActive {
+  background: var(--card-accent-soft);
+  font-weight: 600;
+}
+
+.inlineSubmitBtn {
+  margin-left: auto;
+  border: none;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--card-on-accent);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 14px;
+  cursor: pointer;
+  transition:
+    opacity 0.15s ease,
+    transform 0.12s ease;
+}
+
+.inlineSubmitBtn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.inlineSubmitBtn:not(:disabled):active {
+  transform: scale(0.96);
+}
+
+.composerPopover {
+  border-radius: 16px !important;
+  background: color-mix(in srgb, var(--accent, #A63C39) 6%, #ffffff) !important;
+  color: #1d1a22 !important;
+  border: 1px solid color-mix(in srgb, var(--accent, #A63C39) 18%, transparent);
+  box-shadow: 0 8px 28px rgba(13, 13, 15, 0.14) !important;
+  padding: 6px;
+  min-width: 210px;
+  margin-top: 6px;
+}
+
+:global([data-theme='dark']) .composerPopover {
+  background: color-mix(in srgb, var(--accent, #A63C39) 12%, #26292E) !important;
+  color: #F5F4F0 !important;
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45) !important;
+}
+
+.popoverList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.popoverOption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 8px 10px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.12s ease;
+}
+
+.popoverOption:hover {
+  background: color-mix(in srgb, var(--accent, #A63C39) 12%, transparent);
+}
+
+.popoverOptionActive {
+  background: color-mix(in srgb, var(--accent, #A63C39) 16%, transparent);
+  font-weight: 600;
+}
+
+.popoverHint {
+  margin-left: auto;
+  font-size: 11.5px;
+  opacity: 0.65;
+}
+
+.popoverCheck {
+  margin-left: auto;
+  font-size: 16px !important;
+  color: var(--accent, #A63C39);
+}
+
+.popoverDivider {
+  height: 1px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  margin: 4px 6px;
+}
+
+.popoverDateBox {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px 4px;
+}
+
+.popoverDateLabel {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.68;
+}
+
+.popoverDateInput {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 13px;
+  padding: 6px 8px;
+  outline: none;
+}
+
+.popoverDateInput:focus {
+  border-color: var(--accent, #A63C39);
+}
+
+.popoverClearBtn {
+  color: #c0392b;
+}
+
+:global([data-theme='dark']) .popoverClearBtn {
+  color: #ff8a80;
 }
 
 .todoCheckbox {
@@ -250,8 +443,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   padding: 0;
   border: none;
   border-radius: 50%;
@@ -314,13 +507,6 @@
 
 .filterBtnDeleteDone:active {
   transform: scale(0.96);
-}
-
-@media (max-width: 900px) {
-  .filterBtnDeleteDone {
-    width: 33px;
-    height: 33px;
-  }
 }
 
 .viewSwitch {
@@ -481,11 +667,6 @@
 .calSelected {
   background: var(--accent);
   color: #ffffff;
-}
-
-.calDropOver {
-  outline: 2px dashed var(--accent);
-  background: var(--card-tile-hover);
 }
 
 .calCount {
