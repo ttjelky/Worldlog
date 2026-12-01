@@ -13,9 +13,12 @@ import {
   useMediaQuery,
 } from '@mui/material'
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded'
+import AddIcon from '@mui/icons-material/Add'
+import ExploreOutlinedIcon from '@mui/icons-material/ExploreOutlined'
 import UploadFileOutlinedIcon from '@mui/icons-material/UploadFileOutlined'
 import { useNavigate } from 'react-router-dom'
 import api from '../../api'
+import { useAuth } from '../../auth'
 import { queryKeys } from '../../shared/api/queryKeys'
 import { STOCK_WORLD_COVER_ITEMS } from '../../shared/stockImages'
 import Navbar from '../../shared/components/Navbar/Navbar'
@@ -296,6 +299,7 @@ export default function Dashboard() {
   useDocumentTitle('Головна')
   const qc = useQueryClient()
   const navigate = useNavigate()
+  const { user } = useAuth()
   const [open, setOpen] = useState(false)
   const { notify } = useFeedback()
 
@@ -325,6 +329,8 @@ export default function Dashboard() {
     setOpen(true)
   }
 
+  const displayName = user?.display_name || user?.username
+
   return (
     <div className={styles.appShell}>
       <Navbar
@@ -334,12 +340,33 @@ export default function Dashboard() {
       />
 
       <main id="main-content" className={styles.page}>
-        <section className={styles.hero}>
-          <p className={styles.heroGreeting}>WorldLog від DiJital</p>
-          <h1 className={styles.heroTitle}>Головна сторінка</h1>
+        <section className={styles.heroBanner}>
+          <div className={styles.heroBannerText}>
+            <p className={styles.heroGreeting}>WorldLog · Панель мандрівника</p>
+            <h1 className={styles.heroTitle}>
+              {displayName ? `З поверненням, ${displayName}` : 'Головна сторінка'}
+            </h1>
+            <p className={styles.heroLead}>
+              Керуй своїми світами, відстежуй прогрес задач і координуй команду в одному місці.
+            </p>
+          </div>
+          <div className={styles.heroActions}>
+            <button type="button" className={styles.heroPrimaryBtn} onClick={openCreate}>
+              <AddIcon fontSize="small" />
+              Новий світ
+            </button>
+            <button
+              type="button"
+              className={styles.heroSecondaryBtn}
+              onClick={() => navigate('/app/worlds')}
+            >
+              <ExploreOutlinedIcon fontSize="small" />
+              Усі світи ({worlds.length})
+            </button>
+          </div>
         </section>
 
-        {isLoading && <LinearProgress />}
+        {isLoading && <LinearProgress className={styles.dashboardLoader} />}
 
         {isError && (
           <div className={styles.errorBlock}>
@@ -351,16 +378,20 @@ export default function Dashboard() {
         )}
 
         {!isLoading && !isError && (
-          <>
-            <HomeWorldSection
-              worlds={worlds}
-              onOpenWorlds={() => navigate('/app/worlds')}
-              onCreate={openCreate}
-            />
-            <HomeStats worlds={worlds} />
-            <HomeInvitesSection />
-            <HomeFriendsSection />
-          </>
+          <div className={styles.bentoGrid}>
+            <div className={styles.bentoMain}>
+              <HomeWorldSection
+                worlds={worlds}
+                onOpenWorlds={() => navigate('/app/worlds')}
+                onCreate={openCreate}
+              />
+              <HomeStats worlds={worlds} />
+            </div>
+            <aside className={styles.bentoAside} aria-label="Запрошення та друзі">
+              <HomeInvitesSection />
+              <HomeFriendsSection />
+            </aside>
+          </div>
         )}
       </main>
 

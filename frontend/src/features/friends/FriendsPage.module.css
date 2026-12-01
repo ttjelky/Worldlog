@@ -1,11 +1,12 @@
 .appShell {
   min-height: 100vh;
-  background: #f9dee5;
-  color: #1d1a22;
-  --nav-link-1: #1d1a22;
-  --nav-link-2: #1d1a22;
-  --nav-active-text: #1d1a22;
-  --nav-profile: #c96f7f;
+  background: #fae2e9;
+  color: #361b23;
+  --nav-link-1: #7d3347;
+  --nav-link-2: #7d3347;
+  --nav-active-text: #361b23;
+  --nav-profile: #b85b70;
+  font-family: var(--font-ui);
 }
 
 .page {
@@ -14,11 +15,150 @@
   padding: clamp(20px, 3vw, 42px) clamp(12px, 3vw, 32px) 64px;
 }
 
-/* ---------- Tabs (спільний відступ — одна лінія вирівнювання) ---------- */
+/* ---------- Шапка сторінки ---------- */
 
-.topBlock {
-  margin-left: clamp(8px, 2vw, 28px);
-  margin-bottom: 28px;
+.pageHero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.pageHeroText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pageEyebrow {
+  margin: 0;
+  font-family: var(--font-accent);
+  font-size: 15px;
+  color: rgba(142, 61, 82, 0.78);
+}
+
+.pageTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(36px, 4.5vw, 56px);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 1.05;
+  color: #541f2f;
+}
+
+.unreadBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #8e3d52;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.searchPill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  border-radius: 999px;
+  background: #fff9fb;
+  border: 1.5px solid rgba(142, 61, 82, 0.16);
+  box-shadow: 0 2px 12px rgba(142, 61, 82, 0.07);
+  transition: border-color 0.15s ease;
+}
+
+.searchPill:focus-within {
+  border-color: #8e3d52;
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: #361b23;
+  font-family: inherit;
+  font-size: 15px;
+  outline: none;
+}
+
+.searchInput::placeholder {
+  color: rgba(54, 27, 35, 0.45);
+}
+
+.searchClearBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(142, 61, 82, 0.1);
+  color: #8e3d52;
+  cursor: pointer;
+}
+
+.searchUserLink {
+  flex: 1;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border: none;
+  background: transparent;
+  padding: 2px 0;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  color: inherit;
+}
+
+.searchUserLink:hover .searchResultName {
+  text-decoration: underline;
+}
+
+.confirmPaper {
+  border-radius: 28px !important;
+  background: #fff9fb !important;
+  padding: 8px !important;
+}
+
+.confirmTitle {
+  font-family: var(--font-display) !important;
+  font-weight: 400 !important;
+  font-size: 24px !important;
+  color: #541f2f !important;
+}
+
+.confirmActions {
+  padding: 8px 20px 16px !important;
+  gap: 8px;
+}
+
+.confirmCancelBtn {
+  border-radius: 999px !important;
+  padding: 8px 20px !important;
+  text-transform: none !important;
+  font-weight: 600 !important;
+  color: #541f2f !important;
+}
+
+.confirmDangerBtn {
+  border-radius: 999px !important;
+  padding: 8px 22px !important;
+  text-transform: none !important;
+  font-weight: 700 !important;
+  background: #b3261e !important;
+  color: #ffffff !important;
 }
 
 /* ---------- Tabs ---------- */
@@ -58,12 +198,13 @@
 }
 
 .tabActive {
-  background: #ffffff;
-  color: #a04a5c;
+  background: #fff9fb;
+  color: #8e3d52;
+  box-shadow: 0 2px 8px rgba(142, 61, 82, 0.12);
 }
 
 .tabActive:hover {
-  color: #a04a5c;
+  color: #8e3d52;
 }
 
 .tabIcon {

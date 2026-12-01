@@ -491,40 +491,46 @@ export default function ProfilePage() {
           onCoverRemove={handleCoverRemove}
         />
 
-        {isOwnProfile && <ProfileQuickActions />}
+        <div className={styles.profileGrid}>
+          <div className={styles.profileMain}>
+            {!isOwnProfile && (
+              <ProfileMutual
+                username={profileData.username}
+                theirWorlds={profileWorlds}
+                sharedWorlds={profileData.shared_worlds}
+              />
+            )}
 
-        <ProfileStats
-          worldsCount={profileData.worlds_count ?? 0}
-          friendsCount={profileData.friends_count ?? 0}
-          onWorldsClick={() => scrollToSection('profile-worlds')}
-          onFriendsClick={() => {
-            if (isOwnProfile) navigate('/app/friends')
-            else scrollToSection('profile-friends')
-          }}
-        />
+            <ProfileWorlds
+              worlds={profileWorlds}
+              isOwnProfile={isOwnProfile}
+              username={profileData.username}
+            />
 
-        {!isOwnProfile && (
-          <ProfileMutual
-            username={profileData.username}
-            theirWorlds={profileWorlds}
-            sharedWorlds={profileData.shared_worlds}
-          />
-        )}
+            <ProfileFriends
+              username={profileData.username}
+              isOwnProfile={isOwnProfile}
+            />
+          </div>
 
-        <ProfileFriends
-          username={profileData.username}
-          isOwnProfile={isOwnProfile}
-        />
+          <aside className={styles.profileAside} aria-label="Статистика та інформація профілю">
+            <ProfileStats
+              worldsCount={profileData.worlds_count ?? 0}
+              friendsCount={profileData.friends_count ?? 0}
+              onWorldsClick={() => scrollToSection('profile-worlds')}
+              onFriendsClick={() => {
+                if (isOwnProfile) navigate('/app/friends')
+                else scrollToSection('profile-friends')
+              }}
+            />
 
-        <ProfileWorlds
-          worlds={profileWorlds}
-          isOwnProfile={isOwnProfile}
-          username={profileData.username}
-        />
+            {isOwnProfile && <ProfileQuickActions />}
 
-        <ProfileAbout profile={profileData} isOwnProfile={isOwnProfile} />
+            <ProfileAbout profile={profileData} isOwnProfile={isOwnProfile} />
 
-        {isOwnProfile && <ProfileAccount username={profileData.username} />}
+            {isOwnProfile && <ProfileAccount username={profileData.username} />}
+          </aside>
+        </div>
       </main>
 
       {/* useBlocker тут не працює: застосунок на BrowserRouter, а не data-роутері.

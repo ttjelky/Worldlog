@@ -8,10 +8,11 @@ export default function NotFoundPage() {
   return (
     <div className={styles.page}>
       <div className={styles.card}>
+        <span className={styles.coords}>X: ??? · Y: -64 · Z: ???</span>
         <span className={styles.code}>404</span>
-        <h1 className={styles.title}>Сторінку не знайдено</h1>
+        <h1 className={styles.title}>Чанк не знайдено</h1>
         <p className={styles.text}>
-          Схоже, такої адреси немає або сторінку видалено.
+          Схоже, ти вийшов за межі згенерованого світу або цю сторінку видалено.
         </p>
         <div className={styles.actions}>
           <button

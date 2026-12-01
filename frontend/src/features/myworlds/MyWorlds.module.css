@@ -1,44 +1,181 @@
 .appShell {
   min-height: 100vh;
-  background: #f3e3b3;
-  color: #1d1a22;
-  /* Навбар: темні посилання і лого, пісковиковий профіль */
-  --nav-link-1: #1d1a22;
-  --nav-link-2: #1d1a22;
-  /* Активна вкладка — темний текст на білій пігулці */
-  --nav-active-text: #1d1a22;
-  --nav-profile: #cdae7c;
+  background: #f4e5be;
+  color: #3a2618;
+  /* Біом Desert / Sandstone: теплий пісковик і дуб */
+  --nav-link-1: #5e3e26;
+  --nav-link-2: #5e3e26;
+  --nav-active-text: #3a2618;
+  --nav-profile: #a87b48;
+  font-family: var(--font-ui);
 }
 
 .page {
   max-width: var(--wl-content-max, 1680px);
   margin: 0 auto;
-  padding: 0 clamp(12px, 3vw, 32px) 64px;
+  padding: clamp(16px, 2.5vw, 32px) clamp(16px, 3vw, 32px) 64px;
 }
 
-/* ---------- Toolbar: пошук / сортування / фільтр ---------- */
+/* ---------- Шапка сторінки ---------- */
 
-.toolbar {
+.pageHero {
   display: flex;
-  gap: 12px;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
   flex-wrap: wrap;
-  align-items: stretch;
-  padding: 0 clamp(20px, 40px, 60px);
-  margin-top: 22px;
-  margin-bottom: 16px;
+  margin-bottom: 22px;
 }
 
-.searchField {
+.pageHeroText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pageEyebrow {
+  margin: 0;
+  font-family: var(--font-accent);
+  font-size: 15px;
+  color: rgba(94, 62, 38, 0.75);
+}
+
+.pageTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(36px, 4.5vw, 56px);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 1.05;
+  color: #4a2e1a;
+}
+
+.createWorldBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: none;
+  border-radius: 999px;
+  padding: 12px 24px;
+  background: #6b4226;
+  color: #fffdf6;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(107, 66, 38, 0.22);
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.createWorldBtn:hover {
+  background: #54321c;
+}
+
+.createWorldBtn:active {
+  transform: scale(0.97);
+}
+
+/* ---------- Toolbar: пошук / пігулки фільтрів / сортування ---------- */
+
+.toolbarCard {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 24px;
+  background: rgba(255, 253, 246, 0.82);
+  box-shadow: 0 2px 12px rgba(94, 62, 38, 0.08);
+  margin-bottom: 18px;
+}
+
+.searchPill {
+  flex: 1 1 240px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  background: rgba(107, 66, 38, 0.07);
+  border: 1.5px solid transparent;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.searchPill:focus-within {
+  background: #ffffff;
+  border-color: #7b4b2a;
+}
+
+.searchInput {
   flex: 1;
-  min-width: 220px;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: #3a2618;
+  font-family: inherit;
+  font-size: 14px;
+  outline: none;
 }
 
-.control {
-  width: 190px;
+.searchInput::placeholder {
+  color: rgba(58, 38, 24, 0.5);
+}
+
+.filterPills {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(107, 66, 38, 0.08);
+}
+
+.filterPill {
+  border: none;
+  border-radius: 999px;
+  padding: 7px 14px;
+  background: transparent;
+  color: rgba(58, 38, 24, 0.72);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.filterPill:hover {
+  color: #3a2618;
+}
+
+.filterPillActive {
+  background: #6b4226;
+  color: #fffdf6;
+}
+
+.filterPillActive:hover {
+  color: #fffdf6;
+}
+
+.sortSelect {
+  border: 1.5px solid rgba(107, 66, 38, 0.22);
+  border-radius: 999px;
+  padding: 8px 14px;
+  background: #fffdf6;
+  color: #3a2618;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  outline: none;
+  cursor: pointer;
+}
+
+.sortSelect:focus {
+  border-color: #7b4b2a;
 }
 
 .controlIcon {
-  color: rgba(29, 26, 34, 0.5);
+  color: rgba(58, 38, 24, 0.55);
+  flex-shrink: 0;
 }
 
 .clearBtn {
@@ -161,14 +298,14 @@
 .progressTrack {
   width: 140px;
   height: 8px;
-  background: rgba(142, 95, 126, 0.2);
+  background: rgba(123, 75, 42, 0.18);
   border-radius: 4px;
   overflow: hidden;
 }
 
 .progressFill {
   height: 100%;
-  background: #8e5f7e;
+  background: #7b4b2a;
   border-radius: 4px;
   transition: width 0.3s ease;
 }
@@ -179,11 +316,11 @@
 }
 
 .loader :global(.MuiLinearProgress-root) {
-  background-color: rgba(142, 95, 126, 0.2) !important;
+  background-color: rgba(123, 75, 42, 0.18) !important;
 }
 
 .loader :global(.MuiLinearProgress-bar) {
-  background-color: #8e5f7e !important;
+  background-color: #7b4b2a !important;
 }
 
 .loader :global(.MuiLinearProgress-dashed) {
@@ -192,9 +329,10 @@
 
 .emptyMsg {
   text-align: center;
+  font-family: var(--font-accent);
   font-size: 16px;
-  font-weight: 600;
-  color: rgba(29, 26, 34, 0.65);
+  font-weight: 400;
+  color: rgba(58, 38, 24, 0.68);
   padding: 40px 0;
 }
 
@@ -216,10 +354,11 @@
   align-items: center;
   gap: 10px;
   margin: 0;
-  font-size: 17px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  color: rgba(29, 26, 34, 0.75);
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: #5e3e26;
 }
 
 .sectionCount {
@@ -230,17 +369,19 @@
   height: 24px;
   padding: 0 8px;
   border-radius: 999px;
+  font-family: var(--font-ui);
   font-size: 12px;
   font-weight: 700;
   color: #ffffff;
-  background: #8e5f7e;
+  background: #7b4b2a;
 }
 
 .sectionEmpty {
   margin: 0;
-  font-size: 14px;
-  font-weight: 500;
-  color: rgba(29, 26, 34, 0.55);
+  font-family: var(--font-accent);
+  font-size: 15px;
+  font-weight: 400;
+  color: rgba(58, 38, 24, 0.58);
 }
 
 /* ---------- Grid + cards ---------- */

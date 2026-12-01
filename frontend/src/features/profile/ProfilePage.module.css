@@ -1,22 +1,44 @@
 .appShell {
   min-height: 100vh;
-  background: #DBDED3;
-  color: #2E2B27;
-  --nav-link-1: #2E2B27;
-  --nav-link-2: #2E2B27;
-  --nav-active-text: #2E2B27;
-  --nav-profile: #d57c6a;
+  background: #dde0d5;
+  color: #2b2e26;
+  --nav-link-1: #3b4034;
+  --nav-link-2: #3b4034;
+  --nav-active-text: #2b2e26;
+  --nav-profile: #68735b;
+  font-family: var(--font-ui);
 }
 
 .page {
-  padding: clamp(20px, 3vw, 42px) clamp(12px, 3vw, 32px) 64px;
-  max-width: 860px;
+  padding: clamp(20px, 3vw, 42px) clamp(16px, 3vw, 32px) 64px;
+  max-width: 1180px;
   margin: 0 auto;
 }
 
 @media (min-width: 1920px) {
   .page {
-    max-width: 1040px;
+    max-width: 1320px;
+  }
+}
+
+.profileGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.profileMain,
+.profileAside {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (max-width: 960px) {
+  .profileGrid {
+    grid-template-columns: 1fr;
+    gap: 0;
   }
 }
 

@@ -21,29 +21,29 @@
 }
 
 .form :global(.MuiOutlinedInput-root.Mui-focused) {
-  border-color: var(--md-primary, #6f42c6);
+  border-color: var(--md-primary, #247a57);
   border-width: 2px;
   margin: -1px;
 }
 
 .form :global(.MuiInputLabel-root) {
-  background: var(--md-surface, #fbf8ff);
+  background: var(--md-surface, #fffaee);
   padding: 0 4px;
   margin-left: -4px;
 }
 
 .form :global(.MuiInputLabel-root) {
-  color: var(--md-on-surface-variant, #4b4358);
+  color: var(--md-on-surface-variant, rgba(94, 62, 38, 0.72));
   font-weight: 400;
 }
 
 .form :global(.MuiInputLabel-root.Mui-focused) {
-  color: var(--md-primary, #6f42c6);
+  color: var(--md-primary, #247a57);
 }
 
-/* Submit button — brown pill */
+/* Submit button — emerald / oak pill */
 .submitBtn {
-  background: #6b4a3a !important;
+  background: #247a57 !important;
   color: #ffffff !important;
   font-weight: 600 !important;
   font-size: 16px !important;
@@ -56,11 +56,11 @@
 }
 
 .submitBtn:hover {
-  background: #5a3d2f !important;
+  background: #1c6245 !important;
 }
 
 .submitBtn:active {
-  background: #4c3328 !important;
+  background: #164f38 !important;
   transform: scale(0.98);
 }
 
@@ -70,7 +70,7 @@
 
 .footerLink {
   font-weight: 700 !important;
-  color: #e8734a !important;
+  color: #247a57 !important;
   min-width: 0 !important;
   padding: 0 !important;
   font-size: inherit !important;

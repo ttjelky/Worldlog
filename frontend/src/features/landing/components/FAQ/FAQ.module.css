@@ -10,9 +10,10 @@
 
 .heading {
   margin: 0 0 32px;
-  font-weight: 800;
-  font-size: clamp(32px, 4vw, 56px);
-  letter-spacing: -0.04em;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(32px, 3.8vw, 52px);
+  letter-spacing: 0.02em;
   color: var(--wl-ink);
 }
 

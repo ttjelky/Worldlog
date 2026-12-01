@@ -1,11 +1,12 @@
 .appShell {
   min-height: 100vh;
-  background: #dcebf7;
-  color: #1d1a22;
-  --nav-link-1: #1d1a22;
-  --nav-link-2: #1d1a22;
-  --nav-active-text: #1d1a22;
-  --nav-profile: #4a7fa5;
+  background: #dfeef9;
+  color: #172b3d;
+  --nav-link-1: #2b5b84;
+  --nav-link-2: #2b5b84;
+  --nav-active-text: #172b3d;
+  --nav-profile: #3b72a0;
+  font-family: var(--font-ui);
 }
 
 .page {
@@ -16,9 +17,16 @@
 
 /* ---------- Hero + відступ (одна лінія з іншим контентом) ---------- */
 
-.topBlock {
-  margin-left: clamp(8px, 2vw, 28px);
+.searchHero {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: clamp(24px, 3vw, 36px);
+  border-radius: 32px;
+  background: linear-gradient(135deg, #2b5b84 0%, #1d4264 100%);
+  color: #ffffff;
   margin-bottom: 28px;
+  box-shadow: 0 12px 30px rgba(29, 66, 100, 0.18);
 }
 
 .hero {
@@ -26,19 +34,113 @@
 }
 
 .heroGreeting {
-  font-size: 22px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: #141414;
+  margin: 0 0 4px;
+  font-family: var(--font-accent);
+  font-size: 16px;
+  font-weight: 400;
+  color: rgba(223, 238, 249, 0.84);
 }
 
 .heroTitle {
-  font-size: clamp(56px, 10vw, 96px);
-  font-weight: 800;
-  color: #141414;
-  letter-spacing: -0.045em;
-  line-height: 1;
+  font-family: var(--font-display);
+  font-size: clamp(34px, 4.5vw, 56px);
+  font-weight: 400;
+  color: #ffffff;
+  letter-spacing: 0.02em;
+  line-height: 1.05;
   margin: 0;
+}
+
+.searchControls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.searchBar {
+  flex: 1 1 300px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  border-radius: 999px;
+  background: #f8fcff;
+  color: #172b3d;
+  box-shadow: 0 4px 14px rgba(10, 26, 42, 0.14);
+}
+
+.searchBarIcon {
+  color: #2b5b84;
+  flex-shrink: 0;
+}
+
+.searchBarInput {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: #172b3d;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  outline: none;
+}
+
+.searchBarInput::placeholder {
+  color: rgba(23, 43, 61, 0.48);
+}
+
+.searchBarClear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(43, 91, 132, 0.1);
+  color: #2b5b84;
+  cursor: pointer;
+}
+
+.searchBarClear:hover {
+  background: rgba(43, 91, 132, 0.2);
+}
+
+.scopePills {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.scopePill {
+  border: none;
+  border-radius: 999px;
+  padding: 9px 16px;
+  background: transparent;
+  color: rgba(248, 252, 255, 0.82);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.scopePill:hover {
+  color: #ffffff;
+}
+
+.scopePillActive {
+  background: #ffffff;
+  color: #1d4264;
+}
+
+.scopePillActive:hover {
+  color: #1d4264;
 }
 
 /* ---------- Лічильник результатів ---------- */
@@ -70,6 +172,10 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: #2b5b84;
   margin: 0;
   font-size: 17px;
   font-weight: 800;

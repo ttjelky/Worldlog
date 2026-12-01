@@ -8,8 +8,8 @@ import {
   DialogContent,
   DialogTitle,
   LinearProgress,
-  TextField,
 } from '@mui/material'
+import CloseIcon from '@mui/icons-material/Close'
 import PeopleIcon from '@mui/icons-material/People'
 import MailIcon from '@mui/icons-material/Mail'
 import SearchIcon from '@mui/icons-material/Search'
@@ -151,7 +151,12 @@ export default function FriendsPage() {
       />
 
       <main id="main-content" className={styles.page}>
-        <div className={styles.topBlock}>
+        <section className={styles.pageHero}>
+          <div className={styles.pageHeroText}>
+            <p className={styles.pageEyebrow}>Команда та спільнота</p>
+            <h1 className={styles.pageTitle}>Друзі</h1>
+          </div>
+
           <div className={styles.tabsWrap}>
             <div className={styles.tabs} role="tablist" aria-label="Розділи друзів">
               <button
@@ -172,11 +177,16 @@ export default function FriendsPage() {
                 onClick={() => setTab(1)}
               >
                 <MailIcon className={styles.tabIcon} />
-                Запити ({receivedRequests.length})
+                Запити
+                {receivedRequests.length > 0 ? (
+                  <span className={styles.unreadBadge}>{receivedRequests.length}</span>
+                ) : (
+                  ' (0)'
+                )}
               </button>
             </div>
           </div>
-        </div>
+        </section>
 
         {isLoading ? (
           <>
@@ -186,18 +196,27 @@ export default function FriendsPage() {
         ) : tab === 0 ? (
           <>
             <div className={styles.searchWrap}>
-              <TextField
-                fullWidth
-                placeholder="Знайти користувача…"
-                value={userSearch}
-                onChange={(e) => setUserSearch(e.target.value)}
-                slotProps={{
-                  input: {
-                    startAdornment: <SearchIcon className={styles.searchIcon} />,
-                  },
-                }}
-                className={styles.searchField}
-              />
+              <label className={styles.searchPill}>
+                <SearchIcon className={styles.searchIcon} />
+                <input
+                  type="text"
+                  className={styles.searchInput}
+                  placeholder="Знайти гравця за нікнеймом…"
+                  aria-label="Знайти користувача"
+                  value={userSearch}
+                  onChange={(e) => setUserSearch(e.target.value)}
+                />
+                {userSearch && (
+                  <button
+                    type="button"
+                    className={styles.searchClearBtn}
+                    aria-label="Очистити пошук"
+                    onClick={() => setUserSearch('')}
+                  >
+                    <CloseIcon fontSize="small" />
+                  </button>
+                )}
+              </label>
               {userSearch.trim().length === 1 && (
                 <p className={styles.searchHint}>Введи мінімум 2 символи</p>
               )}
@@ -212,10 +231,14 @@ export default function FriendsPage() {
                       const action = searchAction(u)
                       return (
                         <div key={u.id} className={styles.searchResult}>
-                          <UserAvatar username={u.username} avatarUrl={u.avatar_url} size="sm" />
-                          <div className={styles.searchResultInfo}>
-                            <span className={styles.searchResultName}>{u.username}</span>
-                          </div>
+                          <button
+                            type="button"
+                            className={styles.searchUserLink}
+                            onClick={() => navigate(`/app/profile/${u.username}`)}
+                          >
+                            <UserAvatar username={u.username} avatarUrl={u.avatar_url} size="sm" />
+                            <span className={styles.searchResultName}>@{u.username}</span>
+                          </button>
                           {action.kind === 'add' && (
                             <button
                               type="button"
@@ -279,19 +302,25 @@ export default function FriendsPage() {
         onClose={() => !removeFriend.isPending && setConfirmRemove(null)}
         maxWidth="xs"
         fullWidth
+        slotProps={{
+          paper: { className: styles.confirmPaper },
+        }}
       >
-        <DialogTitle>Видалити з друзів?</DialogTitle>
+        <DialogTitle className={styles.confirmTitle}>Видалити з друзів?</DialogTitle>
         <DialogContent>
           Ви впевнені, що хочете видалити{' '}
           <strong>@{confirmRemove?.other_user?.username}</strong> зі списку друзів?
         </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setConfirmRemove(null)} disabled={removeFriend.isPending}>
+        <DialogActions className={styles.confirmActions}>
+          <Button
+            className={styles.confirmCancelBtn}
+            onClick={() => setConfirmRemove(null)}
+            disabled={removeFriend.isPending}
+          >
             Скасувати
           </Button>
           <Button
-            color="error"
-            variant="contained"
+            className={styles.confirmDangerBtn}
             disabled={removeFriend.isPending}
             onClick={() => {
               if (!confirmRemove) return

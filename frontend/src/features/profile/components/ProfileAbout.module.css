@@ -8,10 +8,11 @@
 }
 
 .sectionTitle {
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  color: #2E2B27;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: #2b2e26;
   margin-bottom: 20px;
 }
 

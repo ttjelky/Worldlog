@@ -3,11 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import {
   Button,
-  FormControl,
-  InputAdornment,
   LinearProgress,
-  MenuItem,
-  TextField,
 } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
 import ClearIcon from '@mui/icons-material/Clear'
@@ -130,63 +126,73 @@ export default function MyWorlds() {
       />
 
       <main id="main-content" className={styles.page}>
-        <div className={styles.toolbar}>
-          <TextField
-            className={styles.searchField}
-            label="Пошук"
-            placeholder="Шукати мої світи…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            slotProps={{
-              input: {
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <SearchIcon className={styles.controlIcon} />
-                  </InputAdornment>
-                ),
-                endAdornment: search ? (
-                  <InputAdornment position="end">
-                    <button
-                      type="button"
-                      className={styles.clearBtn}
-                      onClick={() => setSearch('')}
-                      aria-label="Очистити фільтр"
-                    >
-                      <ClearIcon fontSize="small" />
-                    </button>
-                  </InputAdornment>
-                ) : null,
-              },
-            }}
-          />
-          <FormControl className={styles.control}>
-            <TextField
-              select
-              label="Сортування"
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-            >
-              {SORT_OPTIONS.map((o) => (
-                <MenuItem key={o.value} value={o.value}>
-                  {o.label}
-                </MenuItem>
-              ))}
-            </TextField>
-          </FormControl>
-          <FormControl className={styles.control}>
-            <TextField
-              select
-              label="Фільтр"
-              value={filterBy}
-              onChange={(e) => setFilterBy(e.target.value)}
-            >
-              {FILTER_OPTIONS.map((o) => (
-                <MenuItem key={o.value} value={o.value}>
-                  {o.label}
-                </MenuItem>
-              ))}
-            </TextField>
-          </FormControl>
+        <section className={styles.pageHero}>
+          <div className={styles.pageHeroText}>
+            <p className={styles.pageEyebrow}>Колекція світів</p>
+            <h1 className={styles.pageTitle}>Мої світи</h1>
+          </div>
+          <button
+            type="button"
+            className={styles.createWorldBtn}
+            onClick={() => setOpen(true)}
+          >
+            <AddIcon fontSize="small" />
+            Новий світ
+          </button>
+        </section>
+
+        <div className={styles.toolbarCard}>
+          <label className={styles.searchPill}>
+            <SearchIcon className={styles.controlIcon} fontSize="small" />
+            <input
+              type="text"
+              className={styles.searchInput}
+              placeholder="Шукати за назвою, описом або сідом…"
+              aria-label="Пошук світів"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            {search && (
+              <button
+                type="button"
+                className={styles.clearBtn}
+                onClick={() => setSearch('')}
+                aria-label="Очистити фільтр"
+              >
+                <ClearIcon fontSize="small" />
+              </button>
+            )}
+          </label>
+
+          <div className={styles.filterPills} role="group" aria-label="Фільтр видимості">
+            {FILTER_OPTIONS.map((o) => (
+              <button
+                key={o.value}
+                type="button"
+                aria-pressed={filterBy === o.value}
+                className={`${styles.filterPill} ${
+                  filterBy === o.value ? styles.filterPillActive : ''
+                }`}
+                onClick={() => setFilterBy(o.value)}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+
+          <select
+            className={styles.sortSelect}
+            aria-label="Сортування світів"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+          >
+            {SORT_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+
           {hasActiveFilters && (
             <button type="button" className={styles.resetBtn} onClick={resetFilters}>
               Скинути

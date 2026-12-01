@@ -35,6 +35,11 @@
   --r-2xl: 32px;
   --r-pill: 999px;
 
+  /* Типографіка (сучасний UI + характер Minecraft) */
+  --font-display: 'Minecraft Ten', 'Inter', sans-serif;
+  --font-ui: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-accent: 'Minecraft 1.1', 'Inter', sans-serif;
+
   /* Fluid-типографіка */
   --step--1: clamp(0.75rem, 0.72rem + 0.15vw, 0.85rem);
   --step-0: clamp(0.9375rem, 0.9rem + 0.18vw, 1.0625rem);

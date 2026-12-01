@@ -178,6 +178,15 @@ Decomposed into `WorldDetail.jsx`, `useWorldLayout.js`, `WorldTopBar.jsx`, `Info
 
 ---
 
+## Design Philosophy
+
+**Modern UI with subtle Minecraft character** — clean, contemporary layouts (Material 3 Expressive geometry: generous rounded surfaces `24px–32px`, pill controls, clean typography, uncluttered spacing, ultrawide-aware containers) paired with unmistakable Minecraft identity conveyed through **color palettes, fonts, and restrained UI motifs** rather than heavy skeuomorphic textures:
+- **Color & Biome Identity**: World pages use 9 curated biome color palettes (`themes.js`), while dedicated thematic surfaces (such as the full-bleed Wiki section at the bottom of `WorldDetail`) can use their own fixed Minecraft-inspired solid palette (e.g., Book & Quill parchment `#FFFAEE` + warm sepia ink `#7B583D`) independent of the world theme.
+- **Typography**: Pair `Inter` for clean modern UI with `'Minecraft Ten'` (display/section headings, world titles, wiki headings) and `'Minecraft 1.1'` (body text in thematic Minecraft surfaces like Wiki).
+- **Avoid heavy pixel-art chrome**: Prefer solid surfaces, rounded corners, dotted dividers, and subtle pixel icons over literal raster game frames, wood/stone backgrounds, or skeuomorphic borders that add visual noise or clash with modern layouts.
+
+---
+
 ## Key Conventions
 
 1. **No OWNER membership row**: Owner is derived from `world.owner_id`.

@@ -1,10 +1,11 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Button } from '@mui/material'
 import SearchIcon from '@mui/icons-material/Search'
 import CheckIcon from '@mui/icons-material/Check'
 import CloseIcon from '@mui/icons-material/Close'
+import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle'
 import api from '../../api'
 import { useAuth } from '../../auth'
 import { queryKeys } from '../../shared/api/queryKeys'
@@ -19,13 +20,28 @@ import SearchSkeleton from './components/SearchSkeleton'
 import styles from './SearchPage.module.css'
 
 export default function SearchPage() {
+  useDocumentTitle('Пошук')
   const navigate = useNavigate()
   const qc = useQueryClient()
   const { user: currentUser } = useAuth()
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [scope, setScope] = useState('all') // 'all' | 'worlds' | 'users'
   const { notify } = useFeedback()
   // Локальні виклики фідбеку йдуть у спільний тост
   const setSnackbar = ({ message }) => notify(message)
+
+  const rawQuery = searchParams.get('q') || ''
+  const updateQuery = (next) => {
+    setSearchParams(
+      (prev) => {
+        const params = new URLSearchParams(prev)
+        if (next) params.set('q', next)
+        else params.delete('q')
+        return params
+      },
+      { replace: true },
+    )
+  }
 
   // Актуальні вихідні PENDING-запити на доступ із сервера (без localStorage).
   const { data: myAccessRequests = [] } = useQuery({
@@ -167,13 +183,56 @@ export default function SearchPage() {
         onNavigate={(id) => goSection(id, navigate)}
       />
 
-      <div className={styles.page}>
-        <div className={styles.topBlock}>
-          <section className={styles.hero}>
-            <p className={styles.heroGreeting}>Знайдіть будь-що</p>
+      <main id="main-content" className={styles.page}>
+        <section className={styles.searchHero}>
+          <div className={styles.hero}>
+            <p className={styles.heroGreeting}>Досліджуй WorldLog</p>
             <h1 className={styles.heroTitle}>Пошук</h1>
-          </section>
-        </div>
+          </div>
+
+          <div className={styles.searchControls}>
+            <label className={styles.searchBar}>
+              <SearchIcon className={styles.searchBarIcon} />
+              <input
+                type="text"
+                className={styles.searchBarInput}
+                placeholder="Шукати світи, гравців або команди…"
+                aria-label="Пошук світів і користувачів"
+                value={rawQuery}
+                onChange={(e) => updateQuery(e.target.value)}
+                autoFocus={!rawQuery}
+              />
+              {rawQuery && (
+                <button
+                  type="button"
+                  className={styles.searchBarClear}
+                  aria-label="Очистити пошук"
+                  onClick={() => updateQuery('')}
+                >
+                  <CloseIcon fontSize="small" />
+                </button>
+              )}
+            </label>
+
+            <div className={styles.scopePills} role="group" aria-label="Категорія пошуку">
+              {[
+                ['all', 'Усе'],
+                ['worlds', showResults ? `Світи (${worldResults.length})` : 'Світи'],
+                ['users', showResults ? `Користувачі (${userResults.length})` : 'Користувачі'],
+              ].map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={scope === id}
+                  className={`${styles.scopePill} ${scope === id ? styles.scopePillActive : ''}`}
+                  onClick={() => setScope(id)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
 
         {showResults ? (
           <>
@@ -195,7 +254,7 @@ export default function SearchPage() {
               </div>
             )}
 
-            {worldResults.length > 0 && (
+            {scope !== 'users' && worldResults.length > 0 && (
               <section className={styles.hubSection} aria-label="Знайдені світи">
                 <h2 className={styles.hubTitle}>
                   Світи <span className={styles.hubCount}>{worldResults.length}</span>
@@ -216,7 +275,7 @@ export default function SearchPage() {
               </section>
             )}
 
-            {userResults.length > 0 && (
+            {scope !== 'worlds' && userResults.length > 0 && (
               <section className={styles.hubSection} aria-label="Знайдені користувачі">
                 <h2 className={styles.hubTitle}>
                   Користувачі <span className={styles.hubCount}>{userResults.length}</span>
@@ -252,7 +311,7 @@ export default function SearchPage() {
                   </div>
                 ) : (
                   <>
-                {myWorlds.length > 0 && (
+                {scope !== 'users' && myWorlds.length > 0 && (
                   <section className={styles.hubSection} aria-label="Мої світи">
                     <h2 className={styles.hubTitle}>
                       Світи <span className={styles.hubCount}>{myWorlds.length}</span>
@@ -271,7 +330,7 @@ export default function SearchPage() {
                   </section>
                 )}
 
-                {publicWorlds.length > 0 && (
+                {scope !== 'users' && publicWorlds.length > 0 && (
                   <section className={styles.hubSection} aria-label="Публічні світи">
                     <h2 className={styles.hubTitle}>
                       Публічні світи <span className={styles.hubCount}>{publicWorlds.length}</span>
@@ -292,7 +351,7 @@ export default function SearchPage() {
                   </section>
                 )}
 
-                {hubFriends.length > 0 && (
+                {scope !== 'worlds' && hubFriends.length > 0 && (
                   <section className={styles.hubSection} aria-label="Мої друзі">
                     <h2 className={styles.hubTitle}>
                       Друзі <span className={styles.hubCount}>{hubFriends.length}</span>
@@ -312,7 +371,7 @@ export default function SearchPage() {
                   </section>
                 )}
 
-                {hubRequests.length > 0 && (
+                {scope !== 'worlds' && hubRequests.length > 0 && (
                   <section className={styles.hubSection} aria-label="Запити в друзі">
                 <h2 className={styles.hubTitle}>
                   Запити <span className={styles.hubCount}>{hubRequests.length}</span>
@@ -363,7 +422,7 @@ export default function SearchPage() {
             )}
           </>
         )}
-      </div>
+      </main>
     </div>
   )
 }
