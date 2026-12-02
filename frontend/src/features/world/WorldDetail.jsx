@@ -339,7 +339,7 @@ export default function WorldDetail({ onBack }) {
   }
 
   return (
-    <LocationViewerProvider accent={accent}>
+    <LocationViewerProvider worldId={worldId} accent={accent}>
       <div
         className={`${styles.page} ${editMode ? styles.editMode : ''} ${resize ? styles.resizing : ''}`}
         data-theme={theme.isDark ? 'dark' : 'light'}

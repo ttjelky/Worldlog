@@ -49,6 +49,13 @@ export default function ExpandableCard({
   modalClassName = '',
   // Миттєве відкриття/закриття без фаз анімації (переглядачі фото тощо).
   instant = false,
+  // Чи показувати кнопку розгортання на весь екран на ПК.
+  // Якщо false — замість неї показується кнопка закриття ×.
+  allowFullscreen = true,
+  // Доступна назва діалогу для скрінрідерів.
+  ariaLabel = 'Розгорнута картка світу',
+  // Викликається перед закриттям через бекдроп/Esc/×; якщо поверне false — закриття скасовується.
+  beforeClose = null,
   // Викликається один раз при переході expanded: true -> false
   // (після завершення анімації закриття).
   onClose = null,
@@ -243,6 +250,13 @@ export default function ExpandableCard({
     wasExpandedRef.current = expanded
   }, [expanded])
 
+  const beforeCloseRef = useRef(beforeClose)
+  beforeCloseRef.current = beforeClose
+  const requestClose = useCallback(() => {
+    if (beforeCloseRef.current && beforeCloseRef.current() === false) return
+    close()
+  }, [close])
+
   const onBackdropPointerDown = (e) => {
     backdropPressedRef.current = e.target === e.currentTarget
   }
@@ -257,7 +271,7 @@ export default function ExpandableCard({
     // На повному екрані видно лише верхню смугу фону — клік по ній
     // згортає до звичайної модалки, а не закриває картку
     if (full) toggleFull()
-    else close()
+    else requestClose()
   }
 
   useEffect(() => {
@@ -268,7 +282,7 @@ export default function ExpandableCard({
       if (e.key === 'Escape') {
         if (e.defaultPrevented || !isTopModal(modalId) || hasMuiModalOpen()) return
         e.preventDefault()
-        close()
+        requestClose()
       }
       if (e.key === 'Tab') {
         if (!isTopModal(modalId) || hasMuiModalOpen()) return
@@ -288,12 +302,14 @@ export default function ExpandableCard({
       }
     }
     document.addEventListener('keydown', onKey)
-    modalRef.current?.focus({ preventScroll: true })
+    if (modalRef.current && !modalRef.current.contains(document.activeElement)) {
+      modalRef.current.focus({ preventScroll: true })
+    }
     return () => {
       document.removeEventListener('keydown', onKey)
       popModal(modalId)
     }
-  }, [expanded, close])
+  }, [expanded, requestClose])
 
   const onModalAnimEnd = (e) => {
     if (e.target !== modalRef.current) return
@@ -411,7 +427,7 @@ export default function ExpandableCard({
                 tabIndex={-1}
                 role="dialog"
                 aria-modal="true"
-                aria-label="Розгорнута картка світу"
+                aria-label={ariaLabel}
                 className={`${styles.modal} ${wide ? styles.modalWide : ''} ${
                   extraWide ? styles.modalExtraWide : ''
                 } ${modalClassName} ${
@@ -426,7 +442,7 @@ export default function ExpandableCard({
                 onTransitionEnd={onModalTransitionEnd}
               >
                 <div className={`${styles.modalControls} ${closing ? styles.modalControlsHidden : ''}`}>
-                  {!isMobile && (
+                  {!isMobile && allowFullscreen && (
                     <button
                       type="button"
                       className={styles.fullBtn}
@@ -440,13 +456,13 @@ export default function ExpandableCard({
                       {full ? <FullscreenExitIcon fontSize="small" /> : <FullscreenIcon fontSize="small" />}
                     </button>
                   )}
-                  {isMobile && (
+                  {(isMobile || !allowFullscreen) && (
                     <button
                       type="button"
                       className={styles.closeBtn}
                       onClick={(e) => {
                         e.stopPropagation()
-                        close()
+                        requestClose()
                       }}
                       aria-label="Закрити"
                       title="Закрити (Esc)"

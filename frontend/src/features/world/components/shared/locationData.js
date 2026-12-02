@@ -42,5 +42,6 @@ export function useLocations(worldId) {
   return useQuery({
     queryKey: queryKeys.locations(worldId),
     queryFn: () => api.get(`/worlds/${worldId}/locations/`).then((r) => r.data),
+    enabled: Boolean(worldId),
   })
 }

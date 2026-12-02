@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, IconButton } from '@mui/material'
+import AddPhotoAlternateOutlinedIcon from '@mui/icons-material/AddPhotoAlternateOutlined'
+import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import { AddPhotoAlternateOutlined as AddPhotoAlternateOutlinedIcon, ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon, ContentCopy as ContentCopyIcon } from '../../../../shared/components/PixelIcon/icons'
-import { STOCK_LOCATION_IMAGES } from '../../../../shared/stockImages'
+import { ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon } from '../../../../shared/components/PixelIcon/icons'
+import { stockLocationFor } from '../../../../shared/stockImages'
 import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
 import { formatCoordsText, formatTpCommand, toNetherCoords, toOverworldCoords } from '../../../../shared/utils/minecraft'
 import { categoryLabel, dimensionLabel, useLocations } from '../shared/locationData'
@@ -12,14 +14,8 @@ import sharedStyles from '../shared/section.module.css'
 import RelationshipList from '../shared/RelationshipList'
 import styles from './LocationsSection.module.css'
 
-const locationStockKey = (cat) => {
-  if (cat === 'village') return 'town'
-  if (cat === 'temple') return 'build'
-  return cat || 'other'
-}
-
-export const locationStock = (cat) =>
-  STOCK_LOCATION_IMAGES[locationStockKey(cat)] || STOCK_LOCATION_IMAGES.other
+export const locationStock = (cat, seed = '', dimension = 'overworld') =>
+  stockLocationFor(cat, seed, dimension)
 
 export default function LocationDetails({
   worldId,
@@ -230,7 +226,7 @@ export default function LocationDetails({
       ) : (
         <img
           className={styles.detailsMainImg}
-          src={locationStock(location.category)}
+          src={locationStock(location.category, location.id, location.dimension)}
           alt={location.name}
           loading="lazy"
           decoding="async"

@@ -24,17 +24,20 @@ const STOCK_WORLD_COVER_MAP = Object.fromEntries(
   STOCK_WORLD_COVER_ITEMS.map((item) => [item.id, item.url]),
 );
 export const STOCK_WORLD_COVERS = STOCK_WORLD_COVER_ITEMS.map((item) => item.url);
-export const STOCK_LOCATION_IMAGES = {
-  farm: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?q=80&w=800&auto=format&fit=crop",
-  mine: "https://images.unsplash.com/photo-1504893524553-b855bce32c67?q=80&w=800&auto=format&fit=crop",
-  town: "https://images.unsplash.com/photo-1467269204594-9661b134dd2b?q=80&w=800&auto=format&fit=crop",
-  base: "https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?q=80&w=800&auto=format&fit=crop",
-  structure: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=800&auto=format&fit=crop",
-  biome: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?q=80&w=800&auto=format&fit=crop",
-  build: "https://images.unsplash.com/photo-1541888946425-d81bb19240f5?q=80&w=800&auto=format&fit=crop",
-  poi: "https://images.unsplash.com/photo-1472214103451-9374bd1c798e?q=80&w=800&auto=format&fit=crop",
-  other: "https://images.unsplash.com/photo-1448375240586-882707db888b?q=80&w=800&auto=format&fit=crop",
+export const STOCK_LOCATION_COVERS = {
+  farm: ['/location-covers/trial-spawner.jpg', '/location-covers/mob-islands.jpg'],
+  mine: ['/location-covers/deep-dark-entrance.jpg', '/location-covers/spider-cave.jpg'],
+  town: ['/location-covers/town.jpg', '/location-covers/town-docks.jpg'],
+  base: ['/location-covers/woodcutter-hideout.jpg', '/location-covers/plains-oasis.jpg'],
+  structure: ['/location-covers/nether-fortress.jpg', '/location-covers/soul-construct-arena.jpg'],
+  biome: ['/location-covers/mangrove-swamp.jpg', '/location-covers/flooded-caves.jpg'],
+  build: ['/location-covers/mauler-arena.jpg', '/location-covers/trial-chamber-hall.jpg'],
+  poi: ['/location-covers/secret-exit.jpg', '/location-covers/glowing-ravine.jpg'],
+  other: ['/location-covers/plains-waterfall.jpg', '/location-covers/coastal-village.jpg'],
 };
+export const STOCK_LOCATION_IMAGES = Object.fromEntries(
+  Object.entries(STOCK_LOCATION_COVERS).map(([key, list]) => [key, list[0]]),
+);
 export const STOCK_EVENT_IMAGES = {
   battle: "https://images.unsplash.com/photo-1475738972911-5b44ce984c42?q=80&w=800&auto=format&fit=crop",
   building: "https://images.unsplash.com/photo-1518780664697-55e3ad937233?q=80&w=800&auto=format&fit=crop",
@@ -49,6 +52,15 @@ export function stockFor(id, arr) { if (!arr?.length) return null; let h = 0; co
 export function stockAvatarFor(id) { return stockFor(id, STOCK_AVATARS); }
 export function stockCoverFor(id) { return stockFor(id, STOCK_WORLD_COVERS); }
 export function stockCoverByKey(key) { return (key && STOCK_WORLD_COVER_MAP[key]) || null; }
+export function stockLocationFor(category, seed = '', dimension = 'overworld') {
+  const key = category === 'village' ? 'town' : category === 'temple' ? 'build' : category || 'other';
+  if (dimension === 'nether' && key === 'other') {
+    return '/location-covers/nether-fortress.jpg';
+  }
+  const pool = STOCK_LOCATION_COVERS[key] || STOCK_LOCATION_COVERS.other;
+  if (seed === undefined || seed === null || seed === '') return pool[0];
+  return stockFor(seed, pool);
+}
 export function getWorldCoverUrl(world, { fallback = true } = {}) {
   if (!world) return null;
   if (world.cover_image_url) return world.cover_image_url;

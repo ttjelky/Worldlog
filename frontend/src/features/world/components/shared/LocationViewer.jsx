@@ -1,10 +1,11 @@
 import { createContext, useContext, useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon, Close as CloseIcon, ContentCopy as ContentCopyIcon, PlaceOutlined as PlaceOutlinedIcon, LocationOn as LocationOnIcon } from '../../../../shared/components/PixelIcon/icons'
+import ContentCopyIcon from '@mui/icons-material/ContentCopy'
+import { ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon, Close as CloseIcon, PlaceOutlined as PlaceOutlinedIcon, LocationOn as LocationOnIcon } from '../../../../shared/components/PixelIcon/icons'
 import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
 import { formatCoordsText, formatTpCommand, toNetherCoords, toOverworldCoords } from '../../../../shared/utils/minecraft'
 import { locationStock } from '../LocationsSection/LocationDetails'
-import { categoryLabel, dimensionLabel } from './locationData'
+import { categoryLabel, dimensionLabel, useLocations } from './locationData'
 import {
   hasMuiModalOpen,
   isTopModal,
@@ -22,16 +23,20 @@ export function useLocationViewer() {
   return useContext(LocationViewerContext)
 }
 
-export default function LocationViewerProvider({ accent = '#A63C39', children }) {
+export default function LocationViewerProvider({ worldId, accent = '#A63C39', children }) {
   const { notify } = useFeedback()
-  const [location, setLocation] = useState(null)
+  const [selected, setSelected] = useState(null)
   const [activeIdx, setActiveIdx] = useState(0)
+  const { data: locations = [] } = useLocations(worldId)
+  const location = selected
+    ? locations.find((l) => l.id === selected.id) || selected
+    : null
 
   const openLocation = useCallback((loc) => {
-    setLocation(loc)
+    setSelected(loc)
     setActiveIdx(0)
   }, [])
-  const close = useCallback(() => setLocation(null), [])
+  const close = useCallback(() => setSelected(null), [])
 
   const shots = location?.screenshots || []
   const safeIdx = shots.length > 0 ? Math.min(activeIdx, shots.length - 1) : 0
@@ -158,7 +163,7 @@ export default function LocationViewerProvider({ accent = '#A63C39', children })
               ) : (
                 <img
                   className={styles.mainImg}
-                  src={locationStock(location.category)}
+                  src={locationStock(location.category, location.id, location.dimension)}
                   alt={location.name}
                   loading="lazy"
                 />
