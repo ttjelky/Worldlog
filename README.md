@@ -105,7 +105,7 @@ cd frontend && npm test
 
 ## Deployment
 
-- **Backend + PostgreSQL** — [Render](https://render.com) with `render.yaml` or the Dockerfile in `backend/`. Required variables: `DJANGO_SECRET_KEY`, `DATABASE_URL`, `DJANGO_ALLOWED_HOSTS`, `CORS_ALLOW_ALL_ORIGINS` (or a list in `CORS_ALLOWED_ORIGINS`).
+- **Backend + PostgreSQL** — [Render](https://render.com) with `render.yaml` or the Dockerfile in `backend/`. Required variables: `DJANGO_SECRET_KEY`, `DATABASE_URL`, `DJANGO_ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS` (your frontend URL).
 - **Frontend** — [Vercel](https://vercel.com) or [Netlify](https://netlify.com) from `frontend/` (`npm run build`). Set `VITE_API_URL` to your API URL.
 - **Images** — free hosting file systems are ephemeral, so set `CLOUDINARY_URL` (or the separate Cloudinary variables).
 

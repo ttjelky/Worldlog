@@ -356,6 +356,33 @@ class ProfileAccountTests(MediaTestMixin, APITestCaseBase):
         self.user.refresh_from_db()
         self.assertTrue(self.user.check_password('An0ther!Pass2'))
 
+    def test_change_password_revokes_other_sessions(self):
+        self.client.force_authenticate(None)
+        creds = {'email': 'a@test.com', 'password': 'Str0ng!Pass1'}
+        other = self.client.post('/api/auth/token/', creds, format='json').data
+        current = self.client.post('/api/auth/token/', creds, format='json').data
+
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {current["access"]}')
+        resp = self.client.post('/api/me/password/', {
+            'current_password': 'Str0ng!Pass1',
+            'new_password': 'An0ther!Pass2',
+        }, format='json')
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+
+        self.client.credentials()
+        url = '/api/auth/token/refresh/'
+        for old in (other, current):
+            old_resp = self.client.post(url, {'refresh': old['refresh']}, format='json')
+            self.assertEqual(old_resp.status_code, status.HTTP_401_UNAUTHORIZED)
+        new_resp = self.client.post(url, {'refresh': resp.data['refresh']}, format='json')
+        self.assertEqual(new_resp.status_code, status.HTTP_200_OK)
+
+    def test_health_is_public(self):
+        self.client.force_authenticate(None)
+        resp = self.client.get('/api/health/')
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(resp.data, {'status': 'ok'})
+
     def test_change_password_wrong_current(self):
         resp = self.client.post('/api/me/password/', {
             'current_password': 'nope',

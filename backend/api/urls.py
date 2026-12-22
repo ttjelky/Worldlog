@@ -1,6 +1,5 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
-from rest_framework_simplejwt.views import TokenRefreshView
 
 from .views import (
     AcceptFriendRequestView,
@@ -11,6 +10,7 @@ from .views import (
     DeleteAccountView,
     EpochViewSet,
     FriendshipViewSet,
+    HealthView,
     HistoryEventViewSet,
     IdeaViewSet,
     LocationScreenshotViewSet,
@@ -32,6 +32,7 @@ from .views import (
     RelationshipViewSet,
     SendFriendRequestView,
     ThrottledTokenObtainPairView,
+    ThrottledTokenRefreshView,
     TodoViewSet,
     UserDetailView,
     UserFriendsView,
@@ -98,9 +99,10 @@ router.register(
 )
 
 urlpatterns = [
+    path('health/', HealthView.as_view(), name='health'),
     path('auth/register/', RegisterView.as_view(), name='register'),
     path('auth/token/', ThrottledTokenObtainPairView.as_view(), name='token_obtain'),
-    path('auth/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
+    path('auth/token/refresh/', ThrottledTokenRefreshView.as_view(), name='token_refresh'),
     path('auth/logout/', LogoutView.as_view(), name='logout'),
     path('me/', UserDetailView.as_view(), name='me'),
     path('me/profile/', ProfileUpdateView.as_view(), name='me-profile'),
