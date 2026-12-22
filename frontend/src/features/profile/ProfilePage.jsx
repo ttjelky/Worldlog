@@ -9,6 +9,7 @@ import Navbar from '../../shared/components/Navbar/Navbar'
 import { goSection } from '../../shared/utils/navigation'
 import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle'
 import { useFeedback } from '../../shared/feedback/FeedbackProvider'
+import { shellStyles } from '../../shared/ui'
 import ProfileHeader from './components/ProfileHeader'
 import ProfileStats from './components/ProfileStats'
 import ProfileWorlds from './components/ProfileWorlds'
@@ -421,8 +422,9 @@ export default function ProfilePage() {
 
   if (isLoading || (username && hydrating)) {
     return (
-      <div className={styles.appShell}>
-        <Navbar activePage="profile" logoSrc="/worldlog-logo.png" onNavigate={(id) => goSection(id, navigate)} />
+      <div className={shellStyles.shell}>
+        <Navbar activePage="profile" onNavigate={(id) => goSection(id, navigate)} />
+        <div className={styles.heroBand} />
         <div className={styles.page}>
           <ProfileSkeleton />
         </div>
@@ -434,8 +436,9 @@ export default function ProfilePage() {
     const status = error?.response?.status
     const notFound = status === 404 || (!error && !profileData)
     return (
-      <div className={styles.appShell}>
-        <Navbar activePage="profile" logoSrc="/worldlog-logo.png" onNavigate={(id) => goSection(id, navigate)} />
+      <div className={shellStyles.shell}>
+        <Navbar activePage="profile" onNavigate={(id) => goSection(id, navigate)} />
+        <div className={styles.heroBand} />
         <div className={styles.page}>
           <div className={styles.errorState}>
             <h2 className={styles.errorTitle}>
@@ -465,8 +468,9 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className={styles.appShell}>
-      <Navbar activePage="profile" logoSrc="/worldlog-logo.png" onNavigate={(id) => goSection(id, navigate)} />
+    <div className={shellStyles.shell}>
+      <Navbar activePage="profile" onNavigate={(id) => goSection(id, navigate)} />
+      <div className={styles.heroBand} aria-hidden="true" />
 
       <main id="main-content" className={styles.page}>
         <ProfileHeader

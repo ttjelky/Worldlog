@@ -1,82 +1,17 @@
-.appShell {
-  min-height: 100vh;
-  background: #fae2e9;
-  color: #361b23;
-  --nav-link-1: #7d3347;
-  --nav-link-2: #7d3347;
-  --nav-active-text: #361b23;
-  --nav-profile: #b85b70;
-  font-family: var(--font-ui);
-}
-
-.page {
-  max-width: var(--wl-content-max, 1680px);
-  margin: 0 auto;
-  padding: clamp(20px, 3vw, 42px) clamp(12px, 3vw, 32px) 64px;
-}
-
-/* ---------- Шапка сторінки ---------- */
-
-.pageHero {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-  margin-bottom: 24px;
-}
-
-.pageHeroText {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.pageEyebrow {
-  margin: 0;
-  font-family: var(--font-accent);
-  font-size: 15px;
-  color: rgba(142, 61, 82, 0.78);
-}
-
-.pageTitle {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(36px, 4.5vw, 56px);
-  font-weight: 400;
-  letter-spacing: 0.02em;
-  line-height: 1.05;
-  color: #541f2f;
-}
-
-.unreadBadge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: #8e3d52;
-  color: #ffffff;
-  font-size: 12px;
-  font-weight: 700;
-}
-
 .searchPill {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 12px 18px;
   border-radius: 999px;
-  background: #fff9fb;
-  border: 1.5px solid rgba(142, 61, 82, 0.16);
-  box-shadow: 0 2px 12px rgba(142, 61, 82, 0.07);
+  background: var(--wl-surface, #f6f7f3);
+  border: 1.5px solid var(--wl-line-soft);
+  box-shadow: var(--wl-shadow-sm);
   transition: border-color 0.15s ease;
 }
 
 .searchPill:focus-within {
-  border-color: #8e3d52;
+  border-color: var(--wl-primary);
 }
 
 .searchInput {
@@ -84,14 +19,14 @@
   min-width: 0;
   border: none;
   background: transparent;
-  color: #361b23;
+  color: var(--wl-ink);
   font-family: inherit;
   font-size: 15px;
   outline: none;
 }
 
 .searchInput::placeholder {
-  color: rgba(54, 27, 35, 0.45);
+  color: var(--wl-ink-subtle);
 }
 
 .searchClearBtn {
@@ -102,8 +37,8 @@
   height: 26px;
   border: none;
   border-radius: 50%;
-  background: rgba(142, 61, 82, 0.1);
-  color: #8e3d52;
+  background: var(--wl-primary-soft);
+  color: var(--wl-primary);
   cursor: pointer;
 }
 
@@ -227,33 +162,18 @@
   color: #1d1a22;
 }
 
-.tabActive {
-  background: #fff9fb;
-  color: #8e3d52;
-  box-shadow: 0 2px 8px rgba(142, 61, 82, 0.12);
-}
-
-.tabActive:hover {
-  color: #8e3d52;
-}
-
-.tabIcon {
-  font-size: 20px !important;
-}
-
-/* ---------- Loader ---------- */
-
 .loader {
   max-width: 320px;
   margin: 0 auto 24px;
+  border-radius: 999px;
 }
 
 .loader :global(.MuiLinearProgress-root) {
-  background-color: rgba(90, 74, 82, 0.15) !important;
+  background-color: var(--wl-primary-soft) !important;
 }
 
 .loader :global(.MuiLinearProgress-bar) {
-  background-color: #c96f7f !important;
+  background-color: var(--wl-primary) !important;
 }
 
 /* ---------- Search ---------- */

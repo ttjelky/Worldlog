@@ -1,20 +1,30 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { Button, Menu, MenuItem, Badge } from '@mui/material'
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
 import NotificationsIcon from '@mui/icons-material/Notifications'
 import SearchIcon from '@mui/icons-material/Search'
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../auth'
 import { useNotifications } from '../../notifications/NotificationProvider'
-import { useDebouncedValue } from '../../hooks/useDebouncedValue'
+import { Globe, Group, Person, Search as PixelSearch, Star } from '../PixelIcon/icons'
+import Logo from '../Logo/Logo'
 import UserAvatar from '../UserAvatar/UserAvatar'
 import NotificationsPanel from '../NotificationsPanel/NotificationsPanel'
+import CommandSearch from '../CommandSearch/CommandSearch'
 import styles from './Navbar.module.css'
 
 const NAV_ITEMS = [
-  { id: 'home', label: 'Головна' },
-  { id: 'worlds', label: 'Мої світи' },
-  { id: 'friends', label: 'Друзі' },
+  { id: 'home', label: 'Головна', icon: Star },
+  { id: 'worlds', label: 'Мої світи', icon: Globe },
+  { id: 'friends', label: 'Друзі', icon: Group },
+]
+
+const MOBILE_ITEMS = [
+  { id: 'home', label: 'Головна', icon: Star },
+  { id: 'worlds', label: 'Світи', icon: Globe },
+  { id: 'search', label: 'Пошук', icon: PixelSearch },
+  { id: 'friends', label: 'Друзі', icon: Group },
+  { id: 'profile', label: 'Профіль', icon: Person },
 ]
 
 function NavLinkButton({ item, activePage, onNavigate }) {
@@ -30,54 +40,33 @@ function NavLinkButton({ item, activePage, onNavigate }) {
   )
 }
 
-export default function Navbar({ activePage, onNavigate, logoSrc = '/worldlog-logo-purple.png' }) {
+export default function Navbar({ activePage, onNavigate }) {
   const [anchorEl, setAnchorEl] = useState(null)
   const [panelOpen, setPanelOpen] = useState(false)
+  const [cmdOpen, setCmdOpen] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
   const { user, logout } = useAuth()
   const { unreadCount } = useNotifications()
   const navigate = useNavigate()
   const location = useLocation()
-  const [params, setParams] = useSearchParams()
-
-  // Пошук у навбарі: іконка розгортається в інпут, запит живе в ?q=
-  const onSearchPage = location.pathname === '/app/search'
-  const [searchOpen, setSearchOpen] = useState(activePage === 'search')
-  const [value, setValue] = useState(params.get('q') || '')
-  const inputRef = useRef(null)
 
   useEffect(() => {
-    if (activePage === 'search') setSearchOpen(true)
-  }, [activePage])
+    const onScroll = () => setScrolled(window.scrollY > 24)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
 
   useEffect(() => {
-    setValue(params.get('q') || '')
-  }, [params])
-
-  const commitSearch = (v) => {
-    const t = v.trim()
-    if (location.pathname !== '/app/search') {
-      if (t) navigate(`/app/search?q=${encodeURIComponent(t)}`)
-    } else if ((params.get('q') || '') !== t) {
-      setParams(t ? { q: t } : {}, { replace: true })
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setCmdOpen((v) => !v)
+      }
     }
-  }
-
-  const debouncedValue = useDebouncedValue(value, 300)
-
-  useEffect(() => {
-    if (!searchOpen) return
-    commitSearch(debouncedValue)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedValue, searchOpen])
-
-  const openSearch = () => {
-    if (onSearchPage) {
-      inputRef.current?.focus()
-      return
-    }
-    setSearchOpen(true)
-    navigate('/app/search')
-  }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   const handleNav = (id) => {
     if (id === 'home') {
@@ -86,117 +75,129 @@ export default function Navbar({ activePage, onNavigate, logoSrc = '/worldlog-lo
     } else if (id === 'worlds') navigate('/app/worlds')
     else if (id === 'friends') navigate('/app/friends')
     else if (id === 'search') navigate('/app/search')
+    else if (id === 'profile') navigate('/app/profile')
     else onNavigate?.(id)
   }
 
   return (
-    <nav className={`${styles.navbar} ${searchOpen ? styles.searching : ''}`}>
-      <div className={styles.navGroup}>
-        <button
-          type="button"
-          className={styles.logoBtn}
-          aria-label="WorldLog — на головну"
-          onClick={() => (onNavigate ? onNavigate('home') : navigate('/app'))}
-        >
-          <img src={logoSrc} alt="" className={styles.logoImg} />
-        </button>
-
-        <div className={styles.navLinks} role="tablist" aria-label="Розділи">
-          {NAV_ITEMS.map((item) => (
-            <NavLinkButton
-              key={item.id}
-              item={item}
-              activePage={activePage}
-              onNavigate={handleNav}
+    <>
+      <nav className={`${styles.navbar} ${scrolled ? styles.scrolled : ''}`}>
+        <div className={styles.inner}>
+          <div className={styles.navGroup}>
+            <Logo
+              size="sm"
+              className={styles.logo}
+              onClick={() => handleNav('home')}
             />
-          ))}
-          <div className={`${styles.searchWrap} ${searchOpen ? styles.open : ''}`}>
+
+            <div className={styles.navLinks} role="tablist" aria-label="Розділи">
+              {NAV_ITEMS.map((item) => (
+                <NavLinkButton
+                  key={item.id}
+                  item={item}
+                  activePage={activePage}
+                  onNavigate={handleNav}
+                />
+              ))}
+            </div>
+          </div>
+
+          <div className={styles.navRight}>
             <button
               type="button"
-              aria-label="Пошук"
-              className={styles.magBtn}
-              onClick={() => {
-                if (searchOpen) inputRef.current?.focus()
-                else openSearch()
+              className={styles.cmdTrigger}
+              onClick={() => setCmdOpen(true)}
+              aria-label="Швидкий пошук (Ctrl+K)"
+            >
+              <SearchIcon fontSize="small" />
+              <span className={styles.cmdLabel}>Пошук…</span>
+              <kbd className={styles.cmdKbd}>Ctrl K</kbd>
+            </button>
+
+            <Button
+              className={styles.notificationsBtn}
+              onClick={() => setPanelOpen(true)}
+              aria-label="Сповіщення"
+              aria-haspopup="dialog"
+            >
+              <Badge badgeContent={unreadCount} color="error" max={9}>
+                <NotificationsIcon fontSize="small" />
+              </Badge>
+            </Button>
+
+            <Button
+              className={styles.profileButton}
+              onClick={(e) => setAnchorEl(e.currentTarget)}
+              aria-haspopup="menu"
+              aria-expanded={Boolean(anchorEl)}
+            >
+              <UserAvatar user={user} size="xs" className={styles.navAvatar} />
+              <span className={styles.profileName}>{user?.username}</span>
+              <span className={styles.chevron}>
+                <KeyboardArrowDownIcon fontSize="small" />
+              </span>
+            </Button>
+
+            <Menu
+              anchorEl={anchorEl}
+              open={Boolean(anchorEl)}
+              onClose={() => setAnchorEl(null)}
+              slotProps={{
+                paper: { className: styles.profileMenu },
               }}
             >
-              <SearchIcon />
-            </button>
-            <input
-              ref={inputRef}
-              autoFocus={searchOpen}
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') {
-                  setValue('')
-                  commitSearch('')
-                }
-              }}
-              onBlur={() => {
-                if (!value && location.pathname !== '/app/search') setSearchOpen(false)
-              }}
-              placeholder="Пошук…"
-              aria-label="Пошук"
-              tabIndex={searchOpen ? 0 : -1}
-              className={styles.searchField}
-            />
+              <MenuItem
+                onClick={() => {
+                  setAnchorEl(null)
+                  navigate('/app/profile')
+                }}
+              >
+                Профіль
+              </MenuItem>
+              <MenuItem
+                onClick={() => {
+                  setAnchorEl(null)
+                  navigate('/app/profile#account')
+                }}
+              >
+                Налаштування
+              </MenuItem>
+              <MenuItem
+                onClick={async () => {
+                  setAnchorEl(null)
+                  await logout()
+                  navigate('/')
+                }}
+              >
+                Вийти
+              </MenuItem>
+            </Menu>
           </div>
         </div>
-      </div>
+      </nav>
 
-      <div className={styles.navRight}>
-        <Button
-          className={styles.notificationsBtn}
-          onClick={() => setPanelOpen(true)}
-          aria-label="Сповіщення"
-          aria-haspopup="dialog"
-        >
-          <Badge badgeContent={unreadCount} color="error" max={9}>
-            <NotificationsIcon />
-          </Badge>
-        </Button>
-        <Button
-          className={styles.profileButton}
-          onClick={(e) => setAnchorEl(e.currentTarget)}
-          aria-haspopup="menu"
-          aria-expanded={Boolean(anchorEl)}
-        >
-          <UserAvatar user={user} size="xs" className={styles.navAvatar} />
-          <span className={styles.profileName}>{user?.username}</span>
-          <span className={styles.chevron}>
-            <KeyboardArrowDownIcon fontSize="small" />
-          </span>
-        </Button>
-        <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={() => setAnchorEl(null)}>
-          <MenuItem
-            onClick={() => {
-              setAnchorEl(null)
-              navigate('/app/profile')
-            }}
-          >
-            Профіль
-          </MenuItem>
-          <MenuItem
-            onClick={() => {
-              setAnchorEl(null)
-              navigate('/app/profile#account')
-            }}
-          >
-            Налаштування
-          </MenuItem>
-          <MenuItem
-            onClick={async () => {
-              setAnchorEl(null)
-              await logout()
-              navigate('/')
-            }}
-          >
-            Вийти
-          </MenuItem>
-        </Menu>
-      </div>
+      {/* Мобільна нижня pill-навігація */}
+      <nav className={styles.mobileBar} aria-label="Мобільна навігація">
+        {MOBILE_ITEMS.map((item) => {
+          const IconComp = item.icon
+          const active = activePage === item.id
+          return (
+            <button
+              key={item.id}
+              type="button"
+              className={`${styles.mobileItem} ${active ? styles.mobileItemActive : ''}`}
+              onClick={() => handleNav(item.id)}
+              aria-current={active ? 'page' : undefined}
+            >
+              <IconComp size={16} />
+              <span>{item.label}</span>
+            </button>
+          )
+        })}
+      </nav>
+
       {panelOpen && <NotificationsPanel onClose={() => setPanelOpen(false)} />}
-    </nav>
+      <CommandSearch open={cmdOpen} onClose={() => setCmdOpen(false)} />
+    </>
   )
 }

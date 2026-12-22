@@ -1,63 +1,69 @@
 import { createTheme } from '@mui/material/styles'
 
 /*
- * Font: Inter — imported via global.css (@fontsource/inter).
- * Inter supports Cyrillic (Ukrainian), Latin, and all needed glyphs.
+ * WorldLog 2.0 MUI theme — синхронізовано з tokens.css (Warm Stone / Pale Garden + Deep Emerald).
+ * Inter підтримує кирилицю (українську) та латиницю.
  */
 const fontFamily = '"Inter", system-ui, -apple-system, sans-serif'
 
 const palette = {
   primary: {
-    main: '#7C83F5',
-    dark: '#5C63E0',
-    light: '#E9EAFC',
+    main: '#3F6A58',
+    dark: '#2F5243',
+    light: '#E3EFE9',
     contrastText: '#FFFFFF',
   },
   secondary: {
-    main: '#4CAF7D',
-    dark: '#3a9063',
-    light: '#B7EAC7',
+    main: '#5C5750',
+    dark: '#45413B',
+    light: '#ECEEE7',
     contrastText: '#FFFFFF',
   },
+  error: {
+    main: '#B83B35',
+  },
+  warning: {
+    main: '#B26A1E',
+  },
   text: {
-    primary: '#0D0D0F',
-    secondary: 'rgba(13, 13, 15, 0.65)',
+    primary: '#24211D',
+    secondary: 'rgba(36, 33, 29, 0.64)',
   },
   background: {
-    default: '#FFFFFF',
-    paper: '#FFFFFF',
+    default: '#E4E6DE',
+    paper: '#F6F7F3',
   },
-  success: { main: '#4CAF7D', light: '#B7EAC7' },
-  divider: 'rgba(13, 13, 15, 0.10)',
+  success: { main: '#2E7D5B', light: '#DCF1E6' },
+  divider: 'rgba(36, 33, 29, 0.10)',
 }
 
 const theme = createTheme({
   palette,
-  shape: { borderRadius: 14 },
+  shape: { borderRadius: 18 },
   typography: {
     fontFamily,
     h1: {
       fontFamily,
-      fontWeight: 900,
+      fontWeight: 800,
       letterSpacing: '-0.03em',
-      fontSize: 72,
+      fontSize: 64,
       lineHeight: 1.05,
     },
     h2: {
       fontFamily,
-      fontWeight: 900,
+      fontWeight: 800,
       letterSpacing: '-0.02em',
-      fontSize: 56,
+      fontSize: 48,
       lineHeight: 1.08,
     },
-    h3: { fontFamily, fontWeight: 700, letterSpacing: '-0.02em', fontSize: 40 },
-    h4: { fontFamily, fontWeight: 700, letterSpacing: '-0.01em', fontSize: 28 },
-    h5: { fontFamily, fontWeight: 700, fontSize: 22 },
+    h3: { fontFamily, fontWeight: 700, letterSpacing: '-0.02em', fontSize: 36 },
+    h4: { fontFamily, fontWeight: 700, letterSpacing: '-0.01em', fontSize: 26 },
+    h5: { fontFamily, fontWeight: 700, fontSize: 21 },
     h6: { fontFamily, fontWeight: 700, fontSize: 18 },
-    body1: { fontFamily, fontWeight: 400, fontSize: 17, lineHeight: 1.65 },
-    body2: { fontFamily, fontWeight: 400, fontSize: 15, lineHeight: 1.6 },
-    button: { fontFamily, fontWeight: 700, textTransform: 'none', letterSpacing: '0.02em' },
-    caption: { fontFamily, fontWeight: 500, letterSpacing: '0.12em' },
+    body1: { fontFamily, fontWeight: 400, fontSize: 16, lineHeight: 1.6 },
+    body2: { fontFamily, fontWeight: 400, fontSize: 14.5, lineHeight: 1.55 },
+    button: { fontFamily, fontWeight: 600, textTransform: 'none', letterSpacing: '0.01em' },
+    caption: { fontFamily, fontWeight: 500, letterSpacing: '0.06em' },
   },
   components: {
     MuiButton: {
@@ -65,10 +71,10 @@ const theme = createTheme({
       styleOverrides: {
         root: {
           fontFamily,
-          borderRadius: 14,
-          padding: '12px 26px',
-          fontSize: 15,
-          fontWeight: 700,
+          borderRadius: 999,
+          padding: '10px 22px',
+          fontSize: 14.5,
+          fontWeight: 600,
         },
         containedPrimary: {
           backgroundColor: palette.primary.main,
@@ -84,16 +90,27 @@ const theme = createTheme({
       styleOverrides: {
         root: {
           fontFamily,
-          borderRadius: 20,
-          boxShadow: '0 1px 2px rgba(13,13,15,.05), 0 8px 24px rgba(13,13,15,.08)',
+          borderRadius: 28,
+          backgroundColor: palette.background.paper,
+          boxShadow: '0 2px 10px rgba(24, 22, 19, 0.05)',
         },
       },
     },
     MuiCardActionArea: {
-      styleOverrides: { root: { borderRadius: 22 } },
+      styleOverrides: { root: { borderRadius: 28 } },
     },
     MuiPaper: {
-      styleOverrides: { root: { borderRadius: 22 } },
+      styleOverrides: { root: { borderRadius: 24 } },
+    },
+    MuiDialog: {
+      styleOverrides: {
+        paper: {
+          borderRadius: 32,
+          backgroundColor: '#F6F7F3',
+          color: '#24211D',
+          boxShadow: '0 12px 44px rgba(15, 14, 20, 0.24), 0 2px 8px rgba(15, 14, 20, 0.12)',
+        },
+      },
     },
     MuiInputLabel: {
       defaultProps: { shrink: true },
@@ -107,16 +124,16 @@ const theme = createTheme({
       },
     },
     MuiChip: {
-      styleOverrides: { root: { borderRadius: 999, fontWeight: 700 } },
+      styleOverrides: { root: { borderRadius: 999, fontWeight: 600 } },
     },
     MuiAppBar: {
       styleOverrides: {
-        root: { boxShadow: 'none', backgroundColor: '#FFFFFF' },
+        root: { boxShadow: 'none', backgroundColor: 'transparent' },
       },
     },
     MuiTab: {
       styleOverrides: {
-        root: { fontFamily, fontSize: 14, fontWeight: 700, textTransform: 'none' },
+        root: { fontFamily, fontSize: 14, fontWeight: 600, textTransform: 'none' },
       },
     },
     MuiTabs: {

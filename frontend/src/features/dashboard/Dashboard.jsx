@@ -20,15 +20,16 @@ import { useNavigate } from 'react-router-dom'
 import api from '../../api'
 import { useAuth } from '../../auth'
 import { queryKeys } from '../../shared/api/queryKeys'
-import { STOCK_WORLD_COVER_ITEMS } from '../../shared/stockImages'
+import { STOCK_WORLD_COVER_ITEMS, getWorldCoverUrl } from '../../shared/stockImages'
 import Navbar from '../../shared/components/Navbar/Navbar'
 import { goSection } from '../../shared/utils/navigation'
 import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle'
 import { useFeedback } from '../../shared/feedback/FeedbackProvider'
+import { PageHero, shellStyles, heroStyles } from '../../shared/ui'
+import { pickFeaturedWorld, summarizeWorlds } from './worldStats'
 import { HomeWorldSection } from './components/HomeWorldSection'
 import { HomeInvitesSection } from './components/HomeInvitesSection'
 import { HomeFriendsSection } from './components/HomeFriendsSection'
-import { HomeStats } from './components/HomeStats'
 import styles from './Dashboard.module.css'
 
 export const emptyWorld = {
@@ -325,47 +326,61 @@ export default function Dashboard() {
     },
   })
 
+  const { data: friendsData = [] } = useQuery({
+    queryKey: queryKeys.friends(),
+    queryFn: () => api.get('/friends/').then((r) => r.data),
+    staleTime: 30000,
+    retry: 1,
+  })
+
   const openCreate = () => {
     setOpen(true)
   }
 
   const displayName = user?.display_name || user?.username
+  const featured = pickFeaturedWorld(worlds)
+  const heroCover = getWorldCoverUrl(featured, { fallback: false })
+  const { total, done, all, avg } = summarizeWorlds(worlds)
+  const friendsCount = (Array.isArray(friendsData) ? friendsData : []).filter(
+    (f) => f.status === 'accepted',
+  ).length
 
   return (
-    <div className={styles.appShell}>
+    <div className={shellStyles.shell}>
       <Navbar
         activePage="home"
-        logoSrc="/worldlog-logo-purple.png"
         onNavigate={(id) => goSection(id, navigate)}
       />
 
-      <main id="main-content" className={styles.page}>
-        <section className={styles.heroBanner}>
-          <div className={styles.heroBannerText}>
-            <p className={styles.heroGreeting}>WorldLog · Панель мандрівника</p>
-            <h1 className={styles.heroTitle}>
-              {displayName ? `З поверненням, ${displayName}` : 'Головна сторінка'}
-            </h1>
-            <p className={styles.heroLead}>
-              Керуй своїми світами, відстежуй прогрес задач і координуй команду в одному місці.
-            </p>
-          </div>
-          <div className={styles.heroActions}>
-            <button type="button" className={styles.heroPrimaryBtn} onClick={openCreate}>
+      <PageHero
+        compact={!heroCover}
+        title={displayName ? `Привіт, ${displayName}` : 'Головна'}
+        coverUrl={heroCover}
+        actions={
+          <>
+            <button type="button" className={heroStyles.heroBtnPrimary} onClick={openCreate}>
               <AddIcon fontSize="small" />
               Новий світ
             </button>
             <button
               type="button"
-              className={styles.heroSecondaryBtn}
+              className={heroStyles.heroBtnGlass}
               onClick={() => navigate('/app/worlds')}
             >
               <ExploreOutlinedIcon fontSize="small" />
               Усі світи ({worlds.length})
             </button>
-          </div>
-        </section>
+          </>
+        }
+        stats={[
+          { label: 'Світи', value: total },
+          { label: 'Задачі', value: `${done}/${all}` },
+          { label: 'Друзі', value: friendsCount },
+          { label: 'Прогрес', value: `${avg}%` },
+        ]}
+      />
 
+      <main id="main-content" className={shellStyles.content}>
         {isLoading && <LinearProgress className={styles.dashboardLoader} />}
 
         {isError && (
@@ -385,7 +400,6 @@ export default function Dashboard() {
                 onOpenWorlds={() => navigate('/app/worlds')}
                 onCreate={openCreate}
               />
-              <HomeStats worlds={worlds} />
             </div>
             <aside className={styles.bentoAside} aria-label="Запрошення та друзі">
               <HomeInvitesSection />

@@ -1,142 +1,129 @@
-/* Токени тієї ж Головної: lavender-фон, purple-ink, білі surfaces. */
+/* Спільні стилі секцій Головної — WorldLog 2.0 Tonal M3 */
 
-.section {
+.sectionCard {
   width: 100%;
-  margin: 0 0 34px;
-  min-width: 0;
-}
-
-.sectionHead {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 0 0 16px;
-  min-width: 0;
-}
-
-.sectionTitle {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 24px;
-  font-weight: 400;
-  letter-spacing: 0.02em;
-  color: #4c2a94;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   min-width: 0;
 }
 
 .sectionLink {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   border: none;
-  background: transparent;
-  padding: 4px 0;
+  background: var(--wl-primary-soft);
+  padding: 6px 14px;
+  border-radius: 999px;
   font-family: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  color: #5d35b0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--wl-primary);
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
-  min-height: 44px;
+  transition: background 0.15s ease;
 }
 
 .sectionLink:hover {
-  text-decoration: underline;
+  background: var(--wl-primary-soft-hover);
 }
 
-/* 4 плитки статистики (база — overviewTiles з Dashboard.module.css).
-   Тональність — реальні M3-ролі purple-сім'ї з .dialogPaper
-   (Dashboard.module.css): primary/on-primary + primary-container/
-   on-primary-container. Контраст білого на #6f42c6 — 6.4:1,
-   #26113f на #e9ddfb — 13:1. */
-.tiles4.tiles4 {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-bottom: 0;
-}
-
-.statTile {
-  border-radius: 24px;
-  padding: 20px 22px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.statDark {
-  background: #5d35b0;
-}
-
-.statDark .statValue,
-.statDark .statLabel {
+.circleAddBtn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: none;
+  background: var(--wl-ink);
   color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.15s ease;
 }
 
-.statMid {
-  background: #f5effe;
+.circleAddBtn:hover {
+  background: var(--wl-primary);
 }
 
-.statMid .statValue {
-  color: #26113f;
+.circleAddBtn:active {
+  transform: scale(0.93);
 }
 
-.statMid .statLabel {
-  color: rgba(38, 17, 63, 0.72);
-}
-
-.statValue {
-  font-family: var(--font-display);
-  font-size: 32px;
-  font-weight: 400;
-  letter-spacing: 0.02em;
-  overflow-wrap: anywhere;
-}
-
-.statLabel {
-  font-size: 13px;
+.primaryPillBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  border: none;
+  background: var(--wl-ink);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 14px;
   font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.12s ease;
 }
 
-/* Один світ на Головній — картка на всю ширину секції */
-.singleCard {
+.primaryPillBtn:hover {
+  background: var(--wl-primary);
+}
+
+.softPillBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: none;
+  background: var(--wl-primary-soft);
+  color: var(--wl-primary);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.softPillBtn:hover {
+  background: var(--wl-primary-soft-hover);
+}
+
+.worldsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: 16px;
+}
+
+/* Запити на доступ */
+.invitesStack {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  width: 100%;
-  min-width: 0;
+  gap: 10px;
 }
 
-.emptyHint {
-  margin: 0;
-  font-family: var(--font-accent);
-  font-size: 15px;
-  color: rgba(76, 42, 148, 0.72);
-}
-
-/* Запрошення */
 .inviteCard {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   min-width: 0;
-  background: #fbf8ff;
-  border-radius: 24px;
-  padding: 14px 16px;
-  box-shadow: 0 2px 10px rgba(93, 53, 176, 0.09);
+  background: var(--wl-tile);
+  border-radius: 18px;
+  padding: 12px 14px;
+  transition: background 0.15s ease;
+}
+
+.inviteCard:hover {
+  background: var(--wl-tile-hover);
 }
 
 .inviteCoverWrap {
-  width: 56px;
-  height: 56px;
-  border-radius: 14px;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
   overflow: hidden;
   flex-shrink: 0;
-  background: rgba(145, 102, 200, 0.1);
+  background: var(--wl-surface-soft);
 }
 
 .inviteCover {
@@ -155,18 +142,17 @@
 }
 
 .inviteName {
-  font-size: 16px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  color: #434343;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--wl-ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .inviteMeta {
-  font-size: 13px;
-  color: rgba(67, 67, 67, 0.62);
+  font-size: 12.5px;
+  color: var(--wl-ink-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -174,60 +160,61 @@
 
 .inviteChip {
   flex-shrink: 0;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
-  color: #9166c8;
-  background: rgba(145, 102, 200, 0.14);
+  color: var(--wl-primary);
+  background: var(--wl-primary-soft);
   border-radius: 999px;
-  padding: 6px 12px;
+  padding: 5px 10px;
   white-space: nowrap;
 }
 
 /* Друзі */
-.friendsRow {
+.friendsList {
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
 }
 
-.friendBtn {
-  display: inline-flex;
+.friendTile {
+  display: flex;
   align-items: center;
-  gap: 8px;
-  max-width: 220px;
+  gap: 10px;
+  width: 100%;
   min-width: 0;
-  min-height: 44px;
-  border: 1px solid rgba(145, 102, 200, 0.25);
-  background: #ffffff;
-  border-radius: 999px;
-  padding: 6px 14px 6px 6px;
+  border: none;
+  background: var(--wl-tile);
+  border-radius: 16px;
+  padding: 9px 12px;
+  text-align: left;
   font-family: inherit;
   cursor: pointer;
+  transition: background 0.15s ease;
 }
 
-.friendBtn:hover {
-  border-color: #9166c8;
+.friendTile:hover {
+  background: var(--wl-tile-hover);
+}
+
+.friendMeta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .friendName {
   font-size: 14px;
-  font-weight: 700;
-  color: #434343;
+  font-weight: 600;
+  color: var(--wl-ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  min-width: 0;
 }
 
-@media (max-width: 860px) {
-  .tiles4.tiles4 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 480px) {
-  .statValue {
-    font-size: 24px;
-  }
+.friendHandle {
+  font-size: 12.5px;
+  color: var(--wl-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

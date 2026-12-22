@@ -1,23 +1,21 @@
-.appShell {
-  min-height: 100vh;
-  background: #dde0d5;
-  color: #2b2e26;
-  --nav-link-1: #3b4034;
-  --nav-link-2: #3b4034;
-  --nav-active-text: #2b2e26;
-  --nav-profile: #68735b;
-  font-family: var(--font-ui);
+.heroBand {
+  height: 152px;
+  background: linear-gradient(135deg, var(--wl-hero-bg, #4e4a44) 0%, var(--wl-hero-bg-deep, #393530) 100%);
+  border-radius: 0 0 32px 32px;
+  box-shadow: var(--wl-shadow-hero);
 }
 
 .page {
-  padding: clamp(20px, 3vw, 42px) clamp(16px, 3vw, 32px) 64px;
-  max-width: 1180px;
-  margin: 0 auto;
+  padding: 0 clamp(16px, 3vw, 32px) 64px;
+  margin: -72px auto 0;
+  position: relative;
+  z-index: 2;
+  max-width: 1220px;
 }
 
 @media (min-width: 1920px) {
   .page {
-    max-width: 1320px;
+    max-width: 1380px;
   }
 }
 

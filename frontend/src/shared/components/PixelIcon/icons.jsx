@@ -90,6 +90,8 @@ export {
   Tune,
   Fire,
   Hammer,
+  Globe,
+  Sparkle,
 }
 
 // Аліаси під імена @mui/icons-material (щоб імпорти замінялись 1-в-1)

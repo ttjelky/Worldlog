@@ -1,81 +1,4 @@
-.appShell {
-  min-height: 100vh;
-  background: #f4e5be;
-  color: #3a2618;
-  /* Біом Desert / Sandstone: теплий пісковик і дуб */
-  --nav-link-1: #5e3e26;
-  --nav-link-2: #5e3e26;
-  --nav-active-text: #3a2618;
-  --nav-profile: #a87b48;
-  font-family: var(--font-ui);
-}
-
-.page {
-  max-width: var(--wl-content-max, 1680px);
-  margin: 0 auto;
-  padding: clamp(16px, 2.5vw, 32px) clamp(16px, 3vw, 32px) 64px;
-}
-
-/* ---------- Шапка сторінки ---------- */
-
-.pageHero {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-  margin-bottom: 22px;
-}
-
-.pageHeroText {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.pageEyebrow {
-  margin: 0;
-  font-family: var(--font-accent);
-  font-size: 15px;
-  color: rgba(94, 62, 38, 0.75);
-}
-
-.pageTitle {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(36px, 4.5vw, 56px);
-  font-weight: 400;
-  letter-spacing: 0.02em;
-  line-height: 1.05;
-  color: #4a2e1a;
-}
-
-.createWorldBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  border: none;
-  border-radius: 999px;
-  padding: 12px 24px;
-  background: #6b4226;
-  color: #fffdf6;
-  font-family: inherit;
-  font-size: 15px;
-  font-weight: 700;
-  cursor: pointer;
-  box-shadow: 0 4px 14px rgba(107, 66, 38, 0.22);
-  transition: background 0.15s ease, transform 0.12s ease;
-}
-
-.createWorldBtn:hover {
-  background: #54321c;
-}
-
-.createWorldBtn:active {
-  transform: scale(0.97);
-}
-
-/* ---------- Toolbar: пошук / пігулки фільтрів / сортування ---------- */
+/* Мої світи — WorldLog 2.0 Tonal M3 */
 
 .toolbarCard {
   display: flex;
@@ -84,9 +7,9 @@
   gap: 10px;
   padding: 12px 14px;
   border-radius: 24px;
-  background: rgba(255, 253, 246, 0.82);
-  box-shadow: 0 2px 12px rgba(94, 62, 38, 0.08);
-  margin-bottom: 18px;
+  background: var(--wl-surface);
+  box-shadow: var(--wl-shadow-sm);
+  margin-bottom: 14px;
 }
 
 .searchPill {
@@ -96,14 +19,19 @@
   gap: 8px;
   padding: 9px 14px;
   border-radius: 999px;
-  background: rgba(107, 66, 38, 0.07);
+  background: rgba(36, 33, 29, 0.06);
   border: 1.5px solid transparent;
   transition: border-color 0.14s ease, background 0.14s ease;
 }
 
 .searchPill:focus-within {
   background: #ffffff;
-  border-color: #7b4b2a;
+  border-color: var(--wl-primary);
+}
+
+.controlIcon {
+  color: var(--wl-ink-muted);
+  flex-shrink: 0;
 }
 
 .searchInput {
@@ -111,341 +39,228 @@
   min-width: 0;
   border: none;
   background: transparent;
-  color: #3a2618;
+  color: var(--wl-ink);
   font-family: inherit;
   font-size: 14px;
   outline: none;
 }
 
 .searchInput::placeholder {
-  color: rgba(58, 38, 24, 0.5);
-}
-
-.filterPills {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 999px;
-  background: rgba(107, 66, 38, 0.08);
-}
-
-.filterPill {
-  border: none;
-  border-radius: 999px;
-  padding: 7px 14px;
-  background: transparent;
-  color: rgba(58, 38, 24, 0.72);
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.14s ease, color 0.14s ease;
-}
-
-.filterPill:hover {
-  color: #3a2618;
-}
-
-.filterPillActive {
-  background: #6b4226;
-  color: #fffdf6;
-}
-
-.filterPillActive:hover {
-  color: #fffdf6;
-}
-
-.sortSelect {
-  border: 1.5px solid rgba(107, 66, 38, 0.22);
-  border-radius: 999px;
-  padding: 8px 14px;
-  background: #fffdf6;
-  color: #3a2618;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  outline: none;
-  cursor: pointer;
-}
-
-.sortSelect:focus {
-  border-color: #7b4b2a;
-}
-
-.controlIcon {
-  color: rgba(58, 38, 24, 0.55);
-  flex-shrink: 0;
+  color: var(--wl-ink-subtle);
 }
 
 .clearBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border: none;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
-  color: rgba(29, 26, 34, 0.5);
-  background: transparent;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
+  background: rgba(36, 33, 29, 0.08);
+  color: var(--wl-ink-muted);
 }
 
-.clearBtn:hover {
-  background: rgba(29, 26, 34, 0.08);
-  color: #1d1a22;
+.sortSelect {
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  padding: 9px 14px;
+  background: rgba(36, 33, 29, 0.06);
+  color: var(--wl-ink);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+}
+
+.sortSelect:focus-visible {
+  border-color: var(--wl-primary);
+}
+
+.viewToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(36, 33, 29, 0.06);
+}
+
+.viewBtn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--wl-ink-muted);
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.viewBtnActive {
+  background: var(--wl-ink);
+  color: #ffffff;
 }
 
 .resetBtn {
-  align-self: center;
-  border: 1px dashed rgba(142, 95, 126, 0.55);
+  padding: 8px 14px;
   border-radius: 999px;
-  padding: 9px 20px;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  color: #8e5f7e;
-  background: transparent;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background 0.15s ease;
+  background: var(--wl-primary-soft);
+  color: var(--wl-primary);
+  font-size: 13.5px;
+  font-weight: 600;
 }
 
 .resetBtn:hover {
-  background: rgba(142, 95, 126, 0.1);
+  background: var(--wl-primary-soft-hover);
 }
-
-.loadError {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  padding: 24px 0;
-}
-
-.loadError .emptyMsg {
-  padding: 0;
-}
-
-.toolbar :global(.MuiOutlinedInput-root),
-.toolbar :global(.MuiOutlinedInput-root .MuiOutlinedInput-input) {
-  color: #1d1a22;
-}
-
-.toolbar :global(.MuiOutlinedInput-root) {
-  border-radius: 14px;
-  background: #ffffff;
-  border: 1px solid rgba(138, 109, 59, 0.35);
-  transition: border-color 150ms linear;
-}
-
-.toolbar :global(.MuiOutlinedInput-root:hover) {
-  border-color: rgba(138, 109, 59, 0.7);
-}
-
-.toolbar :global(.MuiOutlinedInput-notchedOutline) {
-  display: none !important;
-}
-
-.toolbar :global(.MuiInputLabel-root) {
-  color: rgba(29, 26, 34, 0.6);
-  /* Підпис-«чип»: фон перекриває рамку поля */
-  background: #f3e3b3;
-  padding: 0 6px;
-  border-radius: 999px;
-  margin-left: -6px;
-}
-
-.toolbar :global(.MuiInputLabel-root.Mui-focused) {
-  color: #8e5f7e;
-}
-
-.toolbar :global(.MuiSelect-select).MuiSelect-select {
-  padding-right: 32px !important;
-}
-
-.toolbar :global(.MuiSelect-icon) {
-  color: rgba(29, 26, 34, 0.6);
-}
-
-/* ---------- Stats bar ---------- */
 
 .statsBar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 24px 50px;
-  margin-bottom: 32px;
-  border-bottom: 2px solid rgba(142, 95, 126, 0.3);
-  flex-wrap: wrap;
-  gap: 12px;
+  padding: 0 6px;
+  margin-bottom: 16px;
 }
 
 .statsText {
-  font-size: 15px;
-  font-weight: 700;
-  color: #1d1a22;
-}
-
-.statsRight {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.progressTrack {
-  width: 140px;
-  height: 8px;
-  background: rgba(123, 75, 42, 0.18);
-  border-radius: 4px;
-  overflow: hidden;
-}
-
-.progressFill {
-  height: 100%;
-  background: #7b4b2a;
-  border-radius: 4px;
-  transition: width 0.3s ease;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--wl-ink-muted);
 }
 
 .loader {
-  max-width: 320px;
-  margin: 0 auto 24px;
+  border-radius: 999px;
+  margin-bottom: 20px;
 }
 
-.loader :global(.MuiLinearProgress-root) {
-  background-color: rgba(123, 75, 42, 0.18) !important;
-}
-
-.loader :global(.MuiLinearProgress-bar) {
-  background-color: #7b4b2a !important;
-}
-
-.loader :global(.MuiLinearProgress-dashed) {
-  display: none;
-}
-
-.emptyMsg {
-  text-align: center;
-  font-family: var(--font-accent);
-  font-size: 16px;
-  font-weight: 400;
-  color: rgba(58, 38, 24, 0.68);
-  padding: 40px 0;
-}
-
-/* ---------- Секції списків ---------- */
-
-.worldsSection {
+.sectionsStack {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  margin-bottom: 34px;
-}
-
-.worldsSection:last-child {
-  margin-bottom: 0;
-}
-
-.sectionTitle {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 400;
-  letter-spacing: 0.02em;
-  color: #5e3e26;
-}
-
-.sectionCount {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 24px;
-  height: 24px;
-  padding: 0 8px;
-  border-radius: 999px;
-  font-family: var(--font-ui);
-  font-size: 12px;
-  font-weight: 700;
-  color: #ffffff;
-  background: #7b4b2a;
-}
-
-.sectionEmpty {
-  margin: 0;
-  font-family: var(--font-accent);
-  font-size: 15px;
-  font-weight: 400;
-  color: rgba(58, 38, 24, 0.58);
-}
-
-/* ---------- Grid + cards ---------- */
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
   gap: 20px;
 }
 
-@media (min-width: 1600px) {
-  .grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
+.sectionCard {
+  width: 100%;
 }
 
-@media (max-width: 860px) {
-  .grid {
-    grid-template-columns: 1fr;
-  }
+.circleAddBtn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--wl-ink);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, transform 0.12s ease;
 }
 
-.worldCard {
-  position: relative;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: stretch !important;
-  justify-content: flex-start !important;
-  padding: 28px !important;
-  border-radius: 28px !important;
-  border: none !important;
-  text-align: left !important;
-  cursor: pointer;
-  transition: background 0.18s ease !important;
+.circleAddBtn:hover {
+  background: var(--wl-primary);
+}
+
+.primaryPillBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: var(--wl-ink);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.primaryPillBtn:hover {
+  background: var(--wl-primary);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 16px;
+}
+
+.listStack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.listRow {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: var(--wl-tile);
+  color: var(--wl-ink);
+  text-align: left;
+  transition: background 0.14s ease, transform 0.12s ease;
+}
+
+.listRow:hover {
+  background: var(--wl-tile-hover);
+  transform: translateX(2px);
+}
+
+.listBiomeDot {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+
+.listMain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.listTitle {
+  font-family: var(--font-accent);
+  font-size: 16px;
+  color: var(--wl-ink);
+  white-space: nowrap;
   overflow: hidden;
-  min-height: 260px !important;
-  text-transform: none !important;
+  text-overflow: ellipsis;
 }
 
-.addCard {
-  background: #8e5f7e !important;
-  border-radius: 28px !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 10px !important;
-  min-height: 210px !important;
+.listDesc {
+  font-size: 13px;
+  color: var(--wl-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.addCard:hover,
-.addCard:focus-visible {
-  background: #77516a !important;
+.listBadge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(36, 33, 29, 0.06);
+  color: var(--wl-ink-muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
-.addCard:active {
-  background: #65435a !important;
+.listVersion {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--wl-primary);
+  background: var(--wl-primary-soft);
+  padding: 4px 10px;
+  border-radius: 999px;
 }
 
-.addIcon {
-  font-size: 48px;
-  color: #ffffff;
-}
-
-.addText {
-  font-size: 18px;
-  font-weight: 500;
-  color: #ffffff;
+.listProgress {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--wl-ink-muted);
+  font-variant-numeric: tabular-nums;
+  min-width: 36px;
+  text-align: right;
 }

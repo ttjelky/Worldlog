@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { auth } from '../../../../api'
+import Logo from '../../../../shared/components/Logo/Logo'
 import styles from './LandingHeader.module.css'
 
 const links = [
@@ -16,8 +17,8 @@ export default function LandingHeader({ onStart }) {
   return (
     <div className={styles.barWrap}>
       <header className={styles.bar}>
-        <a href="#top" className={styles.logo} aria-label="WorldLog — на початок">
-          WL
+        <a href="#top" className={styles.logoLink} aria-label="WorldLog — на початок">
+          <Logo size="sm" className={styles.logo} />
         </a>
 
         <nav className={styles.nav} aria-label="Навігація">
@@ -32,22 +33,22 @@ export default function LandingHeader({ onStart }) {
           {loggedIn ? (
             <button
               type="button"
-              className={styles.signupBtn}
+              className={styles.primaryBtn}
               onClick={() => navigate('/app')}
             >
               Відкрити кабінет
             </button>
           ) : (
             <>
-              <button type="button" className={styles.signupBtn} onClick={onStart}>
-                Зареєструватися
-              </button>
               <button
                 type="button"
-                className={styles.signinBtn}
+                className={styles.glassBtn}
                 onClick={() => navigate('/login')}
               >
                 Увійти
+              </button>
+              <button type="button" className={styles.primaryBtn} onClick={onStart}>
+                Розпочати
               </button>
             </>
           )}

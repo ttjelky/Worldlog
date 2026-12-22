@@ -1,0 +1,22 @@
+/* Спільний каркас сторінок додатку WorldLog 2.0 */
+
+.shell {
+  min-height: 100vh;
+  background: var(--wl-canvas, #e4e6de);
+  color: var(--wl-ink, #24211d);
+  font-family: var(--font-ui);
+  padding-bottom: calc(56px + var(--safe-bottom));
+}
+
+.content {
+  max-width: var(--wl-content-max, 1680px);
+  margin: 0 auto;
+  padding: clamp(20px, 2.5vw, 32px) clamp(16px, 3vw, 36px) 0;
+}
+
+@media (max-width: 768px) {
+  .shell {
+    /* Запас під мобільну нижню панель навігації */
+    padding-bottom: calc(96px + var(--safe-bottom));
+  }
+}

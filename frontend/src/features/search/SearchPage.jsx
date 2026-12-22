@@ -14,6 +14,7 @@ import { getFriendshipAction } from '../../shared/utils/friendship'
 import Navbar from '../../shared/components/Navbar/Navbar'
 import { goSection } from '../../shared/utils/navigation'
 import { useFeedback } from '../../shared/feedback/FeedbackProvider'
+import { PageHero, SegmentedPills, shellStyles } from '../../shared/ui'
 import UserAvatar from '../../shared/components/UserAvatar/UserAvatar'
 import { getWorldCoverUrl } from '../../shared/stockImages'
 import SearchSkeleton from './components/SearchSkeleton'
@@ -176,63 +177,52 @@ export default function SearchPage() {
   const userAction = (u) => getFriendshipAction(u.friendship, currentUser?.id)
 
   return (
-    <div className={styles.appShell}>
+    <div className={shellStyles.shell}>
       <Navbar
         activePage="search"
-        logoSrc="/worldlog-logo.png"
         onNavigate={(id) => goSection(id, navigate)}
       />
 
-      <main id="main-content" className={styles.page}>
-        <section className={styles.searchHero}>
-          <div className={styles.hero}>
-            <p className={styles.heroGreeting}>Досліджуй WorldLog</p>
-            <h1 className={styles.heroTitle}>Пошук</h1>
-          </div>
+      <PageHero compact title="Пошук">
+        <div className={styles.searchControls}>
+          <label className={styles.searchBar}>
+            <SearchIcon className={styles.searchBarIcon} />
+            <input
+              type="text"
+              className={styles.searchBarInput}
+              placeholder="Шукати світи, гравців або команди…"
+              aria-label="Пошук світів і користувачів"
+              value={rawQuery}
+              onChange={(e) => updateQuery(e.target.value)}
+              autoFocus={!rawQuery}
+            />
+            {rawQuery && (
+              <button
+                type="button"
+                className={styles.searchBarClear}
+                aria-label="Очистити пошук"
+                onClick={() => updateQuery('')}
+              >
+                <CloseIcon fontSize="small" />
+              </button>
+            )}
+          </label>
 
-          <div className={styles.searchControls}>
-            <label className={styles.searchBar}>
-              <SearchIcon className={styles.searchBarIcon} />
-              <input
-                type="text"
-                className={styles.searchBarInput}
-                placeholder="Шукати світи, гравців або команди…"
-                aria-label="Пошук світів і користувачів"
-                value={rawQuery}
-                onChange={(e) => updateQuery(e.target.value)}
-                autoFocus={!rawQuery}
-              />
-              {rawQuery && (
-                <button
-                  type="button"
-                  className={styles.searchBarClear}
-                  aria-label="Очистити пошук"
-                  onClick={() => updateQuery('')}
-                >
-                  <CloseIcon fontSize="small" />
-                </button>
-              )}
-            </label>
+          <SegmentedPills
+            tone="glass"
+            ariaLabel="Категорія пошуку"
+            value={scope}
+            onChange={setScope}
+            options={[
+              { value: 'all', label: 'Усе' },
+              { value: 'worlds', label: 'Світи', count: showResults ? worldResults.length : undefined },
+              { value: 'users', label: 'Користувачі', count: showResults ? userResults.length : undefined },
+            ]}
+          />
+        </div>
+      </PageHero>
 
-            <div className={styles.scopePills} role="group" aria-label="Категорія пошуку">
-              {[
-                ['all', 'Усе'],
-                ['worlds', showResults ? `Світи (${worldResults.length})` : 'Світи'],
-                ['users', showResults ? `Користувачі (${userResults.length})` : 'Користувачі'],
-              ].map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={scope === id}
-                  className={`${styles.scopePill} ${scope === id ? styles.scopePillActive : ''}`}
-                  onClick={() => setScope(id)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </section>
+      <main id="main-content" className={shellStyles.content}>
 
         {showResults ? (
           <>

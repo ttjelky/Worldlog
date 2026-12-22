@@ -5,11 +5,12 @@ import api from '../../../api'
 import { queryKeys } from '../../../shared/api/queryKeys'
 import { formatLocalDate } from '../../../shared/utils/dates'
 import { stockCoverByKey, stockCoverFor } from '../../../shared/stockImages'
+import { Sparkle } from '../../../shared/components/PixelIcon/icons'
+import { SectionHeader, TonalCard } from '../../../shared/ui'
 import styles from './HomeSections.module.css'
 
 /**
- * «Мої запити на доступ»: вихідні PENDING-запити поточного
- * користувача (GET /api/world-access-requests/mine/).
+ * «Мої запити на доступ»: вихідні PENDING-запити поточного користувача.
  * Без запитів секція не рендериться взагалі.
  */
 export function HomeInvitesSection() {
@@ -27,20 +28,24 @@ export function HomeInvitesSection() {
   const visible = expanded ? invites : invites.slice(0, 1)
 
   return (
-    <section className={styles.section} aria-label="Мої запити на доступ">
-      <div className={styles.sectionHead}>
-        <h2 className={styles.sectionTitle}>Мої запити на доступ</h2>
-        {invites.length > 1 && (
-          <button
-            type="button"
-            className={styles.sectionLink}
-            onClick={() => setExpanded((v) => !v)}
-          >
-            {expanded ? 'Згорнути' : `Показати всі (${invites.length})`}
-          </button>
-        )}
-      </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <TonalCard className={styles.sectionCard}>
+      <SectionHeader
+        icon={Sparkle}
+        title="Мої запити на доступ"
+        count={invites.length}
+        actions={
+          invites.length > 1 ? (
+            <button
+              type="button"
+              className={styles.sectionLink}
+              onClick={() => setExpanded((v) => !v)}
+            >
+              {expanded ? 'Згорнути' : `Показати всі (${invites.length})`}
+            </button>
+          ) : null
+        }
+      />
+      <div className={styles.invitesStack}>
         {visible.map((item) => {
           const coverSrc =
             item.world_cover_url || stockCoverByKey(item.world_stock_cover) || stockCoverFor(item.world)
@@ -78,6 +83,6 @@ export function HomeInvitesSection() {
           )
         })}
       </div>
-    </section>
+    </TonalCard>
   )
 }

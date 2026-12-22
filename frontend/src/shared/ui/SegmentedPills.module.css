@@ -1,0 +1,72 @@
+.group {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(36, 33, 29, 0.06);
+}
+
+.glass {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--wl-ink-muted);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.pill:hover {
+  color: var(--wl-ink);
+  background: rgba(36, 33, 29, 0.05);
+}
+
+.active {
+  background: var(--wl-ink);
+  color: #ffffff;
+}
+
+.active:hover {
+  background: var(--wl-ink-strong);
+  color: #ffffff;
+}
+
+.glass .pill {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.glass .pill:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.glass .active {
+  background: #ffffff;
+  color: #24211d;
+}
+
+.glass .active:hover {
+  background: #f0f2ec;
+  color: #24211d;
+}
+
+.pillCount {
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.78;
+  font-variant-numeric: tabular-nums;
+}

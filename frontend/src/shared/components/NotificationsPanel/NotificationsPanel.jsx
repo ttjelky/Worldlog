@@ -3,13 +3,14 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import CloseIcon from '@mui/icons-material/Close'
 import CheckIcon from '@mui/icons-material/Check'
-import NotificationsNoneIcon from '@mui/icons-material/NotificationsNone'
 import api from '../../../api'
 import { queryKeys } from '../../api/queryKeys'
 import { useNotifications } from '../../notifications/NotificationProvider'
 import { useFeedback } from '../../feedback/FeedbackProvider'
 import { hasMuiModalOpen, isTopModal, popModal, pushModal } from '../../utils/modalStack'
 import { formatRelativeTime } from '../../utils/dates'
+import { Sparkle } from '../PixelIcon/icons'
+import { EmptyState } from '../../ui'
 import UserAvatar from '../UserAvatar/UserAvatar'
 import styles from './NotificationsPanel.module.css'
 
@@ -112,10 +113,13 @@ export default function NotificationsPanel({ onClose }) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className={styles.header}>
-          <h2 className={styles.title}>
-            Сповіщення
+          <div className={styles.titleGroup}>
+            <span className={styles.titleIcon} aria-hidden="true">
+              <Sparkle size={16} />
+            </span>
+            <h2 className={styles.title}>Сповіщення</h2>
             {unreadCount > 0 && <span className={styles.count}>{unreadCount}</span>}
-          </h2>
+          </div>
           <div className={styles.headerActions}>
             {unreadCount > 0 && (
               <button
@@ -137,10 +141,7 @@ export default function NotificationsPanel({ onClose }) {
           {isLoading && <p className={styles.hint}>Завантаження…</p>}
 
           {!isLoading && notifications.length === 0 && (
-            <div className={styles.empty}>
-              <NotificationsNoneIcon className={styles.emptyIcon} />
-              <p className={styles.emptyText}>Немає сповіщень</p>
-            </div>
+            <EmptyState message="Поки що немає сповіщень." />
           )}
 
           {notifications.map((n) => {

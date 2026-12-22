@@ -1,5 +1,5 @@
 .section {
-  background: #ffffff;
+  background: transparent;
   padding: 64px 12px 0;
 }
 
@@ -9,7 +9,7 @@
 }
 
 .heading {
-  margin: 0 0 32px;
+  margin: 0 0 28px;
   font-family: var(--font-display);
   font-weight: 400;
   font-size: clamp(32px, 3.8vw, 52px);
@@ -17,14 +17,17 @@
   color: var(--wl-ink);
 }
 
+/* Book & Quill пергаментна картка FAQ — дзеркало секції Вікі */
 .card {
-  background: var(--wl-gray-soft);
-  border-radius: 22px;
-  padding: 12px 20px;
+  background: var(--wl-parchment, #fffaee);
+  color: var(--wl-parchment-ink, #7b583d);
+  border-radius: 28px;
+  padding: 16px 26px;
+  box-shadow: var(--wl-shadow-sm);
 }
 
 .faqItem + .faqItem {
-  border-top: 1px solid rgba(20, 20, 20, 0.12);
+  border-top: 2px dotted var(--wl-parchment-border, rgba(123, 88, 61, 0.24));
 }
 
 .faqQuestion {
@@ -38,36 +41,37 @@
   cursor: pointer;
   font-family: inherit;
   text-align: left;
-  padding: 18px 8px;
-  color: var(--wl-ink);
+  padding: 18px 4px;
+  color: var(--wl-parchment-ink, #7b583d);
 }
 
 .faqQuestionText {
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-family: var(--font-accent);
+  font-size: 19px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
 }
 
 .faqArrow {
   flex-shrink: 0;
-  width: 36px !important;
-  height: 36px !important;
+  width: 34px !important;
+  height: 34px !important;
   border-radius: 50%;
-  background: #ffffff;
-  color: var(--wl-brown);
+  background: rgba(123, 88, 61, 0.1);
+  color: var(--wl-parchment-ink, #7b583d);
   padding: 6px;
   transition: transform 0.2s ease, background 0.15s ease !important;
 }
 
 .faqArrowOpen {
   transform: rotate(180deg);
-  background: var(--wl-orange);
-  color: #ffffff;
+  background: var(--wl-parchment-ink, #7b583d);
+  color: var(--wl-parchment, #fffaee);
 }
 
 .faqAnswer {
-  padding: 0 8px;
-  color: var(--wl-ink-soft);
+  padding: 0 4px;
+  color: var(--wl-parchment-muted, #98785c);
   font-size: 15px;
   line-height: 1.6;
 }

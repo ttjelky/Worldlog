@@ -1,36 +1,43 @@
+/* Єдиний скляний верхній навбар WorldLog 2.0 (поверх Hero -> затемнене скло при скролі) */
+
 .navbar {
-  position: sticky;
+  position: fixed;
   top: 0;
-  z-index: 1100;
+  left: 0;
+  right: 0;
+  z-index: var(--z-sticky, 1100);
+  padding: 12px clamp(16px, 3vw, 36px);
+  color: #ffffff;
+  transition: background-color 0.22s ease, box-shadow 0.22s ease, backdrop-filter 0.22s ease;
+}
+
+.scrolled {
+  background: rgba(42, 39, 35, 0.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 4px 20px rgba(18, 16, 14, 0.18);
+}
+
+.inner {
+  max-width: var(--wl-content-max, 1680px);
+  margin: 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
-  padding: 22px max(clamp(20px, 4vw, 56px), calc((100% - var(--wl-content-max, 1680px)) / 2 + 24px));
-  background: inherit;
+  gap: 16px;
 }
 
 .navGroup {
   display: flex;
   align-items: center;
-  gap: 32px;
+  gap: 20px;
+  min-width: 0;
 }
 
-.logoBtn {
-  padding: 0;
-  border: none;
-  background: transparent;
-  border-radius: var(--r-sm);
-  display: inline-flex;
-  align-items: center;
+.logo {
+  color: #ffffff;
+  --logo-emblem-ink: #24211d;
   flex-shrink: 0;
-  cursor: pointer;
-}
-
-.logoImg {
-  height: 40px;
-  width: auto;
-  display: block;
 }
 
 .navLinks {
@@ -38,167 +45,40 @@
   align-items: center;
   gap: 4px;
   padding: 4px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  --link-accent-1: var(--nav-link-1, #ffffff);
-  --link-accent-2: var(--nav-link-2, #ffffff);
-}
-
-.navLinks::-webkit-scrollbar {
-  display: none;
-}
-
-.navLinks > :nth-child(odd) {
-  --link-accent: var(--link-accent-1);
-}
-
-.navLinks > :nth-child(even) {
-  --link-accent: var(--link-accent-2);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 .navLink {
   flex-shrink: 0;
   min-width: 0 !important;
-  padding: 10px 20px !important;
+  padding: 7px 16px !important;
   border-radius: 999px !important;
-  font-size: 15px !important;
+  font-size: 14px !important;
   font-weight: 600 !important;
-  color: var(--link-accent, #ffffff) !important;
+  color: rgba(255, 255, 255, 0.86) !important;
   text-transform: none !important;
-  transition: background 0.18s ease, color 0.18s ease !important;
+  transition: background 0.16s ease, color 0.16s ease !important;
 }
 
 .navLink:hover {
-  color: var(--link-accent, #ffffff) !important;
-  background: color-mix(in srgb, var(--link-accent, #ffffff) 12%, transparent) !important;
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.14) !important;
 }
 
 .navLinkActive {
-  color: var(--nav-active-text, #434343) !important;
+  color: #24211d !important;
   background: #ffffff !important;
-  font-size: 15px !important;
   font-weight: 700 !important;
-  letter-spacing: -0.01em !important;
-  box-shadow: 0 2px 10px rgba(13, 13, 15, 0.08) !important;
+  box-shadow: 0 2px 8px rgba(18, 16, 14, 0.14) !important;
 }
 
 .navLinkActive:hover {
-  color: var(--nav-active-text, #434343) !important;
-  background: #ffffff !important;
-}
-
-/* ---------- Пошук у навбарі: лупа на місці, інпут розкривається вправо ---------- */
-
-.searchWrap {
-  display: flex;
-  align-items: center;
-  border-radius: 999px;
-  transition: background 0.2s ease;
-}
-
-.magBtn {
-  flex-shrink: 0;
-  width: 46px;
-  height: 46px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  font-size: 15px;
-  color: var(--link-accent, #ffffff);
-  background: transparent;
-  transition: background 0.18s ease, color 0.18s ease;
-}
-
-.magBtn:hover {
-  background: color-mix(in srgb, var(--link-accent, #ffffff) 12%, transparent);
-}
-
-.magBtn svg {
-  font-size: 20px;
-}
-
-.searchWrap.open {
-  background: #ffffff;
-  padding-right: 14px;
-}
-
-.searchWrap.open .magBtn {
-  color: rgba(29, 26, 34, 0.55);
-  pointer-events: none;
-}
-
-.searchField {
-  width: 100%;
-  max-width: 0;
-  opacity: 0;
-  height: 46px;
-  border: none;
-  outline: none;
-  background: transparent;
-  font-family: inherit;
-  font-size: 15px;
-  font-weight: 500;
-  color: #1d1a22;
-  padding: 0;
-  transition:
-    max-width 0.25s ease,
-    opacity 0.2s ease,
-    margin 0.25s ease;
-}
-
-.searchWrap.open .searchField {
-  max-width: 220px;
-  opacity: 1;
-  margin-left: 2px;
-  animation: search-grow 0.25s ease;
-}
-
-@keyframes search-grow {
-  from {
-    max-width: 0;
-    opacity: 0;
-    margin-left: 0;
-  }
-}
-
-.searchField::placeholder {
-  color: rgba(29, 26, 34, 0.45);
-}
-
-.searchField:focus-visible {
-  outline: none;
-}
-
-@media (max-width: 700px) {
-  .searching .navGroup {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .searching .navLinks {
-    flex: 1;
-  }
-
-  .searching .navLinks > :not(.searchWrap) {
-    display: none;
-  }
-
-  .searchWrap.open .searchField {
-    max-width: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .searchWrap,
-  .magBtn,
-  .searchField {
-    transition: none;
-    animation: none;
-  }
+  color: #24211d !important;
+  background: #f2f3ee !important;
 }
 
 .navRight {
@@ -208,93 +88,175 @@
   flex-shrink: 0;
 }
 
+.cmdTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: rgba(255, 255, 255, 0.9);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.cmdTrigger:hover {
+  background: rgba(255, 255, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.cmdLabel {
+  margin-right: 4px;
+}
+
+.cmdKbd {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.24);
+  color: rgba(255, 255, 255, 0.85);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+}
+
 .notificationsBtn {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
   min-width: 0 !important;
-  padding: 11px !important;
-  border-radius: 999px !important;
-  color: #000000 !important;
-  background: #ffffff !important;
-  transition: background 0.18s ease, color 0.18s ease, opacity 0.18s ease !important;
+  width: 40px !important;
+  height: 40px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.14) !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: background 0.16s ease !important;
 }
 
 .notificationsBtn:hover {
-  background: #ffffff !important;
-  color: #000000 !important;
-  opacity: 0.7;
+  background: rgba(255, 255, 255, 0.24) !important;
 }
 
 .profileButton {
-  display: flex !important;
+  display: inline-flex !important;
   align-items: center !important;
-  gap: 10px !important;
+  gap: 8px !important;
+  height: 40px !important;
   min-width: 0 !important;
-  padding: 9px 20px 9px 9px !important;
+  padding: 4px 12px 4px 6px !important;
   border-radius: 999px !important;
-  background: #ffffff !important;
+  background: rgba(255, 255, 255, 0.14) !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #ffffff !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
   text-transform: none !important;
-  transition: background 0.18s ease, opacity 0.18s ease !important;
+  transition: background 0.16s ease !important;
 }
 
 .profileButton:hover {
-  background: #ffffff !important;
-  opacity: 0.7;
+  background: rgba(255, 255, 255, 0.24) !important;
 }
 
 .navAvatar {
-  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
 }
 
 .profileName {
-  font-size: 15px;
-  font-weight: 700;
-  color: #000000;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .chevron {
-  color: #000000;
-  opacity: 0.7;
-  display: flex;
+  display: inline-flex;
+  opacity: 0.8;
 }
 
-@media (max-width: 768px) {
-  .navbar {
-    padding: 14px 16px;
-    gap: 10px;
-  }
+.profileMenu {
+  margin-top: 8px;
+  border-radius: 20px !important;
+  background: var(--wl-surface, #f6f7f3) !important;
+  color: var(--wl-ink, #24211d) !important;
+  box-shadow: var(--wl-shadow-dialog) !important;
+  min-width: 170px;
+}
 
-  .navGroup {
-    gap: 10px;
-    min-width: 0;
-    flex: 1;
-  }
+/* ---------- Мобільна нижня pill-панель ---------- */
 
-  .logoImg {
-    height: 32px;
-  }
+.mobileBar {
+  display: none;
+}
 
-  .navLink {
-    padding: 8px 12px !important;
-    font-size: 14px !important;
-  }
-
-  .navLinkActive {
-    font-size: 14px !important;
-  }
-
-  .profileName,
-  .chevron {
+@media (max-width: 900px) {
+  .cmdLabel,
+  .cmdKbd,
+  .profileName {
     display: none;
   }
 
-  .profileButton {
-    padding: 6px !important;
+  .cmdTrigger {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
   }
 
-  .notificationsBtn {
-    padding: 9px !important;
+  .profileButton {
+    padding: 4px 8px 4px 6px !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .navLinks {
+    display: none;
+  }
+
+  .mobileBar {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(12px + var(--safe-bottom));
+    z-index: var(--z-sticky, 1100);
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    gap: 4px;
+    padding: 6px;
+    border-radius: 999px;
+    background: rgba(36, 33, 29, 0.92);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 8px 28px rgba(18, 16, 14, 0.28);
+  }
+
+  .mobileItem {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 7px 4px;
+    border-radius: 999px;
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 11px;
+    font-weight: 600;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+
+  .mobileItemActive {
+    background: #ffffff;
+    color: #24211d;
   }
 }

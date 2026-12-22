@@ -10,8 +10,6 @@ import {
   LinearProgress,
 } from '@mui/material'
 import CloseIcon from '@mui/icons-material/Close'
-import PeopleIcon from '@mui/icons-material/People'
-import MailIcon from '@mui/icons-material/Mail'
 import SearchIcon from '@mui/icons-material/Search'
 import api from '../../api'
 import { useAuth } from '../../auth'
@@ -22,6 +20,7 @@ import Navbar from '../../shared/components/Navbar/Navbar'
 import { goSection } from '../../shared/utils/navigation'
 import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle'
 import { useFeedback } from '../../shared/feedback/FeedbackProvider'
+import { PageHero, SegmentedPills, shellStyles } from '../../shared/ui'
 import UserAvatar from '../../shared/components/UserAvatar/UserAvatar'
 import FriendsList from './components/FriendsList'
 import FriendRequestsList from './components/FriendRequestsList'
@@ -143,50 +142,30 @@ export default function FriendsPage() {
   const searchBusy = sendRequest.isPending || cancelRequest.isPending
 
   return (
-    <div className={styles.appShell}>
+    <div className={shellStyles.shell}>
       <Navbar
         activePage="friends"
-        logoSrc="/worldlog-logo.png"
         onNavigate={(id) => goSection(id, navigate)}
       />
 
-      <main id="main-content" className={styles.page}>
-        <section className={styles.pageHero}>
-          <div className={styles.pageHeroText}>
-            <p className={styles.pageEyebrow}>Команда та спільнота</p>
-            <h1 className={styles.pageTitle}>Друзі</h1>
-          </div>
+      <PageHero
+        compact
+        title="Друзі"
+        actions={
+          <SegmentedPills
+            tone="glass"
+            ariaLabel="Розділи друзів"
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: 0, label: 'Друзі', count: friends.length },
+              { value: 1, label: 'Запити', count: receivedRequests.length },
+            ]}
+          />
+        }
+      />
 
-          <div className={styles.tabsWrap}>
-            <div className={styles.tabs} role="tablist" aria-label="Розділи друзів">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === 0}
-                className={`${styles.tab} ${tab === 0 ? styles.tabActive : ''}`}
-                onClick={() => setTab(0)}
-              >
-                <PeopleIcon className={styles.tabIcon} />
-                Друзі ({friends.length})
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === 1}
-                className={`${styles.tab} ${tab === 1 ? styles.tabActive : ''}`}
-                onClick={() => setTab(1)}
-              >
-                <MailIcon className={styles.tabIcon} />
-                Запити
-                {receivedRequests.length > 0 ? (
-                  <span className={styles.unreadBadge}>{receivedRequests.length}</span>
-                ) : (
-                  ' (0)'
-                )}
-              </button>
-            </div>
-          </div>
-        </section>
+      <main id="main-content" className={shellStyles.content}>
 
         {isLoading ? (
           <>

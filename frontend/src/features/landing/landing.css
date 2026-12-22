@@ -1,28 +1,27 @@
-/* Спільні токени лендінгу: Overworld Meadow & Book Parchment */
+/* Єдині токени лендінгу WorldLog 2.0: Warm Stone / Pale Garden + Deep Emerald + Book Parchment */
 
 .wlPage {
-  --wl-page-bg: #fffaee;
-  --wl-peach: #e8cfa4;
-  --wl-yellow: #f2c45a;
-  --wl-squiggle: #247a57;
-  --wl-brown: #5e3e26;
-  --wl-brown-hover: #492f1c;
-  --wl-orange: #247a57;
-  --wl-orange-hover: #1c6245;
-  --wl-cream: #f4e6c8;
-  --wl-gray: #e7dcc4;
-  --wl-gray-soft: #f5eedd;
-  --wl-ink: #2b2118;
-  --wl-ink-soft: rgba(43, 33, 24, 0.72);
+  --wl-page-bg: var(--wl-canvas, #e4e6de);
+  --wl-peach: #eceee7;
+  --wl-yellow: #f6f7f3;
+  --wl-squiggle: #3f6a58;
+  --wl-brown: #24211d;
+  --wl-brown-hover: #3f6a58;
+  --wl-orange: #3f6a58;
+  --wl-orange-hover: #2f5243;
+  --wl-cream: #fffaee;
+  --wl-gray: #d8dbd1;
+  --wl-gray-soft: #f6f7f3;
+  --wl-ink: #24211d;
+  --wl-ink-soft: rgba(36, 33, 29, 0.68);
   --wl-radius: 28px;
-  --wl-max: 1600px;
+  --wl-max: 1680px;
 
   background: var(--wl-page-bg);
   color: var(--wl-ink);
   font-family: var(--font-ui);
 }
 
-/* Плавний скрол і відступ під липкий навбар для якірних секцій */
 html {
   scroll-behavior: smooth;
 }

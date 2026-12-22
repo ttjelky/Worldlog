@@ -1,108 +1,86 @@
+/* Full-bleed Atmospheric Landing Hero — фірмова композиція WorldLog 2.0 */
+
 .heroSection {
-  background: var(--wl-page-bg, #fffaee);
-  padding: 16px 12px 0;
-}
-
-.heroGrid {
-  max-width: var(--wl-max);
-  margin: 0 auto;
-  display: grid;
-  grid-template-columns: 1.02fr 1fr;
-  gap: 14px;
-}
-
-/* ── Ліва картка ── */
-
-.heroCardLeft {
   position: relative;
   overflow: hidden;
+  background: var(--hero-biome, #5c5750);
+  color: #ffffff;
+  border-radius: 0 0 36px 36px;
+  box-shadow: var(--wl-shadow-hero);
+  padding-top: 84px;
+  transition: background-color 0.35s ease;
+}
+
+.heroInner {
+  max-width: var(--wl-max, 1680px);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.95fr);
+  align-items: stretch;
+  min-height: clamp(500px, 72vh, 660px);
+}
+
+.heroMain {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 18px;
-  background: var(--wl-yellow);
-  border-radius: var(--wl-radius);
-  padding: 48px 40px;
-  min-height: 360px;
+  padding: clamp(24px, 3vw, 44px) clamp(20px, 3.5vw, 44px) clamp(32px, 4vw, 48px);
 }
 
 .eyebrow {
-  margin: 0;
+  margin: 0 0 10px;
   font-family: var(--font-accent);
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 400;
-  letter-spacing: 0.01em;
-  color: var(--wl-brown);
-  animation: wlFadeUp 0.7s ease both;
+  color: rgba(255, 255, 255, 0.8);
 }
 
 .heroTitle {
   margin: 0;
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: clamp(46px, 5.4vw, 84px);
-  line-height: 1.04;
+  font-size: clamp(44px, 5.6vw, 82px);
+  line-height: 1.02;
   letter-spacing: 0.02em;
-  color: var(--wl-ink);
-  animation: wlFadeUp 0.7s 0.1s ease both;
+  color: #ffffff;
 }
 
-.squiggle {
-  position: absolute;
-  top: -10px;
-  right: -8px;
-  width: min(240px, 32%);
-  height: auto;
-  pointer-events: none;
-}
-
-.squiggle path {
-  stroke-dasharray: 640;
-  stroke-dashoffset: 640;
-  animation: wlDraw 1.4s 0.35s ease forwards;
-}
-
-@keyframes wlFadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(28px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes wlDraw {
-  to {
-    stroke-dashoffset: 0;
-  }
+.heroSubtitle {
+  margin: 16px 0 0;
+  font-size: clamp(15px, 1.25vw, 17.5px);
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.84);
+  max-width: 560px;
 }
 
 .heroButtons {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-top: 10px;
-  animation: wlFadeUp 0.7s 0.2s ease both;
+  margin-top: 26px;
 }
 
 .heroCta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   border: none;
   cursor: pointer;
   font-family: inherit;
-  font-size: 17px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
+  font-size: 15.5px;
+  font-weight: 700;
   border-radius: 999px;
-  padding: 16px 20px;
-  background: var(--wl-brown);
-  color: #ffffff;
-  transition: background 0.15s ease, transform 0.15s ease;
+  padding: 13px 24px;
+  background: #ffffff;
+  color: #24211d;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
+  transition: background 0.15s ease, transform 0.12s ease;
 }
 
 .heroCta:hover {
-  background: var(--wl-brown-hover);
+  background: #f0f2ec;
 }
 
 .heroCta:active {
@@ -110,31 +88,134 @@
 }
 
 .heroRound {
-  width: 56px;
-  height: 56px;
-  border: none;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
-  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #ffffff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--wl-brown);
-  color: #ffffff;
-  transition: background 0.15s ease;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.12s ease;
 }
 
 .heroRound:hover {
-  background: var(--wl-brown-hover);
+  background: rgba(255, 255, 255, 0.26);
 }
 
-/* ── Права картка ── */
+/* Інтерактивний перемикач біомів */
+.biomeSwitcher {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+}
 
-.heroCardRight {
-  border-radius: var(--wl-radius);
-  background: var(--wl-gray);
-  min-height: 360px;
+.biomeLabel {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.biomePills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.biomePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.9);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.biomePill:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.biomePillActive {
+  background: #ffffff;
+  color: #24211d;
+  border-color: #ffffff;
+}
+
+.biomeDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+}
+
+/* 4 напівпрозорі плитки як у WorldDetail Hero */
+.statStrip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 26px;
+  max-width: 660px;
+}
+
+.statTile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.13);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.statValue {
+  font-family: var(--font-accent);
+  font-size: 20px;
+  color: #ffffff;
+  line-height: 1.15;
+}
+
+.statLabel {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+/* Плавне градієнтне злиття обкладинки з біомним фоном */
+.heroCoverWrap {
+  position: relative;
   overflow: hidden;
-  animation: wlScaleIn 0.8s ease both;
+  margin-top: -84px;
+  min-height: 300px;
+}
+
+.heroCoverWrap::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    var(--hero-biome, #5c5750) 0%,
+    color-mix(in srgb, var(--hero-biome, #5c5750) 76%, transparent) 24%,
+    color-mix(in srgb, var(--hero-biome, #5c5750) 20%, transparent) 58%,
+    rgba(0, 0, 0, 0.1) 100%
+  );
+  transition: background 0.35s ease;
 }
 
 .heroImg {
@@ -144,55 +225,33 @@
   display: block;
 }
 
-@keyframes wlScaleIn {
-  from {
-    opacity: 0;
-    transform: scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .eyebrow,
-  .heroTitle,
-  .heroButtons,
-  .heroCardRight {
-    animation: none;
+@media (max-width: 900px) {
+  .heroSection {
+    border-radius: 0 0 24px 24px;
+    padding-top: 74px;
   }
 
-  .squiggle path {
-    stroke-dashoffset: 0;
-    animation: none;
-  }
-}
-
-@media (max-width: 899px) {
-  .heroGrid {
+  .heroInner {
     grid-template-columns: 1fr;
-  }
-
-  .heroCardLeft {
-    padding: 40px 28px;
     min-height: 0;
   }
 
-  .heroTitle {
-    font-size: clamp(44px, 13vw, 64px);
+  .heroCoverWrap {
+    margin-top: 0;
+    height: 220px;
+    min-height: 220px;
   }
 
-  .eyebrow {
-    font-size: 17px;
+  .heroCoverWrap::before {
+    background: linear-gradient(
+      180deg,
+      var(--hero-biome, #5c5750) 0%,
+      color-mix(in srgb, var(--hero-biome, #5c5750) 56%, transparent) 34%,
+      transparent 78%
+    );
   }
 
-  .heroCardRight {
-    min-height: 240px;
-  }
-
-  .heroCta {
-    flex: 1;
-    text-align: center;
+  .statStrip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
