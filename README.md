@@ -6,7 +6,7 @@
 
 A shared journal for a game world: players, locations with coordinates, tasks and projects, a timeline split into eras, a linked wiki and a relationship graph — so your team remembers what happened, where and when.
 
-🚧 In active development · 🇺🇦 Ukrainian UI · Open source (MIT) · by team **DiJital**
+🚧 In development · 🇺🇦 Ukrainian UI · Open source (MIT) · by team **DiJital**
 
 [Case study](https://ttjelky.github.io/portfolio/en/work/worldlog/)
 
