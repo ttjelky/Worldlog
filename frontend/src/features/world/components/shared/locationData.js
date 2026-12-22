@@ -31,7 +31,11 @@ export function dimensionLabel(dimension) {
 }
 
 export function categoryLabel(category) {
-  return legacyCategoryLabels[category] || locationCategoryLabels[category] || locationCategoryLabels.other
+  return (
+    legacyCategoryLabels[category] ||
+    locationCategoryLabels[category] ||
+    locationCategoryLabels.other
+  )
 }
 
 /**

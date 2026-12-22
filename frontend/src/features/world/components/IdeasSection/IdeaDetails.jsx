@@ -1,21 +1,15 @@
 import { IconButton } from '@mui/material'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import { ArrowUpward as ArrowUpwardIcon, AutoAwesome as AutoAwesomeIcon } from '../../../../shared/components/PixelIcon/icons'
+import {
+  ArrowUpward as ArrowUpwardIcon,
+  AutoAwesome as AutoAwesomeIcon,
+} from '../../../../shared/components/PixelIcon/icons'
 import sharedStyles from '../shared/section.module.css'
 import RelationshipButton from '../shared/RelationshipButton'
 import LocationBadgeText from '../shared/LocationBadgeText'
 import styles from './IdeasSection.module.css'
-
-export const ideaStatus = {
-  open: ['#7DD3FC', 'Відкрита'],
-  accepted: ['#8FE3A0', 'Прийнята'],
-  rejected: ['#FF8A80', 'Відхилена'],
-}
-
-export const statusOrder = ['open', 'accepted', 'rejected']
-export const emptyIdea = { title: '', content: '', status: 'open' }
-export const cleanIdeaTitle = (value) => value.replace(/\s*\n+\s*/g, ' ').trim()
+import { ideaStatus } from './ideaMeta'
 
 export function StatusPill({ status, canEdit, onCycle, large }) {
   const [dot, label] = ideaStatus[status] || ideaStatus.open
@@ -142,10 +136,18 @@ export default function IdeaDetails({
           />
           {canEdit && (
             <>
-              <IconButton className={styles.actionBtn} aria-label="Редагувати ідею" onClick={onEdit}>
+              <IconButton
+                className={styles.actionBtn}
+                aria-label="Редагувати ідею"
+                onClick={onEdit}
+              >
                 <EditOutlinedIcon fontSize="small" />
               </IconButton>
-              <IconButton className={styles.actionBtn} aria-label="Видалити ідею" onClick={onDelete}>
+              <IconButton
+                className={styles.actionBtn}
+                aria-label="Видалити ідею"
+                onClick={onDelete}
+              >
                 <DeleteOutlinedIcon fontSize="small" />
               </IconButton>
             </>

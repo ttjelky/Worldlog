@@ -1,11 +1,10 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import api from '../../api'
-import { useAuth } from '../../auth'
+import { useAuth } from '../../authContext'
 import { queryKeys } from '../api/queryKeys'
-
-const NotificationContext = createContext(null)
+import { NotificationContext } from './notificationContext'
 
 export function NotificationProvider({ children }) {
   const { user } = useAuth()
@@ -15,7 +14,11 @@ export function NotificationProvider({ children }) {
   const seenIdsRef = useRef(new Set())
   const hydratedRef = useRef(false)
 
-  const { data: notifications = [], isSuccess, isLoading } = useQuery({
+  const {
+    data: notifications = [],
+    isSuccess,
+    isLoading,
+  } = useQuery({
     queryKey: queryKeys.notifications(),
     queryFn: () => api.get('/notifications/').then((r) => r.data),
     enabled: !!user,
@@ -56,9 +59,7 @@ export function NotificationProvider({ children }) {
       return
     }
 
-    const newOnes = notifications.filter(
-      (n) => !n.is_read && !seenIdsRef.current.has(n.id),
-    )
+    const newOnes = notifications.filter((n) => !n.is_read && !seenIdsRef.current.has(n.id))
 
     notifications.forEach((n) => seenIdsRef.current.add(n.id))
     newOnes.forEach((n) => addToast(n))
@@ -92,7 +93,10 @@ export function NotificationProvider({ children }) {
   const navigateToRequest = useCallback(
     (notification) => {
       markAsRead(notification.id)
-      if (notification.notification_type === 'friend_request' || notification.notification_type === 'friend_accepted') {
+      if (
+        notification.notification_type === 'friend_request' ||
+        notification.notification_type === 'friend_accepted'
+      ) {
         navigate('/app/friends?tab=requests')
       } else if (
         (notification.notification_type === 'world_access_accepted' ||
@@ -109,10 +113,7 @@ export function NotificationProvider({ children }) {
     [navigate, markAsRead],
   )
 
-  const unreadCount = useMemo(
-    () => notifications.filter((n) => !n.is_read).length,
-    [notifications],
-  )
+  const unreadCount = useMemo(() => notifications.filter((n) => !n.is_read).length, [notifications])
 
   const value = useMemo(
     () => ({
@@ -137,13 +138,5 @@ export function NotificationProvider({ children }) {
     ],
   )
 
-  return (
-    <NotificationContext.Provider value={value}>
-      {children}
-    </NotificationContext.Provider>
-  )
-}
-
-export function useNotifications() {
-  return useContext(NotificationContext)
+  return <NotificationContext.Provider value={value}>{children}</NotificationContext.Provider>
 }

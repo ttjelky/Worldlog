@@ -6,8 +6,11 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import generics, permissions, status
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
-from rest_framework_simplejwt.views import TokenObtainPairView
+from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
+from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from ..serializers import (
     ProfileUpdateSerializer,
@@ -30,6 +33,32 @@ class ThrottledTokenObtainPairView(TokenObtainPairView):
     throttle_scope = 'auth'
 
 
+class ThrottledTokenRefreshView(TokenRefreshView):
+    """Окрема квота: оновлення токена не має спалювати загальний ліміт anon."""
+
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'token_refresh'
+
+
+class HealthView(APIView):
+    """Health-check для хостингу: без авторизації, квот і запитів до БД."""
+
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+    throttle_classes = []
+
+    def get(self, request):
+        return Response({'status': 'ok'})
+
+
+def revoke_refresh_tokens(user):
+    """Завершує всі сесії користувача: refresh-токени потрапляють у blacklist."""
+    tokens = OutstandingToken.objects.filter(user=user, blacklistedtoken__isnull=True)
+    BlacklistedToken.objects.bulk_create(
+        [BlacklistedToken(token=token) for token in tokens], ignore_conflicts=True
+    )
+
+
 class LogoutView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
@@ -37,8 +66,6 @@ class LogoutView(APIView):
         try:
             refresh_token = request.data.get('refresh')
             if refresh_token:
-                from rest_framework_simplejwt.tokens import RefreshToken
-
                 token = RefreshToken(refresh_token)
                 token.blacklist()
         except Exception:
@@ -65,7 +92,7 @@ class UserDetailView(generics.RetrieveUpdateAPIView):
 
 
 class ChangePasswordView(APIView):
-    """Зміна пароля: потрібен поточний пароль."""
+    """Зміна пароля: завершує інші сесії й повертає нову пару токенів."""
 
     permission_classes = [permissions.IsAuthenticated]
     throttle_scope = 'auth'
@@ -87,7 +114,13 @@ class ChangePasswordView(APIView):
             )
         request.user.set_password(new_password)
         request.user.save()
-        return Response({'detail': 'Пароль змінено.'})
+        revoke_refresh_tokens(request.user)
+        refresh = RefreshToken.for_user(request.user)
+        return Response({
+            'detail': 'Пароль змінено.',
+            'access': str(refresh.access_token),
+            'refresh': str(refresh),
+        })
 
 
 class DeleteAccountView(APIView):

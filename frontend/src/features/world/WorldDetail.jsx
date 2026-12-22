@@ -6,14 +6,15 @@ import DragIndicatorIcon from '@mui/icons-material/DragIndicator'
 import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import api from '../../api'
-import { useAuth } from '../../auth'
+import { useAuth } from '../../authContext'
 import { queryKeys } from '../../shared/api/queryKeys'
 import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle'
-import { useFeedback } from '../../shared/feedback/FeedbackProvider'
+import { useFeedback } from '../../shared/feedback/feedbackContext'
 import InfoCard from './InfoCard'
 import WorldEditDialog from './WorldEditDialog'
 import WorldTopBar from './WorldTopBar'
-import { CARD_META, LOCKED_CARDS, ROW_HEIGHT_PRESETS, useWorldLayout } from './useWorldLayout'
+import { CARD_META, LOCKED_CARDS, ROW_HEIGHT_PRESETS } from './worldLayoutConfig'
+import { useWorldLayout } from './useWorldLayout'
 import PlayersSection from './components/PlayersSection/PlayersSection'
 import LocationsSection from './components/LocationsSection/LocationsSection'
 import TodosSection from './components/TodosSection/TodosSection'
@@ -157,9 +158,12 @@ export default function WorldDetail({ onBack }) {
   const [highlightedSlot, setHighlightedSlot] = useState(null)
   const highlightTimerRef = useRef(null)
 
-  useEffect(() => () => {
-    if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current)
-  }, [])
+  useEffect(
+    () => () => {
+      if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current)
+    },
+    [],
+  )
 
   const {
     boardRef,
@@ -312,8 +316,7 @@ export default function WorldDetail({ onBack }) {
       if (i < rowCards.length - 1) {
         const leftId = rowCards[i].id
         const rightId = rowCards[i + 1].id
-        const locked =
-          editMode && (LOCKED_CARDS.includes(leftId) || LOCKED_CARDS.includes(rightId))
+        const locked = editMode && (LOCKED_CARDS.includes(leftId) || LOCKED_CARDS.includes(rightId))
         result.push(
           <div
             key={`resize-${leftId}-${rightId}`}

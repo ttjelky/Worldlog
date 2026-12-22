@@ -1,5 +1,8 @@
 import { useState } from 'react'
-import { Clear as ClearIcon, Search as SearchIcon } from '../../../../shared/components/PixelIcon/icons'
+import {
+  Clear as ClearIcon,
+  Search as SearchIcon,
+} from '../../../../shared/components/PixelIcon/icons'
 import { PAGE_TYPES, SORT_OPTIONS } from './wikiSchemas'
 import styles from './WikiSection.module.css'
 
@@ -56,9 +59,7 @@ export default function WikiToolbar({
 
         <button
           type="button"
-          className={`${styles.filterToggleBtn} ${
-            showChips ? styles.filterToggleBtnActive : ''
-          }`}
+          className={`${styles.filterToggleBtn} ${showChips ? styles.filterToggleBtnActive : ''}`}
           aria-expanded={showChips}
           onClick={() => setFiltersOpen((v) => !v)}
         >

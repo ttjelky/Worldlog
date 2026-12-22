@@ -8,7 +8,7 @@ import LinkIcon from '@mui/icons-material/Link'
 import CircularProgress from '@mui/material/CircularProgress'
 import UserAvatar from '../../../shared/components/UserAvatar/UserAvatar'
 import FriendActionButton from './FriendActionButton'
-import { useFeedback } from '../../../shared/feedback/FeedbackProvider'
+import { useFeedback } from '../../../shared/feedback/feedbackContext'
 import sharedStyles from '../../world/components/shared/section.module.css'
 import styles from './ProfileHeader.module.css'
 
@@ -116,180 +116,183 @@ export default function ProfileHeader({
       )}
       <div className={styles.headerBody}>
         <div className={styles.avatarWrap}>
-        {avatarPreview ? (
-          <div className={styles.previewWrap}>
-            <img src={avatarPreview} alt="Перегляд нового аватара" className={styles.avatarImg} />
-            <button
-              className={styles.avatarRemoveBtn}
-              onClick={onAvatarRemove}
-              type="button"
-              aria-label="Скасувати вибір аватара"
-              title="Скасувати вибір аватара"
-            >
-              <CloseIcon fontSize="small" />
-            </button>
-          </div>
-        ) : avatarSrc && !isEditing ? (
-          <button
-            type="button"
-            className={styles.avatarViewBtn}
-            onClick={() => setLightbox(true)}
-            aria-label="Переглянути аватар у повному розмірі"
-            title="Переглянути аватар"
-          >
-            <UserAvatar user={profile} size="xl" />
-          </button>
-        ) : (
-          <div className={styles.previewWrap}>
-            <UserAvatar user={avatarRemoved ? { ...profile, avatar_url: null } : profile} size="xl" />
-            {isEditing && avatarSrc && (
+          {avatarPreview ? (
+            <div className={styles.previewWrap}>
+              <img src={avatarPreview} alt="Перегляд нового аватара" className={styles.avatarImg} />
               <button
                 className={styles.avatarRemoveBtn}
                 onClick={onAvatarRemove}
                 type="button"
-                aria-label="Видалити аватар"
-                title="Видалити аватар"
+                aria-label="Скасувати вибір аватара"
+                title="Скасувати вибір аватара"
               >
                 <CloseIcon fontSize="small" />
               </button>
-            )}
-          </div>
-        )}
-
-        {isEditing && (
-          <>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              className={styles.avatarFileInput}
-              onChange={onAvatarSelect}
-              aria-label="Змінити аватар"
-            />
-            <button
-              className={styles.avatarEditOverlay}
-              onClick={() => fileInputRef.current?.click()}
-              type="button"
-              aria-label="Змінити аватар"
-            >
-              <CameraAltIcon fontSize="small" />
-              <span className={styles.avatarEditLabel}>Змінити</span>
-            </button>
-          </>
-        )}
-        {isEditing && editForm.errors?.avatar && (
-          <p className={styles.avatarError} role="alert">
-            {editForm.errors.avatar}
-          </p>
-        )}
-      </div>
-
-      <div className={styles.info}>
-        {isEditing ? (
-          <div
-            className={sharedStyles.formFields}
-            style={{
-              '--dialog-outline': '#B9B4A8',
-              '--dialog-bg': '#ffffff',
-              '--dialog-ink': '#2E2B27',
-              '--dialog-muted': 'rgba(46, 43, 39, 0.55)',
-              '--accent': '#4E4A44',
-            }}
-          >
-            <TextField
-              id="profile-username"
-              label="Ім'я користувача"
-              fullWidth
-              size="small"
-              value={editForm.username}
-              onChange={(e) => onEditChange('username', e.target.value)}
-              error={!!editForm.errors?.username}
-              helperText={editForm.errors?.username}
-            />
-            <TextField
-              id="profile-display-name"
-              label="Відображуване ім'я"
-              fullWidth
-              size="small"
-              value={editForm.display_name}
-              onChange={(e) => onEditChange('display_name', e.target.value)}
-              placeholder="Як вас називати?"
-              error={!!editForm.errors?.display_name}
-              helperText={editForm.errors?.display_name}
-            />
-            <TextField
-              id="profile-bio"
-              label="Про себе"
-              fullWidth
-              multiline
-              minRows={2}
-              maxRows={5}
-              value={editForm.bio}
-              onChange={(e) => onEditChange('bio', e.target.value)}
-              placeholder="Розкажіть про себе..."
-              error={!!editForm.errors?.bio}
-              helperText={editForm.errors?.bio}
-            />
-          </div>
-        ) : (
-          <>
-            <div className={styles.nameRow}>
-              <h1 className={styles.displayName}>{displayName}</h1>
-              {isOwnProfile && <span className={styles.badge}>Ваш профіль</span>}
             </div>
-            <p className={styles.username}>@{profile.username}</p>
-            {profile.bio && <p className={styles.bio}>{linkifyBio(profile.bio)}</p>}
-          </>
-        )}
-      </div>
+          ) : avatarSrc && !isEditing ? (
+            <button
+              type="button"
+              className={styles.avatarViewBtn}
+              onClick={() => setLightbox(true)}
+              aria-label="Переглянути аватар у повному розмірі"
+              title="Переглянути аватар"
+            >
+              <UserAvatar user={profile} size="xl" />
+            </button>
+          ) : (
+            <div className={styles.previewWrap}>
+              <UserAvatar
+                user={avatarRemoved ? { ...profile, avatar_url: null } : profile}
+                size="xl"
+              />
+              {isEditing && avatarSrc && (
+                <button
+                  className={styles.avatarRemoveBtn}
+                  onClick={onAvatarRemove}
+                  type="button"
+                  aria-label="Видалити аватар"
+                  title="Видалити аватар"
+                >
+                  <CloseIcon fontSize="small" />
+                </button>
+              )}
+            </div>
+          )}
 
-      <div className={styles.actionArea}>
-        <button
-          type="button"
-          className={styles.shareBtn}
-          onClick={shareProfile}
-          aria-label="Поділитись профілем"
-          title="Скопіювати посилання на профіль"
-        >
-          <LinkIcon fontSize="small" />
-        </button>
-        {isOwnProfile ? (
-          isEditing ? (
-            <div className={styles.editActions}>
+          {isEditing && (
+            <>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                className={styles.avatarFileInput}
+                onChange={onAvatarSelect}
+                aria-label="Змінити аватар"
+              />
               <button
-                className={styles.cancelBtn}
-                onClick={onCancel}
-                disabled={savePending}
+                className={styles.avatarEditOverlay}
+                onClick={() => fileInputRef.current?.click()}
                 type="button"
+                aria-label="Змінити аватар"
               >
-                <CloseIcon fontSize="small" />
-                Скасувати
+                <CameraAltIcon fontSize="small" />
+                <span className={styles.avatarEditLabel}>Змінити</span>
               </button>
-              <button
-                className={styles.saveBtn}
-                onClick={onSave}
-                disabled={savePending || !canSave}
-                type="button"
-                title={!canSave ? 'Немає змін для збереження' : undefined}
-              >
-                {savePending ? (
-                  <CircularProgress size={16} className={styles.saveSpinner} />
-                ) : (
-                  <CheckIcon fontSize="small" />
-                )}
-                Зберегти
-              </button>
+            </>
+          )}
+          {isEditing && editForm.errors?.avatar && (
+            <p className={styles.avatarError} role="alert">
+              {editForm.errors.avatar}
+            </p>
+          )}
+        </div>
+
+        <div className={styles.info}>
+          {isEditing ? (
+            <div
+              className={sharedStyles.formFields}
+              style={{
+                '--dialog-outline': '#B9B4A8',
+                '--dialog-bg': '#ffffff',
+                '--dialog-ink': '#2E2B27',
+                '--dialog-muted': 'rgba(46, 43, 39, 0.55)',
+                '--accent': '#4E4A44',
+              }}
+            >
+              <TextField
+                id="profile-username"
+                label="Ім'я користувача"
+                fullWidth
+                size="small"
+                value={editForm.username}
+                onChange={(e) => onEditChange('username', e.target.value)}
+                error={!!editForm.errors?.username}
+                helperText={editForm.errors?.username}
+              />
+              <TextField
+                id="profile-display-name"
+                label="Відображуване ім'я"
+                fullWidth
+                size="small"
+                value={editForm.display_name}
+                onChange={(e) => onEditChange('display_name', e.target.value)}
+                placeholder="Як вас називати?"
+                error={!!editForm.errors?.display_name}
+                helperText={editForm.errors?.display_name}
+              />
+              <TextField
+                id="profile-bio"
+                label="Про себе"
+                fullWidth
+                multiline
+                minRows={2}
+                maxRows={5}
+                value={editForm.bio}
+                onChange={(e) => onEditChange('bio', e.target.value)}
+                placeholder="Розкажіть про себе..."
+                error={!!editForm.errors?.bio}
+                helperText={editForm.errors?.bio}
+              />
             </div>
           ) : (
-            <button className={styles.editBtn} onClick={actions?.onEdit} type="button">
-              <EditIcon fontSize="small" />
-              Редагувати профіль
-            </button>
-          )
-        ) : (
-          <FriendActionButton friendship={friendship} actions={actions} />
-        )}
-      </div>
+            <>
+              <div className={styles.nameRow}>
+                <h1 className={styles.displayName}>{displayName}</h1>
+                {isOwnProfile && <span className={styles.badge}>Ваш профіль</span>}
+              </div>
+              <p className={styles.username}>@{profile.username}</p>
+              {profile.bio && <p className={styles.bio}>{linkifyBio(profile.bio)}</p>}
+            </>
+          )}
+        </div>
+
+        <div className={styles.actionArea}>
+          <button
+            type="button"
+            className={styles.shareBtn}
+            onClick={shareProfile}
+            aria-label="Поділитись профілем"
+            title="Скопіювати посилання на профіль"
+          >
+            <LinkIcon fontSize="small" />
+          </button>
+          {isOwnProfile ? (
+            isEditing ? (
+              <div className={styles.editActions}>
+                <button
+                  className={styles.cancelBtn}
+                  onClick={onCancel}
+                  disabled={savePending}
+                  type="button"
+                >
+                  <CloseIcon fontSize="small" />
+                  Скасувати
+                </button>
+                <button
+                  className={styles.saveBtn}
+                  onClick={onSave}
+                  disabled={savePending || !canSave}
+                  type="button"
+                  title={!canSave ? 'Немає змін для збереження' : undefined}
+                >
+                  {savePending ? (
+                    <CircularProgress size={16} className={styles.saveSpinner} />
+                  ) : (
+                    <CheckIcon fontSize="small" />
+                  )}
+                  Зберегти
+                </button>
+              </div>
+            ) : (
+              <button className={styles.editBtn} onClick={actions?.onEdit} type="button">
+                <EditIcon fontSize="small" />
+                Редагувати профіль
+              </button>
+            )
+          ) : (
+            <FriendActionButton friendship={friendship} actions={actions} />
+          )}
+        </div>
       </div>
 
       <Dialog

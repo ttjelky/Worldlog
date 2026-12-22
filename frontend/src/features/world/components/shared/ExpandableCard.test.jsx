@@ -4,7 +4,8 @@ import { StrictMode } from 'react'
 import { describe, it, expect, afterEach } from 'vitest'
 import { render, screen, fireEvent, cleanup } from '@testing-library/react'
 import { segmentLocationText } from './locationSegments'
-import ExpandableCard, { AutoOpen, useExpandableCard } from './ExpandableCard'
+import ExpandableCard, { AutoOpen } from './ExpandableCard'
+import { useExpandableCard } from './expandableCardContext'
 
 afterEach(() => {
   cleanup()

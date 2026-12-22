@@ -6,11 +6,11 @@ import {
 } from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
-import { useUndo } from '../../../../shared/undo/UndoProvider'
-import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
+import { useUndo } from '../../../../shared/undo/undoContext'
+import { useFeedback } from '../../../../shared/feedback/feedbackContext'
 import SectionHeading, { SectionAddButton, SectionExpandButton } from '../shared/SectionHeading'
 import sharedStyles from '../shared/section.module.css'
-import { useExpandableCard } from '../shared/ExpandableCard'
+import { useExpandableCard } from '../shared/expandableCardContext'
 import { useLocations } from '../shared/locationData'
 import IdeasSection from '../IdeasSection/IdeasSection'
 import { NewProjectCard } from './ProjectEditor'
@@ -71,11 +71,7 @@ export default function ProjectsSection({ worldId, accent, userRole }) {
     undo.deleteItem({
       id: p.id,
       url: `/worlds/${worldId}/projects/${p.id}/`,
-      queryKeys: [
-        queryKeys.projects(worldId),
-        queryKeys.todos(worldId),
-        queryKeys.world(worldId),
-      ],
+      queryKeys: [queryKeys.projects(worldId), queryKeys.todos(worldId), queryKeys.world(worldId)],
       message:
         (p.todos_count ?? 0) > 0
           ? `Проєкт «${p.title}» видалено (його задачі перенесено в загальні)`
@@ -247,7 +243,9 @@ export default function ProjectsSection({ worldId, accent, userRole }) {
             ))}
             {visibleProjects.length === 0 && !creating && (
               <p className={sharedStyles.emptyMsg}>
-                {projects.length === 0 ? 'Проєктів ще немає. Створіть перший.' : 'Нічого не знайдено.'}
+                {projects.length === 0
+                  ? 'Проєктів ще немає. Створіть перший.'
+                  : 'Нічого не знайдено.'}
               </p>
             )}
           </div>

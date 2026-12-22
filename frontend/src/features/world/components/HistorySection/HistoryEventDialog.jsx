@@ -10,7 +10,12 @@ import {
   MenuItem,
   TextField,
 } from '@mui/material'
-import { Close as CloseIcon, ImageOutlined as ImageOutlinedIcon, Star as StarIcon, StarBorder as StarBorderIcon } from '../../../../shared/components/PixelIcon/icons'
+import {
+  Close as CloseIcon,
+  ImageOutlined as ImageOutlinedIcon,
+  Star as StarIcon,
+  StarBorder as StarBorderIcon,
+} from '../../../../shared/components/PixelIcon/icons'
 import sharedStyles from '../shared/section.module.css'
 import LocationRichTextEditor from '../shared/LocationRichTextEditor'
 import { eventTypes } from './historyMeta'

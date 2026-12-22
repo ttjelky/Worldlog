@@ -1,4 +1,4 @@
-import { getCompletionPercent } from '../../shared/components/WorldCard/WorldCard'
+import { getCompletionPercent } from '../../shared/components/WorldCard/completion'
 
 /** Чиста агрегація лічильників WorldSerializer: ті самі числа для Огляду і Головної. */
 export function summarizeWorlds(worlds) {
@@ -12,9 +12,7 @@ export function summarizeWorlds(worlds) {
     pub: list.filter((w) => w.is_public).length,
     done,
     all,
-    avg: total
-      ? Math.round(list.reduce((s, w) => s + getCompletionPercent(w), 0) / total)
-      : 0,
+    avg: total ? Math.round(list.reduce((s, w) => s + getCompletionPercent(w), 0) / total) : 0,
   }
 }
 

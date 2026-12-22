@@ -4,18 +4,23 @@ import AddPhotoAlternateOutlinedIcon from '@mui/icons-material/AddPhotoAlternate
 import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import { ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon } from '../../../../shared/components/PixelIcon/icons'
-import { stockLocationFor } from '../../../../shared/stockImages'
-import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
-import { formatCoordsText, formatTpCommand, toNetherCoords, toOverworldCoords } from '../../../../shared/utils/minecraft'
+import {
+  ChevronLeft as ChevronLeftIcon,
+  ChevronRight as ChevronRightIcon,
+} from '../../../../shared/components/PixelIcon/icons'
+import { useFeedback } from '../../../../shared/feedback/feedbackContext'
+import {
+  formatCoordsText,
+  formatTpCommand,
+  toNetherCoords,
+  toOverworldCoords,
+} from '../../../../shared/utils/minecraft'
 import { categoryLabel, dimensionLabel, useLocations } from '../shared/locationData'
 import LocationBadgeText from '../shared/LocationBadgeText'
 import sharedStyles from '../shared/section.module.css'
 import RelationshipList from '../shared/RelationshipList'
 import styles from './LocationsSection.module.css'
-
-export const locationStock = (cat, seed = '', dimension = 'overworld') =>
-  stockLocationFor(cat, seed, dimension)
+import { locationStock } from './locationMeta'
 
 export default function LocationDetails({
   worldId,
@@ -56,16 +61,22 @@ export default function LocationDetails({
 
   const copyPlainCoords = () => {
     const text = formatCoordsText(location.x, location.y, location.z)
-    navigator.clipboard?.writeText(text).then(() => {
-      notify(`Координати скопійовано: ${text}`)
-    }).catch(() => {})
+    navigator.clipboard
+      ?.writeText(text)
+      .then(() => {
+        notify(`Координати скопійовано: ${text}`)
+      })
+      .catch(() => {})
   }
 
   const copyTp = (x, y, z, label, tpDim = dim) => {
     const cmd = formatTpCommand(x, y, z, '@p', tpDim)
-    navigator.clipboard?.writeText(cmd).then(() => {
-      notify(`${label}: ${cmd}`)
-    }).catch(() => {})
+    navigator.clipboard
+      ?.writeText(cmd)
+      .then(() => {
+        notify(`${label}: ${cmd}`)
+      })
+      .catch(() => {})
   }
 
   useEffect(() => {
@@ -169,7 +180,8 @@ export default function LocationDetails({
               }
             >
               <span>
-                {portalTarget.label}: {portalTarget.coords.x} {portalTarget.coords.y} {portalTarget.coords.z}
+                {portalTarget.label}: {portalTarget.coords.x} {portalTarget.coords.y}{' '}
+                {portalTarget.coords.z}
               </span>
               <ContentCopyIcon sx={{ fontSize: 13 }} />
             </button>
@@ -271,8 +283,8 @@ export default function LocationDetails({
                     : 'Додати фото'}
               </Button>
             )}
-            {activeShot && (
-              confirmShotId === activeShot.id ? (
+            {activeShot &&
+              (confirmShotId === activeShot.id ? (
                 <Button
                   size="small"
                   color="error"
@@ -294,17 +306,24 @@ export default function LocationDetails({
                 >
                   <DeleteOutlinedIcon fontSize="small" />
                 </IconButton>
-              )
-            )}
+              ))}
           </>
         )}
         <div className={styles.locSpacer} />
         {canEdit && (
           <>
-            <IconButton className={styles.actionBtn} aria-label="Редагувати локацію" onClick={onEdit}>
+            <IconButton
+              className={styles.actionBtn}
+              aria-label="Редагувати локацію"
+              onClick={onEdit}
+            >
               <EditOutlinedIcon fontSize="small" />
             </IconButton>
-            <IconButton className={styles.actionBtn} aria-label="Видалити локацію" onClick={onDelete}>
+            <IconButton
+              className={styles.actionBtn}
+              aria-label="Видалити локацію"
+              onClick={onDelete}
+            >
               <DeleteOutlinedIcon fontSize="small" />
             </IconButton>
           </>

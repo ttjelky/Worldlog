@@ -1,14 +1,28 @@
 import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, LinearProgress } from '@mui/material'
+import {
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  IconButton,
+  LinearProgress,
+} from '@mui/material'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import { ChevronRightRounded as ChevronRightRoundedIcon, ContentCopyRounded as ContentCopyRoundedIcon, GroupOutlined as GroupOutlinedIcon, NorthEastRounded as NorthEastRoundedIcon, PhotoCameraOutlined as PhotoCameraOutlinedIcon } from '../../shared/components/PixelIcon/icons'
+import {
+  ChevronRightRounded as ChevronRightRoundedIcon,
+  ContentCopyRounded as ContentCopyRoundedIcon,
+  GroupOutlined as GroupOutlinedIcon,
+  NorthEastRounded as NorthEastRoundedIcon,
+  PhotoCameraOutlined as PhotoCameraOutlinedIcon,
+} from '../../shared/components/PixelIcon/icons'
 import api from '../../api'
 import { queryKeys } from '../../shared/api/queryKeys'
 import { formatLocalDate, parseLocalDate } from '../../shared/utils/dates'
 import { getWorldCoverUrl } from '../../shared/stockImages'
-import { useFeedback } from '../../shared/feedback/FeedbackProvider'
+import { useFeedback } from '../../shared/feedback/feedbackContext'
 import { WorldAccessList } from './components/ParticipantsSection/ParticipantsSection'
 import sharedStyles from './components/shared/section.module.css'
 import styles from './WorldDetail.module.css'
@@ -90,10 +104,7 @@ export default function InfoCard({ world, worldId, userRole, accent, onJumpToSec
   const showCoverPanel = Boolean(coverUrl) || isOwner
 
   return (
-    <div
-      className={`${sharedStyles.card} ${styles.infoCard}`}
-      style={{ '--accent': accent }}
-    >
+    <div className={`${sharedStyles.card} ${styles.infoCard}`} style={{ '--accent': accent }}>
       <div className={`${styles.heroGrid} ${!showCoverPanel ? styles.heroGridSingle : ''}`}>
         <div className={styles.heroMain}>
           <h2 className={styles.infoTitle}>{world.name}</h2>
@@ -106,16 +117,21 @@ export default function InfoCard({ world, worldId, userRole, accent, onJumpToSec
                 title="Натисни, щоб скопіювати сід"
                 onClick={(e) => {
                   e.stopPropagation()
-                  navigator.clipboard?.writeText(String(world.seed)).then(() => {
-                    notify('Сід скопійовано')
-                  }).catch(() => {})
+                  navigator.clipboard
+                    ?.writeText(String(world.seed))
+                    .then(() => {
+                      notify('Сід скопійовано')
+                    })
+                    .catch(() => {})
                 }}
               >
                 <span className={styles.metaMono}>Сід: {world.seed}</span>
                 <ContentCopyRoundedIcon className={styles.metaChipIcon} aria-hidden="true" />
               </button>
             )}
-            {world.game_version && <span className={styles.metaChip}>Версія: {world.game_version}</span>}
+            {world.game_version && (
+              <span className={styles.metaChip}>Версія: {world.game_version}</span>
+            )}
             {world.server_address && (
               <button
                 type="button"
@@ -123,9 +139,12 @@ export default function InfoCard({ world, worldId, userRole, accent, onJumpToSec
                 title="Натисни, щоб скопіювати адресу сервера"
                 onClick={(e) => {
                   e.stopPropagation()
-                  navigator.clipboard?.writeText(String(world.server_address)).then(() => {
-                    notify('Адресу сервера скопійовано')
-                  }).catch(() => {})
+                  navigator.clipboard
+                    ?.writeText(String(world.server_address))
+                    .then(() => {
+                      notify('Адресу сервера скопійовано')
+                    })
+                    .catch(() => {})
                 }}
               >
                 <span className={styles.metaMono}>Сервер: {world.server_address}</span>
@@ -138,9 +157,7 @@ export default function InfoCard({ world, worldId, userRole, accent, onJumpToSec
                 {worldDays ? ` · День ${worldDays}` : ''}
               </span>
             )}
-            <span className={styles.metaChip}>
-              {world.is_public ? 'Публічний' : 'Приватний'}
-            </span>
+            <span className={styles.metaChip}>{world.is_public ? 'Публічний' : 'Приватний'}</span>
             <span className={styles.metaChip}>Власник: {world.owner_username}</span>
             <button
               type="button"
@@ -252,7 +269,13 @@ export default function InfoCard({ world, worldId, userRole, accent, onJumpToSec
       >
         <DialogTitle>Команда та доступ ({members.length + 1})</DialogTitle>
         <DialogContent>
-          <WorldAccessList worldId={worldId} userRole={userRole} world={world} accent={accent} hideHeader />
+          <WorldAccessList
+            worldId={worldId}
+            userRole={userRole}
+            world={world}
+            accent={accent}
+            hideHeader
+          />
         </DialogContent>
         <DialogActions className={sharedStyles.dialogActions}>
           <Button onClick={() => setTeamOpen(false)} className={sharedStyles.dialogBtnSubmit}>

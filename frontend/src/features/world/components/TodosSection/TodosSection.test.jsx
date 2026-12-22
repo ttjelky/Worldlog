@@ -14,8 +14,24 @@ vi.mock('../../../../api', () => ({
 }))
 
 const todos = [
-  { id: 1, world: 1, project: null, title: 'Побудувати базу', is_done: false, priority: 'medium', order: 0 },
-  { id: 2, world: 1, project: null, title: 'Знайти діаманти', is_done: true, priority: 'high', order: 1 },
+  {
+    id: 1,
+    world: 1,
+    project: null,
+    title: 'Побудувати базу',
+    is_done: false,
+    priority: 'medium',
+    order: 0,
+  },
+  {
+    id: 2,
+    world: 1,
+    project: null,
+    title: 'Знайти діаманти',
+    is_done: true,
+    priority: 'high',
+    order: 1,
+  },
 ]
 
 function mockApi() {
@@ -23,7 +39,15 @@ function mockApi() {
     if (url.includes('/todos/')) return Promise.resolve({ data: todos.map((t) => ({ ...t })) })
     return Promise.resolve({ data: [] })
   })
-  api.post.mockResolvedValue({ data: { id: 3, title: 'Нова ціль', priority: 'high', due_date: tomorrowLocal(), is_done: false } })
+  api.post.mockResolvedValue({
+    data: {
+      id: 3,
+      title: 'Нова ціль',
+      priority: 'high',
+      due_date: tomorrowLocal(),
+      is_done: false,
+    },
+  })
 }
 
 function setup() {

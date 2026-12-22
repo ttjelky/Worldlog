@@ -11,63 +11,24 @@ import {
 } from '@mui/material'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import { Add as AddIcon, ContentCopy as ContentCopyIcon, OpenInNew as OpenInNewIcon, PushPin as PushPinIcon, PushPinOutlined as PushPinOutlinedIcon, Search as SearchIcon, BookmarkBorder as BookmarkBorderIcon } from '../../../../shared/components/PixelIcon/icons'
+import {
+  ContentCopy as ContentCopyIcon,
+  PushPin as PushPinIcon,
+  PushPinOutlined as PushPinOutlinedIcon,
+  Search as SearchIcon,
+  BookmarkBorder as BookmarkBorderIcon,
+} from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
-import { useExpandableCard } from '../shared/ExpandableCard'
+import { useExpandableCard } from '../shared/expandableCardContext'
 import SectionHeading, { SectionAddButton, SectionExpandButton } from '../shared/SectionHeading'
 import sharedStyles from '../shared/section.module.css'
 import RelationshipButton from '../shared/RelationshipButton'
-import { useUndo } from '../../../../shared/undo/UndoProvider'
-import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
+import { useUndo } from '../../../../shared/undo/undoContext'
+import { useFeedback } from '../../../../shared/feedback/feedbackContext'
 import styles from './BookmarksSection.module.css'
-
-const empty = { title: '', url: '', description: '', tags: '' }
-
-const parseTags = (tags) =>
-  tags
-    ? tags
-        .split(',')
-        .map((t) => t.trim())
-        .filter(Boolean)
-    : []
-
-function normalizeUrl(url) {
-  const t = (url || '').trim()
-  if (!t) return t
-  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(t)) return t
-  return `https://${t}`
-}
-
-function domainOf(url) {
-  try {
-    return new URL(url).hostname.replace(/^www\./, '')
-  } catch {
-    return ''
-  }
-}
-
-function Favicon({ domain }) {
-  const [stage, setStage] = useState(0)
-  if (!domain || stage > 1) {
-    return <OpenInNewIcon fontSize="small" />
-  }
-  const src =
-    stage === 0
-      ? `https://${domain}/favicon.ico`
-      : `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`
-  return (
-    <img
-      src={src}
-      alt=""
-      width={16}
-      height={16}
-      loading="lazy"
-      referrerPolicy="no-referrer"
-      onError={() => setStage((s) => s + 1)}
-    />
-  )
-}
+import { empty, parseTags, normalizeUrl, domainOf } from './bookmarkMeta'
+import Favicon from './Favicon'
 
 export default function BookmarksSection({ worldId, accent, userRole }) {
   const qc = useQueryClient()
@@ -166,7 +127,9 @@ export default function BookmarksSection({ worldId, accent, userRole }) {
     const next = !b.is_pinned
     const key = queryKeys.bookmarks(worldId)
     const prev = qc.getQueryData(key)
-    qc.setQueryData(key, (old) => (old ?? []).map((x) => (x.id === b.id ? { ...x, is_pinned: next } : x)))
+    qc.setQueryData(key, (old) =>
+      (old ?? []).map((x) => (x.id === b.id ? { ...x, is_pinned: next } : x)),
+    )
     api
       .patch(`/worlds/${worldId}/bookmarks/${b.id}/`, { is_pinned: next })
       .then(() => qc.invalidateQueries({ queryKey: key }))
@@ -262,7 +225,9 @@ export default function BookmarksSection({ worldId, accent, userRole }) {
               <div className={styles.bookmarkInfo}>
                 <div className={styles.bookmarkTitleRow}>
                   <div className={styles.bookmarkTitle}>
-                    {b.is_pinned && <PushPinIcon sx={{ fontSize: 14, mr: 0.5, verticalAlign: 'middle' }} />}
+                    {b.is_pinned && (
+                      <PushPinIcon sx={{ fontSize: 14, mr: 0.5, verticalAlign: 'middle' }} />
+                    )}
                     {b.title}
                   </div>
                 </div>
@@ -301,7 +266,11 @@ export default function BookmarksSection({ worldId, accent, userRole }) {
                         togglePin(b)
                       }}
                     >
-                      {b.is_pinned ? <PushPinIcon fontSize="small" /> : <PushPinOutlinedIcon fontSize="small" />}
+                      {b.is_pinned ? (
+                        <PushPinIcon fontSize="small" />
+                      ) : (
+                        <PushPinOutlinedIcon fontSize="small" />
+                      )}
                     </IconButton>
                     <IconButton
                       size="small"
@@ -331,7 +300,9 @@ export default function BookmarksSection({ worldId, accent, userRole }) {
         })}
         {visibleBookmarks.length === 0 && (
           <p className={sharedStyles.emptyMsg}>
-            {bookmarks.length === 0 ? 'Корисних посилань поки немає. Додай перше.' : 'Нічого не знайдено.'}
+            {bookmarks.length === 0
+              ? 'Корисних посилань поки немає. Додай перше.'
+              : 'Нічого не знайдено.'}
           </p>
         )}
       </div>

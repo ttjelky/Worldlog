@@ -34,7 +34,8 @@ worldlog/
 ├── frontend/
 │   └── src/
 │       ├── api.js            # Axios instance, JWT management, token refresh
-│       ├── auth.jsx          # AuthProvider, useAuth hook
+│       ├── auth.jsx          # AuthProvider
+│       ├── authContext.js    # AuthContext, useAuth hook
 │       ├── App.jsx           # Routes + PrivateRoute + AppLayout
 │       ├── features/         # Page-level components (auth, dashboard, myworlds, world, friends, search, profile, landing)
 │       │   └── world/        # WorldDetail + useWorldLayout, InfoCard, CoverImageCard, WorldEditDialog, ThemeDialog, WorldTopBar + 14 sections
@@ -103,16 +104,18 @@ worldlog/
 
 ### API Endpoints (`backend/api/urls.py`)
 
+**Health:** `GET /api/health/` — public, no throttling (Render health check)
+
 **Auth:**
 - `POST /api/auth/register/` — Register (throttled `auth`)
 - `POST /api/auth/token/` — Email login → JWT pair (`ThrottledTokenObtainPairView`, throttled `auth`)
-- `POST /api/auth/token/refresh/` — Refresh JWT
+- `POST /api/auth/token/refresh/` — Refresh JWT (own `token_refresh` throttle scope)
 - `POST /api/auth/logout/` — Blacklist refresh token
 
 **User:**
 - `GET/PATCH /api/me/` — Current user detail / update
 - `PATCH /api/me/profile/` — Update profile (`display_name`, `bio`, `username`, `avatar`, `avatar_clear`, `cover`, `cover_clear`)
-- `POST /api/me/password/` · `POST /api/me/delete/` — Change password / delete account
+- `POST /api/me/password/` · `POST /api/me/delete/` — Change password (blacklists all refresh tokens and returns a new `access`/`refresh` pair) / delete account
 - `GET /api/users/search/?q=` — Search users (with friendship status)
 - `GET /api/users/:username/` — Public profile (`worlds_count` counts only public worlds for other users)
 - `GET /api/users/:username/worlds/` — Own worlds, or another user's public + shared private worlds
@@ -136,7 +139,7 @@ worldlog/
 ## Frontend
 
 ### Tech Stack
-- React 19, React Router v7, MUI 6, TanStack React Query 5, Axios, `d3-force`, Vitest (`npm test`), ESLint 9 (`npm run lint`)
+- React 19, React Router v7, MUI 6, TanStack React Query 5, Axios, `d3-force`, Vitest (`npm test`), ESLint 10 (`npm run lint`)
 - Vite 8.2 (proxies `/api` and `/media` to backend), CSS Modules
 
 ### Routing (`frontend/src/App.jsx`)
@@ -168,6 +171,12 @@ Decomposed into `WorldDetail.jsx`, `useWorldLayout.js`, `WorldTopBar.jsx`, `Info
 - 9 biome themes (`themes.js`): `sulfur_caves`, `amethyst`, `trial_palace`, `dappled_forest`, `cherry_grove`, `skies`, `desert`, `warm_ocean`, `pale_garden`.
 - Owner-only controls: «Світ», «Тема», cover image edit/delete (`userRole === 'owner'`).
 - Editor+ controls: content CRUD (`canEdit = userRole && userRole !== 'viewer'`).
+
+### File conventions (keep Fast Refresh working)
+- A `.jsx` file exports **only components**. Constants, helpers and form defaults live next to it in `*Meta.js` / `*Form.js` (e.g. `playerMeta.js`, `noteMeta.js`, `todoMeta.js`, `locationMeta.js`, `wikiSchemas.js`).
+- Contexts and their hooks live in `*Context.js`: `authContext.js`, `undoContext.js`, `feedbackContext.js`, `notificationContext.js`, `expandableCardContext.js`, `locationViewerContext.js`. Providers stay in the matching `.jsx`.
+- A `XSection.jsx` holds data fetching and state; rows, editors, details, filters and dialogs are separate files in the same folder, stateful logic goes to `use*.js` hooks (e.g. `useTodoComposer.js`, `usePendingPhotos.js`, `useHistoryMutations.js`).
+- ESLint runs with zero warnings and `src` is Prettier-formatted: run `npm run lint` and `npm run format` before committing.
 
 ### Shared Layer (`frontend/src/shared/`)
 - `api/queryKeys.js` — centralized React Query v5 key factory (enforced alongside ESLint rule forbidding array args to `invalidateQueries`/`cancelQueries`).

@@ -8,13 +8,13 @@ import SearchIcon from '@mui/icons-material/Search'
 import GridViewRoundedIcon from '@mui/icons-material/GridViewRounded'
 import ViewListRoundedIcon from '@mui/icons-material/ViewListRounded'
 import api from '../../api'
-import { useAuth } from '../../auth'
+import { useAuth } from '../../authContext'
 import { queryKeys } from '../../shared/api/queryKeys'
 import { plural } from '../../shared/utils/plural'
 import Navbar from '../../shared/components/Navbar/Navbar'
 import { goSection } from '../../shared/utils/navigation'
 import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle'
-import { useFeedback } from '../../shared/feedback/FeedbackProvider'
+import { useFeedback } from '../../shared/feedback/feedbackContext'
 import { Globe, Group } from '../../shared/components/PixelIcon/icons'
 import {
   EmptyState,
@@ -25,9 +25,11 @@ import {
   heroStyles,
   shellStyles,
 } from '../../shared/ui'
-import WorldCard, { getCompletionPercent } from '../../shared/components/WorldCard/WorldCard'
+import WorldCard from '../../shared/components/WorldCard/WorldCard'
+import { getCompletionPercent } from '../../shared/components/WorldCard/completion'
 import { getWorldTheme } from '../world/themes'
-import { WorldForm, emptyWorld } from '../dashboard/Dashboard'
+import WorldForm from '../dashboard/components/WorldForm'
+import { emptyWorld } from '../dashboard/components/worldFormState'
 import styles from './MyWorlds.module.css'
 
 const SORT_OPTIONS = [

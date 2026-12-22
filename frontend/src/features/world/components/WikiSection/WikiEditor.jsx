@@ -1,13 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
+import { useFeedback } from '../../../../shared/feedback/feedbackContext'
 import LocationRichTextEditor from '../shared/LocationRichTextEditor'
-import {
-  cleanWikiTitle,
-  INFOBOX_SCHEMAS,
-  PAGE_TYPE_LABELS,
-  PAGE_TYPES,
-  WikiTypeIcon,
-} from './wikiSchemas'
+import { cleanWikiTitle, INFOBOX_SCHEMAS, PAGE_TYPE_LABELS, PAGE_TYPES } from './wikiSchemas'
+import WikiTypeIcon from './WikiTypeIcon'
 import styles from './WikiSection.module.css'
 
 const titleTextStyle = {
@@ -112,9 +107,7 @@ export function WikiEditorLeft({
       </div>
 
       {duplicate && (
-        <p className={styles.dupWarningInline}>
-          Сторінка з такою назвою вже існує — обери іншу.
-        </p>
+        <p className={styles.dupWarningInline}>Сторінка з такою назвою вже існує — обери іншу.</p>
       )}
 
       <div className={styles.editorCoverRow}>
@@ -132,9 +125,7 @@ export function WikiEditorLeft({
             <button
               type="button"
               className={styles.coverRemoveBtn}
-              onClick={() =>
-                setForm((f) => ({ ...f, cover_image: null, cover_image_clear: true }))
-              }
+              onClick={() => setForm((f) => ({ ...f, cover_image: null, cover_image_clear: true }))}
             >
               Прибрати
             </button>
@@ -290,11 +281,7 @@ export function WikiEditorRight({
         />
 
         {wikiSuggestMatch && (
-          <div
-            role="listbox"
-            aria-label="Підказки сторінок Вікі"
-            className={styles.wikiSuggestBox}
-          >
+          <div role="listbox" aria-label="Підказки сторінок Вікі" className={styles.wikiSuggestBox}>
             <span className={styles.wikiSuggestLabel}>Вставити посилання:</span>
             {wikiSuggestMatch.matches.map((p) => (
               <button

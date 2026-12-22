@@ -1,4 +1,12 @@
-import { LocalFireDepartment as LocalFireDepartmentIcon, EmojiEvents as EmojiEventsIcon, SportsMma as SportsMmaIcon, Construction as ConstructionIcon, Dangerous as DangerousIcon, TravelExplore as TravelExploreIcon, MoreHoriz as MoreHorizIcon } from '../../../../shared/components/PixelIcon/icons'
+import {
+  LocalFireDepartment as LocalFireDepartmentIcon,
+  EmojiEvents as EmojiEventsIcon,
+  SportsMma as SportsMmaIcon,
+  Construction as ConstructionIcon,
+  Dangerous as DangerousIcon,
+  TravelExplore as TravelExploreIcon,
+  MoreHoriz as MoreHorizIcon,
+} from '../../../../shared/components/PixelIcon/icons'
 import { todayLocal } from '../../../../shared/utils/dates'
 
 export const TITLE_MAX = 200
@@ -46,9 +54,19 @@ export function fmtHistoryDate(value) {
 // Номер розділу римськими цифрами, як у книзі
 export function roman(n) {
   const table = [
-    [1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'],
-    [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'],
-    [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I'],
+    [1000, 'M'],
+    [900, 'CM'],
+    [500, 'D'],
+    [400, 'CD'],
+    [100, 'C'],
+    [90, 'XC'],
+    [50, 'L'],
+    [40, 'XL'],
+    [10, 'X'],
+    [9, 'IX'],
+    [5, 'V'],
+    [4, 'IV'],
+    [1, 'I'],
   ]
   let out = ''
   let rest = Math.max(1, Math.floor(n))

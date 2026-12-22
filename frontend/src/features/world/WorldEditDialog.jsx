@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   Button,
@@ -7,26 +7,23 @@ import {
   DialogContent,
   DialogTitle,
   IconButton,
-  Switch,
-  TextField,
 } from '@mui/material'
-import CheckRoundedIcon from '@mui/icons-material/CheckRounded'
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded'
 import DashboardCustomizeOutlinedIcon from '@mui/icons-material/DashboardCustomizeOutlined'
-import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined'
 import PaletteOutlinedIcon from '@mui/icons-material/PaletteOutlined'
 import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined'
-import UploadFileOutlinedIcon from '@mui/icons-material/UploadFileOutlined'
 import { useNavigate } from 'react-router-dom'
 import api from '../../api'
 import { queryKeys } from '../../shared/api/queryKeys'
 import { STOCK_WORLD_COVER_ITEMS, stockCoverByKey } from '../../shared/stockImages'
-import { useUndo } from '../../shared/undo/UndoProvider'
-import { useFeedback } from '../../shared/feedback/FeedbackProvider'
+import { useUndo } from '../../shared/undo/undoContext'
+import { useFeedback } from '../../shared/feedback/feedbackContext'
 import ThemeSelector from '../../shared/components/ThemeSelector/ThemeSelector'
 import { CardsPanel } from './components/CardsMenu/CardsMenu'
 import sharedStyles from './components/shared/section.module.css'
+import WorldCoverPanel from './WorldCoverPanel'
+import WorldGeneralPanel from './WorldGeneralPanel'
 import styles from './WorldEditDialog.module.css'
 import { DEFAULT_THEME_ID, getWorldTheme, themeDialogStyle } from './themes'
 
@@ -64,8 +61,6 @@ export default function WorldEditDialog({
   const navigate = useNavigate()
   const { notify } = useFeedback()
   const { deleteWorld } = useUndo()
-  const fileInputId = useId()
-  const publicSwitchId = useId()
   const tabRefs = useRef({})
 
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -334,11 +329,7 @@ export default function WorldEditDialog({
           </div>
 
           <div className={styles.body}>
-            <div
-              className={styles.sidebar}
-              role="tablist"
-              aria-label="Розділи налаштувань світу"
-            >
+            <div className={styles.sidebar} role="tablist" aria-label="Розділи налаштувань світу">
               {navItems.map((item, index) => {
                 const isActive = tab === item.id
                 return (
@@ -360,9 +351,7 @@ export default function WorldEditDialog({
                       {item.icon}
                     </span>
                     <span className={styles.navLabel}>{item.label}</span>
-                    {dirtyByTab[item.id] && (
-                      <span className={styles.navDot} aria-hidden="true" />
-                    )}
+                    {dirtyByTab[item.id] && <span className={styles.navDot} aria-hidden="true" />}
                   </button>
                 )
               })}
@@ -374,100 +363,12 @@ export default function WorldEditDialog({
               aria-labelledby={`world-settings-tab-${tab}`}
             >
               {tab === 'general' && (
-                <div className={styles.panelInner}>
-                  <div className={styles.groupCard}>
-                    <p className={styles.groupTitle}>Про світ</p>
-                    <TextField
-                      label="Назва світу"
-                      value={form.name}
-                      onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                      placeholder="напр. Аметистова долина"
-                      required
-                      fullWidth
-                    />
-                    <TextField
-                      label="Опис"
-                      value={form.description}
-                      onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-                      placeholder="Коротко про світ, правила або атмосферу…"
-                      multiline
-                      minRows={2}
-                      maxRows={4}
-                      fullWidth
-                    />
-                  </div>
-
-                  <div className={styles.groupCard}>
-                    <p className={styles.groupTitle}>Параметри Minecraft</p>
-                    <div className={styles.fieldGrid}>
-                      <TextField
-                        label="Сід (seed)"
-                        value={form.seed}
-                        onChange={(e) => setForm((f) => ({ ...f, seed: e.target.value }))}
-                        placeholder="напр. -4829104821"
-                        fullWidth
-                      />
-                      <TextField
-                        label="Версія гри"
-                        value={form.game_version}
-                        onChange={(e) => setForm((f) => ({ ...f, game_version: e.target.value }))}
-                        placeholder="напр. 1.21.4"
-                        fullWidth
-                      />
-                      <TextField
-                        label="Адреса сервера"
-                        value={form.server_address}
-                        onChange={(e) => setForm((f) => ({ ...f, server_address: e.target.value }))}
-                        placeholder="play.example.com"
-                        fullWidth
-                      />
-                      <TextField
-                        label="Дата початку"
-                        type="date"
-                        value={form.start_date}
-                        onChange={(e) => setForm((f) => ({ ...f, start_date: e.target.value }))}
-                        slotProps={{ inputLabel: { shrink: true } }}
-                        fullWidth
-                      />
-                    </div>
-                  </div>
-
-                  <div className={styles.groupCard}>
-                    <p className={styles.groupTitle}>Доступність</p>
-                    <div className={styles.switchRow}>
-                      <label htmlFor={publicSwitchId} className={styles.switchText}>
-                        <span className={styles.switchTitle}>Публічний світ</span>
-                        <span className={styles.switchHint}>
-                          Відкритий для перегляду в пошуку та за публічним посиланням у режимі читання.
-                        </span>
-                      </label>
-                      <Switch
-                        id={publicSwitchId}
-                        checked={Boolean(form.is_public)}
-                        onChange={(e) => setForm((f) => ({ ...f, is_public: e.target.checked }))}
-                        className={styles.publicSwitch}
-                      />
-                    </div>
-                  </div>
-
-                  <div className={styles.dangerCard}>
-                    <div className={styles.dangerText}>
-                      <h4 className={styles.dangerTitle}>Небезпечна зона</h4>
-                      <p className={styles.dangerHint}>
-                        Видалення світу прибере всі локації, історію, задачі, нотатки та вікі-сторінки.
-                      </p>
-                    </div>
-                    <Button
-                      type="button"
-                      onClick={() => setConfirmDelete(true)}
-                      startIcon={<DeleteOutlinedIcon fontSize="small" />}
-                      className={styles.dangerBtn}
-                      disabled={updateMutation.isPending}
-                    >
-                      Видалити світ
-                    </Button>
-                  </div>
-                </div>
+                <WorldGeneralPanel
+                  form={form}
+                  setForm={setForm}
+                  saving={updateMutation.isPending}
+                  onRequestDelete={() => setConfirmDelete(true)}
+                />
               )}
 
               {tab === 'theme' && (
@@ -482,116 +383,17 @@ export default function WorldEditDialog({
               )}
 
               {tab === 'cover' && (
-                <div className={styles.panelInner}>
-                  <div className={styles.coverHeroPreview}>
-                    {resolvedCover ? (
-                      <>
-                        <img
-                          src={resolvedCover.url}
-                          alt={form.name || world?.name || 'Обкладинка світу'}
-                          className={styles.coverHeroImg}
-                        />
-                        <div className={styles.coverHeroOverlay}>
-                          <span className={styles.coverSourceBadge}>{resolvedCover.label}</span>
-                          <button
-                            type="button"
-                            className={styles.coverRemoveBtn}
-                            onClick={handleRemoveCover}
-                          >
-                            <DeleteOutlinedIcon sx={{ fontSize: 15 }} aria-hidden="true" />
-                            Видалити
-                          </button>
-                        </div>
-                      </>
-                    ) : (
-                      <div className={styles.coverEmpty}>
-                        <ImageOutlinedIcon sx={{ fontSize: 32, opacity: 0.6 }} aria-hidden="true" />
-                        <span className={styles.coverEmptyTitle}>Обкладинку не обрано</span>
-                        <span className={styles.coverEmptyHint}>
-                          Завантаж власний скріншот або обери готову ілюстрацію нижче
-                        </span>
-                      </div>
-                    )}
-                  </div>
-
-                  <label
-                    htmlFor={fileInputId}
-                    className={`${styles.dropzone} ${dragOverCover ? styles.dropzoneActive : ''}`}
-                    onDragOver={(e) => {
-                      e.preventDefault()
-                      setDragOverCover(true)
-                    }}
-                    onDragLeave={() => setDragOverCover(false)}
-                    onDrop={(e) => {
-                      e.preventDefault()
-                      setDragOverCover(false)
-                      const dropped = e.dataTransfer?.files?.[0]
-                      if (dropped) handleCoverFileSelect(dropped)
-                    }}
-                  >
-                    <input
-                      id={fileInputId}
-                      type="file"
-                      accept="image/*"
-                      className={styles.fileInputHidden}
-                      onChange={(e) => {
-                        const picked = e.target.files?.[0]
-                        e.target.value = ''
-                        if (picked) handleCoverFileSelect(picked)
-                      }}
-                    />
-                    <span className={styles.dropzoneIcon} aria-hidden="true">
-                      <UploadFileOutlinedIcon fontSize="small" />
-                    </span>
-                    <span className={styles.dropzoneText}>
-                      <span className={styles.dropzoneTitle}>
-                        {coverFile ? coverFile.name : 'Завантажити власне зображення'}
-                      </span>
-                      <span className={styles.dropzoneHint}>
-                        Перетягни файл сюди або натисни · JPG, PNG, WEBP або GIF (до 5 МБ)
-                      </span>
-                    </span>
-                  </label>
-
-                  <div className={styles.groupCard}>
-                    <div className={styles.stockHeader}>
-                      <p className={styles.groupTitle}>Готові стокові обкладинки</p>
-                    </div>
-                    <div
-                      className={styles.stockGrid}
-                      role="group"
-                      aria-label="Стокові обкладинки світу"
-                    >
-                      {STOCK_WORLD_COVER_ITEMS.map((item) => {
-                        const selected = !coverFile && !coverRemoved && form.stock_cover === item.id
-                        return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            className={`${styles.stockThumb} ${selected ? styles.stockThumbSelected : ''}`}
-                            onClick={() => handleStockCoverPick(item.id)}
-                            aria-pressed={selected}
-                            aria-label={item.label}
-                          >
-                            <img
-                              src={item.url}
-                              alt=""
-                              className={styles.stockThumbImg}
-                              loading="lazy"
-                              decoding="async"
-                            />
-                            <span className={styles.stockThumbLabel}>{item.label}</span>
-                            {selected && (
-                              <span className={styles.stockThumbCheck} aria-hidden="true">
-                                <CheckRoundedIcon sx={{ fontSize: 14 }} />
-                              </span>
-                            )}
-                          </button>
-                        )
-                      })}
-                    </div>
-                  </div>
-                </div>
+                <WorldCoverPanel
+                  coverAlt={form.name || world?.name || 'Обкладинка світу'}
+                  resolvedCover={resolvedCover}
+                  coverFile={coverFile}
+                  selectedStockId={!coverFile && !coverRemoved ? form.stock_cover : null}
+                  dragOver={dragOverCover}
+                  setDragOver={setDragOverCover}
+                  onFileSelect={handleCoverFileSelect}
+                  onStockPick={handleStockCoverPick}
+                  onRemove={handleRemoveCover}
+                />
               )}
 
               {tab === 'cards' && layout && onToggleCard && (
@@ -660,10 +462,7 @@ export default function WorldEditDialog({
           </p>
         </DialogContent>
         <DialogActions className={sharedStyles.dialogActions}>
-          <Button
-            onClick={() => setConfirmDelete(false)}
-            className={sharedStyles.dialogBtnCancel}
-          >
+          <Button onClick={() => setConfirmDelete(false)} className={sharedStyles.dialogBtnCancel}>
             Скасувати
           </Button>
           <Button

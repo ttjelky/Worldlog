@@ -83,7 +83,13 @@ export default function MarkdownText({
     blocks.push(
       <ul
         key={`ul-${listKey++}`}
-        style={{ margin: '6px 0', paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 3 }}
+        style={{
+          margin: '6px 0',
+          paddingLeft: 20,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 3,
+        }}
       >
         {listItems}
       </ul>,
@@ -105,7 +111,16 @@ export default function MarkdownText({
     if (checkMatch) {
       const checked = checkMatch[1].toLowerCase() === 'x'
       listItems.push(
-        <li key={`li-${i}`} style={{ listStyle: 'none', marginLeft: -16, display: 'flex', gap: 6, alignItems: 'baseline' }}>
+        <li
+          key={`li-${i}`}
+          style={{
+            listStyle: 'none',
+            marginLeft: -16,
+            display: 'flex',
+            gap: 6,
+            alignItems: 'baseline',
+          }}
+        >
           <span aria-hidden="true" style={{ opacity: checked ? 0.9 : 0.45 }}>
             {checked ? '☑' : '☐'}
           </span>

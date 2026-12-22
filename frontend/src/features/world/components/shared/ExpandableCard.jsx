@@ -1,7 +1,11 @@
-import { createContext, useContext, useMemo, useRef, useState, useCallback, useEffect } from 'react'
+import { useMemo, useRef, useState, useCallback, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import CloseIcon from '@mui/icons-material/Close'
-import { Fullscreen as FullscreenIcon, FullscreenExit as FullscreenExitIcon, OpenInFull as OpenInFullIcon } from '../../../../shared/components/PixelIcon/icons'
+import {
+  Fullscreen as FullscreenIcon,
+  FullscreenExit as FullscreenExitIcon,
+  OpenInFull as OpenInFullIcon,
+} from '../../../../shared/components/PixelIcon/icons'
 import {
   hasMuiModalOpen,
   isTopModal,
@@ -11,16 +15,7 @@ import {
   unlockBody,
 } from '../../../../shared/utils/modalStack'
 import styles from './ExpandableCard.module.css'
-
-// Дозволяє вкладеному контенту знати стан розгортання та відкрити модалку
-export const ExpandableCardContext = createContext({
-  expanded: false,
-  open: () => {},
-  autoOpen: () => {},
-  modal: false,
-  full: false,
-  registerInlineExpand: () => () => {},
-})
+import { ExpandableCardContext, useExpandableCard } from './expandableCardContext'
 
 /**
  * Обгортка з анімацією розгортання картки на весь екран.
@@ -441,7 +436,9 @@ export default function ExpandableCard({
                 onAnimationEnd={onModalAnimEnd}
                 onTransitionEnd={onModalTransitionEnd}
               >
-                <div className={`${styles.modalControls} ${closing ? styles.modalControlsHidden : ''}`}>
+                <div
+                  className={`${styles.modalControls} ${closing ? styles.modalControlsHidden : ''}`}
+                >
                   {!isMobile && allowFullscreen && (
                     <button
                       type="button"
@@ -453,7 +450,11 @@ export default function ExpandableCard({
                       aria-label={full ? 'Згорнути з повного екрана' : 'На весь екран'}
                       title={full ? 'Згорнути з повного екрана' : 'На весь екран'}
                     >
-                      {full ? <FullscreenExitIcon fontSize="small" /> : <FullscreenIcon fontSize="small" />}
+                      {full ? (
+                        <FullscreenExitIcon fontSize="small" />
+                      ) : (
+                        <FullscreenIcon fontSize="small" />
+                      )}
                     </button>
                   )}
                   {(isMobile || !allowFullscreen) && (
@@ -487,10 +488,6 @@ export default function ExpandableCard({
         )}
     </>
   )
-}
-
-export function useExpandableCard() {
-  return useContext(ExpandableCardContext)
 }
 
 // Відкриває батьківську ExpandableCard одразу після монтування (використовується при

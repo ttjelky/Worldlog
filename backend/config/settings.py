@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 
 from pathlib import Path
 import os
+import warnings
 
 from django.core.exceptions import ImproperlyConfigured
 
@@ -61,6 +62,9 @@ ALLOWED_HOSTS = [
     for h in os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
     if h.strip()
 ]
+# Render сам підставляє публічний хост сервісу.
+if os.environ.get('RENDER_EXTERNAL_HOSTNAME'):
+    ALLOWED_HOSTS.append(os.environ['RENDER_EXTERNAL_HOSTNAME'])
 
 
 # Application definition
@@ -89,6 +93,13 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
+
+# Статика адмінки в проді — через WhiteNoise (у dev її роздає runserver).
+if not DEBUG:
+    MIDDLEWARE.insert(
+        MIDDLEWARE.index('django.middleware.security.SecurityMiddleware') + 1,
+        'whitenoise.middleware.WhiteNoiseMiddleware',
+    )
 
 CORS_ALLOWED_ORIGINS = [
     o.strip()
@@ -128,6 +139,7 @@ REST_FRAMEWORK = {
         'anon': '50/hour',
         'user': '3000/hour',
         'auth': '10/minute',
+        'token_refresh': '300/hour',
         'linkcheck': '20/hour',
         'friend': '30/hour',
         'search': '600/hour',
@@ -218,33 +230,32 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
-# Cloudinary / S3-compatible external storage for images (production)
-# Активується лише коли встановлено пакет django-cloudinary-storage,
-# інакше — безпечний fallback на локальне сховище з попередженням.
-if os.environ.get('CLOUDINARY_URL'):
-    try:
-        import cloudinary_storage  # noqa: F401
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {
+        'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'
+        if DEBUG
+        else 'whitenoise.storage.CompressedManifestStaticFilesStorage',
+    },
+}
 
-        INSTALLED_APPS += ['cloudinary_storage', 'cloudinary']
-        CLOUDINARY_STORAGE = {
-            'CLOUD_NAME': os.environ.get('CLOUDINARY_CLOUD_NAME'),
-            'API_KEY': os.environ.get('CLOUDINARY_API_KEY'),
-            'API_SECRET': os.environ.get('CLOUDINARY_API_SECRET'),
-        }
-        STORAGES = {
-            'default': {
-                'BACKEND': 'cloudinary_storage.storage.MediaCloudinaryStorage',
-            },
-            'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
-        }
-    except ImportError:
-        import warnings
-
-        warnings.warn(
-            'CLOUDINARY_URL встановлено, але django-cloudinary-storage не встановлено. '
-            'Використовується локальне сховище media/.',
-            RuntimeWarning,
-        )
+# Зовнішнє сховище зображень (Cloudinary) — обовʼязкове для проду: диск
+# безкоштовних хостингів ефемерний, а Django не роздає /media/ без DEBUG.
+_cloudinary_keys = {
+    'CLOUD_NAME': os.environ.get('CLOUDINARY_CLOUD_NAME'),
+    'API_KEY': os.environ.get('CLOUDINARY_API_KEY'),
+    'API_SECRET': os.environ.get('CLOUDINARY_API_SECRET'),
+}
+if os.environ.get('CLOUDINARY_URL') or all(_cloudinary_keys.values()):
+    # Порожні ключі не передаємо: інакше вони затирають значення з CLOUDINARY_URL.
+    CLOUDINARY_STORAGE = _cloudinary_keys if all(_cloudinary_keys.values()) else {}
+    STORAGES['default'] = {'BACKEND': 'cloudinary_storage.storage.MediaCloudinaryStorage'}
+elif not DEBUG:
+    warnings.warn(
+        'Cloudinary не налаштовано: завантажені зображення зникнуть після рестарту '
+        'контейнера. Задайте CLOUDINARY_URL.',
+        RuntimeWarning,
+    )
 
 
 # Обмеження завантажень: 5 МБ на файл, 10 МБ на запит.

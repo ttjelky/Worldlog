@@ -2,10 +2,12 @@ from ..services import EXTERNAL_EMOJI
 from .auth import (
     ChangePasswordView,
     DeleteAccountView,
+    HealthView,
     LogoutView,
     ProfileUpdateView,
     RegisterView,
     ThrottledTokenObtainPairView,
+    ThrottledTokenRefreshView,
     UserDetailView,
 )
 from .content import (
@@ -59,6 +61,7 @@ __all__ = [
     'CancelFriendRequestView',
     'ChangePasswordView',
     'DeleteAccountView',
+    'HealthView',
     'EpochViewSet',
     'FriendshipViewSet',
     'HistoryEventViewSet',
@@ -83,6 +86,7 @@ __all__ = [
     'RelationshipViewSet',
     'SendFriendRequestView',
     'ThrottledTokenObtainPairView',
+    'ThrottledTokenRefreshView',
     'TodoViewSet',
     'UserDetailView',
     'UserFriendsView',

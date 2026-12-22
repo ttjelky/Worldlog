@@ -1,14 +1,7 @@
 // @vitest-environment jsdom
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  within,
-  cleanup,
-} from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within, cleanup } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import api from '../../../../api'
@@ -89,10 +82,7 @@ describe('PlayersSection', () => {
     fireEvent.change(titleEl, { target: { value: 'Зоря' } })
     fireEvent.click(screen.getByRole('button', { name: 'Створити' }))
     await waitFor(() => {
-      expect(api.post).toHaveBeenCalledWith(
-        '/worlds/1/players/',
-        expect.any(FormData),
-      )
+      expect(api.post).toHaveBeenCalledWith('/worlds/1/players/', expect.any(FormData))
     })
     const payload = api.post.mock.calls[0][1]
     expect(payload.get('nickname')).toBe('Зоря')

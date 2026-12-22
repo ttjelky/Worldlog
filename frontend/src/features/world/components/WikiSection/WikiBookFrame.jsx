@@ -50,9 +50,7 @@ export default function WikiBookFrame({
                   onClick={() => onTabChange(id)}
                 >
                   <span>{label}</span>
-                  {id === 'pages' && (
-                    <span className={styles.bookTabCount}>{pagesCount}</span>
-                  )}
+                  {id === 'pages' && <span className={styles.bookTabCount}>{pagesCount}</span>}
                 </button>
               )
             })}

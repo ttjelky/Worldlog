@@ -15,8 +15,8 @@
 
 ### Backend
 - **Python 3.12** + **Django 6.1** + **Django REST Framework 3.18**
-- **SimpleJWT 5.5** — JWT-аутентифікація (access 12h, refresh 7d, rotation + blacklist)
-- **Pillow 12.3** — обробка зображень
+- **SimpleJWT 5.5** — JWT-аутентифікація (access 30 хв, refresh 7d, rotation + blacklist)
+- **Pillow 13** — обробка зображень
 - **django-cors-headers 4.9** — CORS
 - **cloudinary** + **django-cloudinary-storage** (опціонально) — зберігання зображень у Cloudinary через `CLOUDINARY_URL`
 - **psycopg 3.3** + **dj-database-url** — PostgreSQL для продакшену
@@ -29,7 +29,7 @@
 - **Axios 1.19** — HTTP-клієнт
 - **d3-force** — силова симуляція для інтерактивного графа зв'язків (`WikiGraph.jsx`)
 - **Vite 8.2** — збірка (dev proxy `/api` та `/media`)
-- **Vitest 5** + **Testing Library** + **ESLint 9** — тестування та лінтинг
+- **Vitest 5** + **Testing Library** + **ESLint 10** — тестування та лінтинг
 - **CSS Modules** — стилізація компонентів
 
 ### База даних
@@ -65,7 +65,7 @@ Worldlog/
 ├── frontend/
 │   └── src/
 │       ├── api.js               # Axios-інстанс, JWT-менеджмент, refresh
-│       ├── auth.jsx             # AuthProvider, useAuth hook
+│       ├── auth.jsx             # AuthProvider (хук useAuth — в authContext.js)
 │       ├── App.jsx              # Роутинг + PrivateRoute + AppLayout
 │       ├── main.jsx             # Точка входу (BrowserRouter поза AuthProvider)
 │       ├── theme.js             # Глобальна MUI-тема

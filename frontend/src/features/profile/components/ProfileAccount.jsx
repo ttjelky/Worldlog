@@ -12,9 +12,9 @@ import {
 } from '@mui/material'
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
 import DeleteForeverOutlinedIcon from '@mui/icons-material/DeleteForeverOutlined'
-import api from '../../../api'
-import { useAuth } from '../../../auth'
-import { useFeedback } from '../../../shared/feedback/FeedbackProvider'
+import api, { auth } from '../../../api'
+import { useAuth } from '../../../authContext'
+import { useFeedback } from '../../../shared/feedback/feedbackContext'
 import styles from './ProfileAccount.module.css'
 
 /**
@@ -53,7 +53,9 @@ export default function ProfileAccount({ username }) {
 
   const changePassword = useMutation({
     mutationFn: (payload) => api.post('/me/password/', payload),
-    onSuccess: () => {
+    onSuccess: ({ data }) => {
+      // Сервер завершує всі сесії та видає цій новій пару токенів.
+      auth.setAuth(data.access, data.refresh)
       closePass()
       notify('Пароль змінено')
     },
@@ -75,9 +77,7 @@ export default function ProfileAccount({ username }) {
     },
     onError: (err) => {
       const data = err.response?.data || {}
-      setDelError(
-        data.current_password?.[0] || data.confirm?.[0] || 'Не вдалося видалити акаунт',
-      )
+      setDelError(data.current_password?.[0] || data.confirm?.[0] || 'Не вдалося видалити акаунт')
     },
   })
 
@@ -103,7 +103,11 @@ export default function ProfileAccount({ username }) {
           <LockOutlinedIcon fontSize="small" />
           Змінити пароль
         </button>
-        <button type="button" className={`${styles.action} ${styles.danger}`} onClick={() => setDelOpen(true)}>
+        <button
+          type="button"
+          className={`${styles.action} ${styles.danger}`}
+          onClick={() => setDelOpen(true)}
+        >
           <DeleteForeverOutlinedIcon fontSize="small" />
           Видалити акаунт
         </button>
@@ -122,7 +126,11 @@ export default function ProfileAccount({ username }) {
           <DialogTitle>Змінити пароль</DialogTitle>
           <DialogContent>
             <div className={styles.fields}>
-              {passError && <p className={styles.error} role="alert">{passError}</p>}
+              {passError && (
+                <p className={styles.error} role="alert">
+                  {passError}
+                </p>
+              )}
               <TextField
                 label="Поточний пароль"
                 type="password"
@@ -175,10 +183,14 @@ export default function ProfileAccount({ username }) {
           <DialogContent>
             <div className={styles.fields}>
               <p className={styles.warning}>
-                Це безповоротно видалить акаунт, дружби та всі створені світи.
-                Для підтвердження введіть пароль і своє імʼя ({username}).
+                Це безповоротно видалить акаунт, дружби та всі створені світи. Для підтвердження
+                введіть пароль і своє імʼя ({username}).
               </p>
-              {delError && <p className={styles.error} role="alert">{delError}</p>}
+              {delError && (
+                <p className={styles.error} role="alert">
+                  {delError}
+                </p>
+              )}
               <TextField
                 label="Поточний пароль"
                 type="password"

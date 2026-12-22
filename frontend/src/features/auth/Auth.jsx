@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Button, TextField, Alert } from '@mui/material'
 import AuthShell from '../../shared/components/AuthShell/AuthShell'
-import { useAuth } from '../../auth'
+import { useAuth } from '../../authContext'
 import styles from './Auth.module.css'
 
 export function Login() {

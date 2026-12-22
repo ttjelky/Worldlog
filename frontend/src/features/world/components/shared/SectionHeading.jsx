@@ -1,7 +1,10 @@
 import { useEffect } from 'react'
 import { IconButton, Tooltip } from '@mui/material'
-import { Add as AddIcon, OpenInFull as OpenInFullIcon } from '../../../../shared/components/PixelIcon/icons'
-import { useExpandableCard } from './ExpandableCard'
+import {
+  Add as AddIcon,
+  OpenInFull as OpenInFullIcon,
+} from '../../../../shared/components/PixelIcon/icons'
+import { useExpandableCard } from './expandableCardContext'
 import sharedStyles from './section.module.css'
 
 /**
@@ -30,11 +33,7 @@ export default function SectionHeading({ icon, title, count }) {
 export function SectionAddButton({ label, onClick }) {
   return (
     <Tooltip title={label}>
-      <IconButton
-        className={sharedStyles.addIconBtn}
-        aria-label={label}
-        onClick={onClick}
-      >
+      <IconButton className={sharedStyles.addIconBtn} aria-label={label} onClick={onClick}>
         <AddIcon fontSize="small" />
       </IconButton>
     </Tooltip>

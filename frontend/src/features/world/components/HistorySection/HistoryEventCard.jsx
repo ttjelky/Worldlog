@@ -3,10 +3,14 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { IconButton } from '@mui/material'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import { AddPhotoAlternate as AddPhotoAlternateIcon, LocationOnOutlined as LocationOnOutlinedIcon, MoreHoriz as MoreHorizIcon } from '../../../../shared/components/PixelIcon/icons'
+import {
+  AddPhotoAlternate as AddPhotoAlternateIcon,
+  LocationOnOutlined as LocationOnOutlinedIcon,
+  MoreHoriz as MoreHorizIcon,
+} from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
-import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
+import { useFeedback } from '../../../../shared/feedback/feedbackContext'
 import ExpandableCard from '../shared/ExpandableCard'
 import RelationshipButton from '../shared/RelationshipButton'
 import LocationBadgeText from '../shared/LocationBadgeText'
@@ -39,11 +43,7 @@ function CardPhotoAdd({ worldId, eventId, label = 'Додати фото' }) {
           e.target.value = ''
         }}
       />
-      <button
-        type="button"
-        className={styles.addPhotoBtn}
-        onClick={() => ref.current?.click()}
-      >
+      <button type="button" className={styles.addPhotoBtn} onClick={() => ref.current?.click()}>
         <AddPhotoAlternateIcon className={styles.addPhotoIcon} />
         {label}
       </button>
@@ -88,9 +88,7 @@ export default function HistoryEventCard({
             <div className={styles.dateBlock}>
               <span className={styles.dateDay}>{day}</span>
               {month && <span className={styles.dateMonth}>{month}</span>}
-              {h.game_day != null && (
-                <span className={styles.dateGameDay}>День {h.game_day}</span>
-              )}
+              {h.game_day != null && <span className={styles.dateGameDay}>День {h.game_day}</span>}
             </div>
             <div className={styles.eventLeft}>
               {h.is_important && (
@@ -189,18 +187,10 @@ export default function HistoryEventCard({
               />
               {canEdit && (
                 <>
-                  <IconButton
-                    size="small"
-                    aria-label="Редагувати подію"
-                    onClick={() => onEdit(h)}
-                  >
+                  <IconButton size="small" aria-label="Редагувати подію" onClick={() => onEdit(h)}>
                     <EditOutlinedIcon fontSize="small" />
                   </IconButton>
-                  <IconButton
-                    size="small"
-                    aria-label="Видалити подію"
-                    onClick={() => onDelete(h)}
-                  >
+                  <IconButton size="small" aria-label="Видалити подію" onClick={() => onDelete(h)}>
                     <DeleteOutlinedIcon fontSize="small" />
                   </IconButton>
                 </>

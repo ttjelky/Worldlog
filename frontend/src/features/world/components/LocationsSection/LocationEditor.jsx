@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { IconButton } from '@mui/material'
 import AddPhotoAlternateOutlinedIcon from '@mui/icons-material/AddPhotoAlternateOutlined'
 import { Close as CloseIcon } from '../../../../shared/components/PixelIcon/icons'
-import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
+import { useFeedback } from '../../../../shared/feedback/feedbackContext'
 import {
   parseMinecraftCoords,
   toNetherCoords,
@@ -13,27 +13,18 @@ import sharedStyles from '../shared/section.module.css'
 import ExpandableCard, { AutoOpen } from '../shared/ExpandableCard'
 import LocationRichTextEditor from '../shared/LocationRichTextEditor'
 import styles from './LocationsSection.module.css'
-
-export const COORD_KEYS = ['x', 'y', 'z']
-export const MAX_LOCATION_PHOTOS = 8
-export const MAX_COORD = 30_000_000
-export const MAX_NAME_LENGTH = 200
-export const cleanLocationName = (value) => String(value ?? '').replace(/\s*\n+\s*/g, ' ').trim()
-
-export function validateCoordValue(raw) {
-  if (raw === '' || raw === null || raw === undefined) return { valid: true, num: 0 }
-  const str = String(raw).trim()
-  if (str === '' || str === '-' || str === '+') return { valid: false, error: 'Введіть число' }
-  const num = Number(str)
-  if (!Number.isFinite(num)) return { valid: false, error: 'Некоректне число' }
-  if (Math.abs(num) > MAX_COORD) {
-    return { valid: false, error: 'Координата поза межами світу (±30 000 000)' }
-  }
-  return { valid: true, num: Math.round(num) }
-}
+import {
+  COORD_KEYS,
+  MAX_LOCATION_PHOTOS,
+  MAX_COORD,
+  MAX_NAME_LENGTH,
+  cleanLocationName,
+  validateCoordValue,
+} from './locationMeta'
 
 const isMacPlatform = () =>
-  typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || '')
+  typeof navigator !== 'undefined' &&
+  /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || '')
 
 const descTextStyle = {
   fontSize: '15px',
@@ -427,13 +418,7 @@ export default function LocationEditor({
               Скасувати
             </button>
             <button type="submit" className={styles.saveBtn} disabled={!canSave}>
-              {saving
-                ? isNew
-                  ? 'Створення…'
-                  : 'Збереження…'
-                : isNew
-                  ? 'Створити'
-                  : 'Зберегти'}
+              {saving ? (isNew ? 'Створення…' : 'Збереження…') : isNew ? 'Створити' : 'Зберегти'}
             </button>
           </span>
         </div>

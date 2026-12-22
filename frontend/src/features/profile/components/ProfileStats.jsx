@@ -1,6 +1,11 @@
 import styles from './ProfileStats.module.css'
 
-export default function ProfileStats({ worldsCount = 0, friendsCount = 0, onWorldsClick, onFriendsClick }) {
+export default function ProfileStats({
+  worldsCount = 0,
+  friendsCount = 0,
+  onWorldsClick,
+  onFriendsClick,
+}) {
   return (
     <div className={styles.statsRow}>
       <button

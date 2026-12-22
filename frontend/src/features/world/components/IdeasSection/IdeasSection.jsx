@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Search as SearchIcon, LightbulbOutlined as LightbulbOutlinedIcon } from '../../../../shared/components/PixelIcon/icons'
+import {
+  Search as SearchIcon,
+  LightbulbOutlined as LightbulbOutlinedIcon,
+} from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
-import { useUndo } from '../../../../shared/undo/UndoProvider'
-import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
+import { useUndo } from '../../../../shared/undo/undoContext'
+import { useFeedback } from '../../../../shared/feedback/feedbackContext'
 import SectionHeading, { SectionAddButton, SectionExpandButton } from '../shared/SectionHeading'
 import sharedStyles from '../shared/section.module.css'
-import { useExpandableCard } from '../shared/ExpandableCard'
+import { useExpandableCard } from '../shared/expandableCardContext'
 import { useLocations } from '../shared/locationData'
-import { cleanIdeaTitle, emptyIdea, ideaStatus, statusOrder } from './IdeaDetails'
+import { cleanIdeaTitle, emptyIdea, ideaStatus, statusOrder } from './ideaMeta'
 import { NewIdeaCard } from './IdeaEditor'
 import IdeaItemCard from './IdeaRow'
 import styles from './IdeasSection.module.css'

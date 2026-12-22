@@ -12,11 +12,11 @@ import {
   INFOBOX_SCHEMAS,
   PAGE_TYPE_ICONS,
   PAGE_TYPE_LABELS,
-  renderWikiContent,
   STATUS_COLORS,
   STATUS_OPTIONS,
-  WikiTypeIcon,
 } from './wikiSchemas'
+import renderWikiContent from './renderWikiContent'
+import WikiTypeIcon from './WikiTypeIcon'
 import styles from './WikiSection.module.css'
 
 /**
@@ -148,16 +148,11 @@ export function WikiPageDetailLeft({
               {PAGE_TYPE_LABELS[page.page_type] || page.page_type}
             </span>
             {statusColor && (
-              <span
-                className={styles.statusBadge}
-                style={{ backgroundColor: `${statusColor}45` }}
-              >
+              <span className={styles.statusBadge} style={{ backgroundColor: `${statusColor}45` }}>
                 {STATUS_OPTIONS[statusValue]}
               </span>
             )}
-            {page.world_date && (
-              <span className={styles.pageDetailDate}>{page.world_date}</span>
-            )}
+            {page.world_date && <span className={styles.pageDetailDate}>{page.world_date}</span>}
             {page.updated_at && formatWikiDate(page.updated_at) && (
               <span className={styles.pageDetailDates}>
                 Оновлено: {formatWikiDate(page.updated_at)}

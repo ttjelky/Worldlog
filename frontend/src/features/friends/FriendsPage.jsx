@@ -12,14 +12,14 @@ import {
 import CloseIcon from '@mui/icons-material/Close'
 import SearchIcon from '@mui/icons-material/Search'
 import api from '../../api'
-import { useAuth } from '../../auth'
+import { useAuth } from '../../authContext'
 import { queryKeys } from '../../shared/api/queryKeys'
 import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue'
 import { getFriendshipAction } from '../../shared/utils/friendship'
 import Navbar from '../../shared/components/Navbar/Navbar'
 import { goSection } from '../../shared/utils/navigation'
 import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle'
-import { useFeedback } from '../../shared/feedback/FeedbackProvider'
+import { useFeedback } from '../../shared/feedback/feedbackContext'
 import { PageHero, SegmentedPills, shellStyles } from '../../shared/ui'
 import UserAvatar from '../../shared/components/UserAvatar/UserAvatar'
 import FriendsList from './components/FriendsList'
@@ -41,7 +41,8 @@ export default function FriendsPage() {
 
   const { data: searchUsers = [] } = useQuery({
     queryKey: queryKeys.userSearch(debouncedSearch),
-    queryFn: () => api.get('/users/search/', { params: { q: debouncedSearch } }).then((r) => r.data),
+    queryFn: () =>
+      api.get('/users/search/', { params: { q: debouncedSearch } }).then((r) => r.data),
     enabled: debouncedSearch.length >= 2,
     staleTime: 5000,
   })
@@ -77,18 +78,18 @@ export default function FriendsPage() {
     if (searchParams.get('tab') === 'requests') {
       setTab(1)
       // Зберігаємо решту query-параметрів, чистимо лише tab.
-      setSearchParams((prev) => {
-        const next = new URLSearchParams(prev)
-        next.delete('tab')
-        return next
-      }, { replace: true })
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev)
+          next.delete('tab')
+          return next
+        },
+        { replace: true },
+      )
     }
   }, [searchParams, setSearchParams])
 
-  const {
-    data: friendships = [],
-    isLoading,
-  } = useQuery({
+  const { data: friendships = [], isLoading } = useQuery({
     queryKey: queryKeys.friends(),
     queryFn: () => api.get('/friends/').then((r) => r.data),
   })
@@ -287,8 +288,8 @@ export default function FriendsPage() {
       >
         <DialogTitle className={styles.confirmTitle}>Видалити з друзів?</DialogTitle>
         <DialogContent>
-          Ви впевнені, що хочете видалити{' '}
-          <strong>@{confirmRemove?.other_user?.username}</strong> зі списку друзів?
+          Ви впевнені, що хочете видалити <strong>@{confirmRemove?.other_user?.username}</strong> зі
+          списку друзів?
         </DialogContent>
         <DialogActions className={styles.confirmActions}>
           <Button

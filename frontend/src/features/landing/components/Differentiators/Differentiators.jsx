@@ -34,11 +34,7 @@ export default function Differentiators() {
 
         <div className={styles.grid}>
           {items.map((item, i) => (
-            <Reveal
-              key={item.title}
-              delay={(i % 2) * 90}
-              className={styles.itemWrap}
-            >
+            <Reveal key={item.title} delay={(i % 2) * 90} className={styles.itemWrap}>
               <div className={`${styles.item} ${styles[item.variant]}`}>
                 <h3 className={styles.itemTitle}>{item.title}</h3>
                 <p className={styles.itemDesc}>{item.desc}</p>

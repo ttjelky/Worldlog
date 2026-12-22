@@ -5,11 +5,7 @@ import UserAvatar from '../UserAvatar/UserAvatar'
 import { getWorldCoverUrl } from '../../stockImages'
 import { getWorldTheme } from '../../../features/world/themes'
 import styles from './WorldCard.module.css'
-
-export function getCompletionPercent(world) {
-  if (!world.todos_count) return 0
-  return Math.round((world.todos_done / world.todos_count) * 100)
-}
+import { getCompletionPercent } from './completion'
 
 /**
  * WorldCard 2.0 — мініатюрна версія WorldDetail Hero.

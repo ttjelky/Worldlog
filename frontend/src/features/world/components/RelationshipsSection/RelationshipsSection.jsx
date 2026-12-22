@@ -7,25 +7,17 @@ import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import SectionHeading, { SectionExpandButton } from '../shared/SectionHeading'
 import sharedStyles from '../shared/section.module.css'
-import { useExpandableCard } from '../shared/ExpandableCard'
-import { useLocationViewer } from '../shared/LocationViewer'
+import { useExpandableCard } from '../shared/expandableCardContext'
+import { useLocationViewer } from '../shared/locationViewerContext'
 import { useLocations } from '../shared/locationData'
-import { entityTypeLabels } from '../shared/RelationshipList'
-import { useUndo } from '../../../../shared/undo/UndoProvider'
-import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
+import { entityTypeLabels } from '../shared/relationshipMeta'
+import { useUndo } from '../../../../shared/undo/undoContext'
+import { useFeedback } from '../../../../shared/feedback/feedbackContext'
 import styles from './RelationshipsSection.module.css'
+import { openWikiPage } from './wikiPageEvents'
 
 // d3-force важкий — вантажимо граф лише коли картка на екрані
 const WikiGraph = lazy(() => import('./WikiGraph'))
-
-// Подія «відкрити вікі-сторінку з графа»: слухає WikiSection (detail = { id, handled }).
-export const OPEN_WIKI_PAGE_EVENT = 'worldlog:open-wiki-page'
-
-export function openWikiPage(id) {
-  const detail = { id, handled: false }
-  window.dispatchEvent(new CustomEvent(OPEN_WIKI_PAGE_EVENT, { detail }))
-  return detail.handled
-}
 
 export default function RelationshipsSection({
   worldId,
@@ -56,10 +48,7 @@ export default function RelationshipsSection({
     undo.deleteItem({
       id: r.id,
       url: `/worlds/${worldId}/relationships/${r.id}/`,
-      queryKeys: [
-        queryKeys.relationships(worldId),
-        queryKeys.wikiGraph(worldId),
-      ],
+      queryKeys: [queryKeys.relationships(worldId), queryKeys.wikiGraph(worldId)],
       message: "Зв'язок видалено",
       nouns: ["зв'язок", "зв'язки", "зв'язків"],
     })
@@ -67,7 +56,9 @@ export default function RelationshipsSection({
   const filteredRels = relationships.filter((r) => {
     const q = search.trim().toLowerCase()
     if (!q) return true
-    return `${r.source_name || ''} ${r.target_name || ''} ${r.label || ''}`.toLowerCase().includes(q)
+    return `${r.source_name || ''} ${r.target_name || ''} ${r.label || ''}`
+      .toLowerCase()
+      .includes(q)
   })
 
   const handleOpenWiki = useCallback(
@@ -146,11 +137,13 @@ export default function RelationshipsSection({
                 }}
               >
                 <span style={{ fontWeight: 600 }}>
-                  {r.source_name || `${entityTypeLabels[r.source_type] || r.source_type} #${r.source_id}`}
+                  {r.source_name ||
+                    `${entityTypeLabels[r.source_type] || r.source_type} #${r.source_id}`}
                 </span>
                 <span style={{ opacity: 0.75 }}>→ {r.label ? `«${r.label}» →` : ''}</span>
                 <span style={{ fontWeight: 600, flex: 1 }}>
-                  {r.target_name || `${entityTypeLabels[r.target_type] || r.target_type} #${r.target_id}`}
+                  {r.target_name ||
+                    `${entityTypeLabels[r.target_type] || r.target_type} #${r.target_id}`}
                 </span>
                 {!readOnly && (
                   <IconButton
@@ -175,12 +168,17 @@ export default function RelationshipsSection({
   return (
     <div className={sharedStyles.card} style={{ '--accent': accent }}>
       <div className={sharedStyles.sectionHeader}>
-        <SectionHeading
-          icon={<HubOutlinedIcon fontSize="small" />}
-          title="Звʼязки"
-        />
+        <SectionHeading icon={<HubOutlinedIcon fontSize="small" />} title="Звʼязки" />
         <div className={sharedStyles.sectionActions}>
-          <div style={{ display: 'inline-flex', gap: 4, background: 'var(--card-accent-soft)', padding: 3, borderRadius: 999 }}>
+          <div
+            style={{
+              display: 'inline-flex',
+              gap: 4,
+              background: 'var(--card-accent-soft)',
+              padding: 3,
+              borderRadius: 999,
+            }}
+          >
             {[
               ['graph', 'Граф'],
               ['list', 'Список'],

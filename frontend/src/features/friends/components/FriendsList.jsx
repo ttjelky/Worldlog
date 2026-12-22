@@ -11,14 +11,8 @@ export default function FriendsList({ friends, onRemove, loading }) {
       <div className={styles.emptyState}>
         <PersonIcon className={styles.emptyIcon} />
         <h3 className={styles.emptyTitle}>Ще немає друзів</h3>
-        <p className={styles.emptyText}>
-          Знайдіть користувачів WORLDLOG та додайте їх у друзі.
-        </p>
-        <button
-          className={styles.emptyCta}
-          onClick={() => navigate('/app/search')}
-          type="button"
-        >
+        <p className={styles.emptyText}>Знайдіть користувачів WORLDLOG та додайте їх у друзі.</p>
+        <button className={styles.emptyCta} onClick={() => navigate('/app/search')} type="button">
           Знайти користувачів
         </button>
       </div>
@@ -53,9 +47,7 @@ function FriendCard({ friendship, onRemove, loading, onNavigate }) {
       >
         <UserAvatar user={other} size="md" />
         <div className={styles.cardInfo}>
-          <span className={styles.displayName}>
-            {other.display_name || other.username}
-          </span>
+          <span className={styles.displayName}>{other.display_name || other.username}</span>
           <span className={styles.username}>@{other.username}</span>
         </div>
       </button>
