@@ -4,11 +4,7 @@ import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
 import UserAvatar from '../UserAvatar/UserAvatar'
 import { getWorldCoverUrl } from '../../stockImages'
 import styles from './WorldCard.module.css'
-
-export function getCompletionPercent(world) {
-  if (!world.todos_count) return 0
-  return Math.round((world.todos_done / world.todos_count) * 100)
-}
+import { getCompletionPercent } from './completion'
 
 const TONES = ['coral', 'teal', 'violet', 'sand', 'cactus']
 
@@ -16,7 +12,13 @@ const TONES = ['coral', 'teal', 'violet', 'sand', 'cactus']
  * Картка світу для списків (дашборд, мої світи).
  * tone: 'coral' | 'teal' | 'violet' | 'sand' | 'cactus' | 'auto' (чергування).
  */
-export default function WorldCard({ world, index = 0, tone = 'auto', ctaLabel = null, onCta = null }) {
+export default function WorldCard({
+  world,
+  index = 0,
+  tone = 'auto',
+  ctaLabel = null,
+  onCta = null,
+}) {
   const navigate = useNavigate()
   const percent = getCompletionPercent(world)
   const resolved = tone === 'auto' ? TONES[index % 5] : tone

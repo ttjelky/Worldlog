@@ -1,14 +1,7 @@
 // @vitest-environment jsdom
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  within,
-  cleanup,
-} from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within, cleanup } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import api from '../../../../api'
@@ -170,7 +163,9 @@ describe('LocationsSection editor & flows', () => {
   it('asks for confirmation before discarding unsaved changes', async () => {
     setup()
     fireEvent.click(screen.getByRole('button', { name: 'Нова локація' }))
-    fireEvent.change(await screen.findByLabelText('Назва локації'), { target: { value: 'Чернетка' } })
+    fireEvent.change(await screen.findByLabelText('Назва локації'), {
+      target: { value: 'Чернетка' },
+    })
 
     fireEvent.click(screen.getByRole('button', { name: 'Скасувати' }))
     expect(screen.getByText(/Є незбережені зміни/)).toBeTruthy()
@@ -184,7 +179,17 @@ describe('LocationsSection editor & flows', () => {
     setup({
       userRole: 'viewer',
       locations: [
-        { id: 1, name: 'Спавн', description: '', x: 0, y: 64, z: 0, category: 'base', dimension: 'overworld', screenshots: [] },
+        {
+          id: 1,
+          name: 'Спавн',
+          description: '',
+          x: 0,
+          y: 64,
+          z: 0,
+          category: 'base',
+          dimension: 'overworld',
+          screenshots: [],
+        },
       ],
     })
 

@@ -6,8 +6,8 @@ import CheckIcon from '@mui/icons-material/Check'
 import NotificationsNoneIcon from '@mui/icons-material/NotificationsNone'
 import api from '../../../api'
 import { queryKeys } from '../../api/queryKeys'
-import { useNotifications } from '../../notifications/NotificationProvider'
-import { useFeedback } from '../../feedback/FeedbackProvider'
+import { useNotifications } from '../../notifications/notificationContext'
+import { useFeedback } from '../../feedback/feedbackContext'
 import { hasMuiModalOpen, isTopModal, popModal, pushModal } from '../../utils/modalStack'
 import { formatRelativeTime } from '../../utils/dates'
 import UserAvatar from '../UserAvatar/UserAvatar'
@@ -127,7 +127,12 @@ export default function NotificationsPanel({ onClose }) {
                 Прочитати все
               </button>
             )}
-            <button type="button" className={styles.closeBtn} onClick={onClose} aria-label="Закрити">
+            <button
+              type="button"
+              className={styles.closeBtn}
+              onClick={onClose}
+              aria-label="Закрити"
+            >
               <CloseIcon fontSize="small" />
             </button>
           </div>

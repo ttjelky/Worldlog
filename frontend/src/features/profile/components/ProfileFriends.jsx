@@ -24,11 +24,7 @@ export default function ProfileFriends({ username, isOwnProfile }) {
       <div className={styles.head}>
         <h3 className={styles.title}>Друзі ({isLoading ? '…' : friends.length})</h3>
         {isOwnProfile && friends.length > 0 && (
-          <button
-            type="button"
-            className={styles.allLink}
-            onClick={() => navigate('/app/friends')}
-          >
+          <button type="button" className={styles.allLink} onClick={() => navigate('/app/friends')}>
             Всі друзі
           </button>
         )}
@@ -37,7 +33,9 @@ export default function ProfileFriends({ username, isOwnProfile }) {
         <p className={styles.hint}>Завантаження…</p>
       ) : friends.length === 0 ? (
         <p className={styles.hint}>
-          {isOwnProfile ? 'Поки нікого немає. Знайди друзів у розділі «Друзі».' : 'Друзів поки немає.'}
+          {isOwnProfile
+            ? 'Поки нікого немає. Знайди друзів у розділі «Друзі».'
+            : 'Друзів поки немає.'}
         </p>
       ) : (
         <div className={styles.row}>

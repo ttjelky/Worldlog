@@ -55,8 +55,6 @@ const Castle = createPixelIcon('castle')
 const Link = createPixelIcon('link')
 const Tune = createPixelIcon('tune')
 const Restart = createPixelIcon('restart')
-export const PixelCheckbox = createPixelIcon('checkbox')
-export const PixelCheckboxChecked = createPixelIcon('checkboxChecked')
 
 export {
   Add,

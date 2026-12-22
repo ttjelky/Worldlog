@@ -1,122 +1,23 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { IconButton } from '@mui/material'
-import ContentCopyIcon from '@mui/icons-material/ContentCopy'
-import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import {
-  PlaceOutlined as PlaceOutlinedIcon,
-  Search as SearchIcon,
-} from '../../../../shared/components/PixelIcon/icons'
+import { PlaceOutlined as PlaceOutlinedIcon } from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
-import { useUndo } from '../../../../shared/undo/UndoProvider'
-import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
+import { useUndo } from '../../../../shared/undo/undoContext'
+import { useFeedback } from '../../../../shared/feedback/feedbackContext'
 import { formatCoordsText } from '../../../../shared/utils/minecraft'
 import SectionHeading, { SectionAddButton, SectionExpandButton } from '../shared/SectionHeading'
 import sharedStyles from '../shared/section.module.css'
-import ExpandableCard, { useExpandableCard } from '../shared/ExpandableCard'
-import {
-  categoryLabel,
-  dimensionLabel,
-  locationCategories,
-  locationDimensions,
-  useLocations,
-} from '../shared/locationData'
-import LocationDetails, { locationStock } from './LocationDetails'
-import LocationEditor, {
-  cleanLocationName,
-  MAX_LOCATION_PHOTOS,
-  NewLocationCard,
-  validateCoordValue,
-} from './LocationEditor'
+import ExpandableCard from '../shared/ExpandableCard'
+import { useExpandableCard } from '../shared/expandableCardContext'
+import { useLocations } from '../shared/locationData'
+import LocationDetails from './LocationDetails'
+import LocationEditor, { NewLocationCard } from './LocationEditor'
+import { cleanLocationName, validateCoordValue, empty, isFormEqual } from './locationMeta'
+import LocationFilters from './LocationFilters'
+import { usePendingPhotos } from './usePendingPhotos'
 import styles from './LocationsSection.module.css'
-
-const empty = {
-  name: '',
-  description: '',
-  x: 0,
-  y: 64,
-  z: 0,
-  dimension: 'overworld',
-  category: 'other',
-}
-
-const isFormEqual = (a, b) =>
-  String(a.name ?? '') === String(b.name ?? '') &&
-  String(a.description ?? '') === String(b.description ?? '') &&
-  String(a.x ?? '') === String(b.x ?? '') &&
-  String(a.y ?? '') === String(b.y ?? '') &&
-  String(a.z ?? '') === String(b.z ?? '') &&
-  (a.dimension || 'overworld') === (b.dimension || 'overworld') &&
-  (a.category || 'other') === (b.category || 'other')
-
-function LocationTile({ location: l, canEdit, onEdit, onDelete, onCopyCoords }) {
-  const { open } = useExpandableCard()
-  const dim = l.dimension || 'overworld'
-  return (
-    <article className={styles.locTile}>
-      <div className={styles.locThumbArea}>
-        <img
-          className={styles.locThumb}
-          src={l.screenshots?.[0]?.image || locationStock(l.category, l.id, dim)}
-          alt={l.name}
-          loading="lazy"
-          decoding="async"
-        />
-      </div>
-      <div className={styles.locBody}>
-        <div className={styles.locTopRow}>
-          <div className={styles.locName}>{l.name}</div>
-          <span className={styles.catPill}>{categoryLabel(l.category)}</span>
-        </div>
-        <div className={styles.coords}>
-          {l.x} {l.y} {l.z}
-          {dim !== 'overworld' ? ` · ${dimensionLabel(dim)}` : ''}
-        </div>
-        {l.description && <div className={styles.desc}>{l.description}</div>}
-      </div>
-      <footer className={styles.locFooter}>
-        <IconButton
-          className={styles.actionBtn}
-          aria-label="Скопіювати координати"
-          title="Скопіювати координати"
-          onClick={(e) => {
-            e.stopPropagation()
-            onCopyCoords(l)
-          }}
-        >
-          <ContentCopyIcon fontSize="small" />
-        </IconButton>
-        {canEdit && (
-          <>
-            <IconButton
-              className={styles.actionBtn}
-              aria-label="Редагувати локацію"
-              onClick={(e) => {
-                e.stopPropagation()
-                onEdit(l, { fromTile: true })
-                open()
-              }}
-            >
-              <EditOutlinedIcon fontSize="small" />
-            </IconButton>
-            <IconButton
-              className={styles.actionBtn}
-              aria-label="Видалити локацію"
-              onClick={(e) => {
-                e.stopPropagation()
-                onDelete(l)
-              }}
-            >
-              <DeleteOutlinedIcon fontSize="small" />
-            </IconButton>
-          </>
-        )}
-      </footer>
-    </article>
-  )
-}
+import LocationTile from './LocationTile'
 
 export default function LocationsSection({ worldId, accent, userRole }) {
   const qc = useQueryClient()
@@ -124,7 +25,6 @@ export default function LocationsSection({ worldId, accent, userRole }) {
   const [editingId, setEditingId] = useState(null)
   const [creating, setCreating] = useState(false)
   const [form, setForm] = useState(empty)
-  const [pendingPhotos, setPendingPhotos] = useState([])
   const [confirmDiscard, setConfirmDiscard] = useState(false)
   const [search, setSearch] = useState('')
   const [catFilter, setCatFilter] = useState(null)
@@ -136,9 +36,8 @@ export default function LocationsSection({ worldId, accent, userRole }) {
 
   const initialFormRef = useRef(empty)
   const editFromTileRef = useRef(false)
-  const photoSeqRef = useRef(0)
-  const pendingPhotosRef = useRef(pendingPhotos)
-  pendingPhotosRef.current = pendingPhotos
+  const { pendingPhotos, addPendingPhotos, removePendingPhoto, clearPendingPhotos } =
+    usePendingPhotos()
 
   const { data: locations = [] } = useLocations(worldId)
 
@@ -233,18 +132,6 @@ export default function LocationsSection({ worldId, accent, userRole }) {
     onError: () => notify('Не вдалося видалити фото'),
   })
 
-  const clearPendingPhotos = () => {
-    pendingPhotosRef.current.forEach((p) => URL.revokeObjectURL(p.url))
-    setPendingPhotos([])
-  }
-
-  useEffect(
-    () => () => {
-      pendingPhotosRef.current.forEach((p) => URL.revokeObjectURL(p.url))
-    },
-    [],
-  )
-
   const openNew = () => {
     setEditingId(null)
     editFromTileRef.current = false
@@ -287,51 +174,6 @@ export default function LocationsSection({ worldId, accent, userRole }) {
     editFromTileRef.current = false
     clearPendingPhotos()
     setConfirmDiscard(false)
-  }
-
-  const addPendingPhotos = (fileList, existingCount = 0) => {
-    const incoming = Array.from(fileList || [])
-    if (!incoming.length) return
-    const remaining = Math.max(
-      0,
-      MAX_LOCATION_PHOTOS - existingCount - pendingPhotosRef.current.length,
-    )
-    if (remaining === 0) {
-      notify(`Максимум ${MAX_LOCATION_PHOTOS} фото на локацію`)
-      return
-    }
-    const accepted = []
-    for (const file of incoming) {
-      if (accepted.length >= remaining) {
-        notify(`Додано лише ${remaining} фото (ліміт ${MAX_LOCATION_PHOTOS})`)
-        break
-      }
-      if (!file.type.startsWith('image/')) {
-        notify('Потрібен файл зображення')
-        continue
-      }
-      if (file.size > 5 * 1024 * 1024) {
-        notify('Файл занадто великий (макс. 5 МБ)')
-        continue
-      }
-      photoSeqRef.current += 1
-      accepted.push({
-        id: `photo-${photoSeqRef.current}`,
-        file,
-        url: URL.createObjectURL(file),
-      })
-    }
-    if (accepted.length > 0) {
-      setPendingPhotos((prev) => [...prev, ...accepted])
-    }
-  }
-
-  const removePendingPhoto = (index) => {
-    setPendingPhotos((prev) => {
-      const target = prev[index]
-      if (target) URL.revokeObjectURL(target.url)
-      return prev.filter((_, i) => i !== index)
-    })
   }
 
   const isDirty = useMemo(
@@ -541,60 +383,16 @@ export default function LocationsSection({ worldId, accent, userRole }) {
       )}
 
       {section.modal && (
-        <>
-          <div className={sharedStyles.searchWrap}>
-            <SearchIcon className={sharedStyles.searchIcon} aria-hidden="true" />
-            <input
-              type="search"
-              className={sharedStyles.wideSearch}
-              placeholder="Знайти локацію…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              aria-label="Пошук локації"
-            />
-          </div>
-          <div className={styles.catChips} role="group" aria-label="Фільтр за виміром і сортування">
-            {locationDimensions.map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={dimFilter === value}
-                className={`${styles.catChip} ${dimFilter === value ? styles.catChipActive : ''}`}
-                onClick={() => setDimFilter(dimFilter === value ? null : value)}
-              >
-                {label}
-              </button>
-            ))}
-            {[
-              ['name', 'А–Я'],
-              ['newest', 'Нові'],
-              ['distance', 'Від 0, 0'],
-            ].map(([val, label]) => (
-              <button
-                key={val}
-                type="button"
-                aria-pressed={sortBy === val}
-                className={`${styles.catChip} ${sortBy === val ? styles.catChipActive : ''}`}
-                onClick={() => setSortBy(val)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <div className={styles.catChips} role="group" aria-label="Фільтр за категорією">
-            {locationCategories.map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={catFilter === value}
-                className={`${styles.catChip} ${catFilter === value ? styles.catChipActive : ''}`}
-                onClick={() => setCatFilter(catFilter === value ? null : value)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </>
+        <LocationFilters
+          search={search}
+          setSearch={setSearch}
+          dimFilter={dimFilter}
+          setDimFilter={setDimFilter}
+          sortBy={sortBy}
+          setSortBy={setSortBy}
+          catFilter={catFilter}
+          setCatFilter={setCatFilter}
+        />
       )}
 
       <div

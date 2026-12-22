@@ -6,7 +6,8 @@ import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import api from '../../api'
 import FeedbackProvider from '../feedback/FeedbackProvider'
-import UndoProvider, { useUndo } from './UndoProvider'
+import UndoProvider from './UndoProvider'
+import { useUndo } from './undoContext'
 import { UNDO_DELAY_MS } from './constants'
 
 vi.mock('../../api', () => ({

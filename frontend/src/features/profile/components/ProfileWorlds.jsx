@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import api from '../../../api'
 import { queryKeys } from '../../../shared/api/queryKeys'
 import { formatLocalDate } from '../../../shared/utils/dates'
-import { useFeedback } from '../../../shared/feedback/FeedbackProvider'
+import { useFeedback } from '../../../shared/feedback/feedbackContext'
 import styles from './ProfileWorlds.module.css'
 
 /**
@@ -23,10 +23,7 @@ export default function ProfileWorlds({ worlds, isOwnProfile, username }) {
     enabled: !isOwnProfile,
     staleTime: 30000,
   })
-  const sentIds = useMemo(
-    () => new Set(myAccessRequests.map((r) => r.world)),
-    [myAccessRequests],
-  )
+  const sentIds = useMemo(() => new Set(myAccessRequests.map((r) => r.world)), [myAccessRequests])
 
   const requestAccess = useMutation({
     mutationFn: (worldId) => api.post(`/worlds/${worldId}/access-requests/`),

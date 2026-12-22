@@ -1,21 +1,24 @@
 import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Checkbox, IconButton } from '@mui/material'
+import { IconButton } from '@mui/material'
 import CheckIcon from '@mui/icons-material/Check'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import { Add as AddIcon, DragIndicator as DragIndicatorIcon, Search as SearchIcon } from '../../../../shared/components/PixelIcon/icons'
+import { Search as SearchIcon } from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import { useFlipList } from '../../../../shared/hooks/useFlipList'
 import { formatLocalDate, isOverdueDate } from '../../../../shared/utils/dates'
-import { useUndo } from '../../../../shared/undo/UndoProvider'
-import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
+import { useUndo } from '../../../../shared/undo/undoContext'
+import { useFeedback } from '../../../../shared/feedback/feedbackContext'
 import sharedStyles from '../shared/section.module.css'
-import { useExpandableCard } from '../shared/ExpandableCard'
+import { useExpandableCard } from '../shared/expandableCardContext'
 import RelationshipButton from '../shared/RelationshipButton'
 import LocationBadgeText from '../shared/LocationBadgeText'
-import { calcStatus, priorities, priorityCycle, statusColors, statusLabels } from './projectMeta'
+import { calcStatus, statusColors, statusLabels } from './projectMeta'
+import ProjectTodoAdd from './ProjectTodoAdd'
+import ProjectTodoEditRow from './ProjectTodoEditRow'
+import ProjectTodoRow from './ProjectTodoRow'
 import styles from './ProjectsSection.module.css'
 
 export default function ProjectDetails({
@@ -216,11 +219,39 @@ export default function ProjectDetails({
     moveTodo(sourceId, null)
   }
 
+  const dnd = {
+    enabled: dndEnabled,
+    drag,
+    onDragStart: onTodoDragStart,
+    onDragOver: onTodoDragOver,
+    onDrop: onTodoDrop,
+    onDragEnd: () => setDrag(null),
+  }
+
+  const startTodoEdit = (t) => {
+    setEditingTodoId(t.id)
+    setEditTodoForm({
+      title: t.title || '',
+      priority: t.priority || 'medium',
+      due_date: t.due_date || '',
+    })
+  }
+
+  const saveTodoEdit = (id) =>
+    updateTodo.mutate({
+      id,
+      payload: {
+        title: editTodoForm.title.trim(),
+        priority: editTodoForm.priority,
+        due_date: editTodoForm.due_date || null,
+      },
+    })
+
   const doneCount = todos.filter((t) => t.is_done).length
   const progress = todos.length ? Math.round((doneCount / todos.length) * 100) : 0
   const status = calcStatus(todos.length, doneCount)
-  const projectOverdue = project.due_date && status !== 'completed' && isOverdueDate(project.due_date)
-  const [prioDot, prioLabel] = priorities[newPriority] || priorities.medium
+  const projectOverdue =
+    project.due_date && status !== 'completed' && isOverdueDate(project.due_date)
 
   return (
     <div className={`${sharedStyles.card} ${styles.details}`} style={{ '--accent': accent }}>
@@ -247,7 +278,12 @@ export default function ProjectDetails({
 
       {project.description && (
         <p className={styles.detailsDesc}>
-          <LocationBadgeText text={project.description} worldId={worldId} locations={locations} small />
+          <LocationBadgeText
+            text={project.description}
+            worldId={worldId}
+            locations={locations}
+            small
+          />
         </p>
       )}
 
@@ -266,47 +302,16 @@ export default function ProjectDetails({
 
       <div className={styles.todosSection}>
         {canEdit && (
-          <div className={styles.todoAdd}>
-            <input
-              type="text"
-              className={styles.quickInput}
-              placeholder="Нове завдання…"
-              aria-label="Нове завдання"
-              value={newTodo}
-              onChange={(e) => setNewTodo(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleAddTodo()}
-            />
-            <button
-              type="button"
-              className={styles.priorityCycle}
-              title={`Пріоритет: ${prioLabel} (натисни, щоб змінити)`}
-              aria-label={`Пріоритет нового завдання: ${prioLabel}`}
-              onClick={() =>
-                setNewPriority(
-                  priorityCycle[(priorityCycle.indexOf(newPriority) + 1) % priorityCycle.length],
-                )
-              }
-            >
-              <span className={styles.priorityDot} style={{ background: prioDot }} />
-              {prioLabel}
-            </button>
-            <input
-              type="date"
-              className={styles.quickDue}
-              aria-label="Дедлайн нового завдання"
-              title="Дедлайн нового завдання"
-              value={newDue}
-              onChange={(e) => setNewDue(e.target.value)}
-            />
-            <IconButton
-              className={styles.todoAddBtn}
-              onClick={handleAddTodo}
-              disabled={!newTodo.trim() || addTodo.isPending}
-              aria-label="Додати завдання"
-            >
-              <AddIcon fontSize="small" />
-            </IconButton>
-          </div>
+          <ProjectTodoAdd
+            title={newTodo}
+            setTitle={setNewTodo}
+            priority={newPriority}
+            setPriority={setNewPriority}
+            due={newDue}
+            setDue={setNewDue}
+            saving={addTodo.isPending}
+            onAdd={handleAddTodo}
+          />
         )}
 
         {todos.length > 0 && (
@@ -359,191 +364,30 @@ export default function ProjectDetails({
           onDragOver={dndEnabled ? (e) => e.preventDefault() : undefined}
           onDrop={dndEnabled ? onTodoDropEnd : undefined}
         >
-          {visibleTodos.map((t) => {
-            const [dot, label] = priorities[t.priority] || priorities.medium
-            const showPriority = t.priority && t.priority !== 'medium'
-            const overdue = !t.is_done && isOverdueDate(t.due_date)
-            const toggle = () => toggleTodo.mutate({ id: t.id, is_done: t.is_done })
-            if (editingTodoId === t.id && canEdit) {
-              return (
-                <div
-                  key={t.id}
-                  className={styles.todoAdd}
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <input
-                    type="text"
-                    className={styles.quickInput}
-                    value={editTodoForm.title}
-                    onChange={(e) => setEditTodoForm((f) => ({ ...f, title: e.target.value }))}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && editTodoForm.title.trim()) {
-                        updateTodo.mutate({
-                          id: t.id,
-                          payload: {
-                            title: editTodoForm.title.trim(),
-                            priority: editTodoForm.priority,
-                            due_date: editTodoForm.due_date || null,
-                          },
-                        })
-                      } else if (e.key === 'Escape') {
-                        setEditingTodoId(null)
-                      }
-                    }}
-                    autoFocus
-                    aria-label="Назва завдання"
-                  />
-                  <button
-                    type="button"
-                    className={styles.priorityCycle}
-                    onClick={() =>
-                      setEditTodoForm((f) => ({
-                        ...f,
-                        priority:
-                          priorityCycle[
-                            (priorityCycle.indexOf(f.priority) + 1) % priorityCycle.length
-                          ],
-                      }))
-                    }
-                  >
-                    {(priorities[editTodoForm.priority] || priorities.medium)[1]}
-                  </button>
-                  <input
-                    type="date"
-                    className={styles.quickDue}
-                    value={editTodoForm.due_date}
-                    onChange={(e) => setEditTodoForm((f) => ({ ...f, due_date: e.target.value }))}
-                    aria-label="Дедлайн завдання"
-                  />
-                  <IconButton
-                    size="small"
-                    className={styles.todoAddBtn}
-                    disabled={!editTodoForm.title.trim() || updateTodo.isPending}
-                    aria-label="Зберегти завдання"
-                    onClick={() =>
-                      updateTodo.mutate({
-                        id: t.id,
-                        payload: {
-                          title: editTodoForm.title.trim(),
-                          priority: editTodoForm.priority,
-                          due_date: editTodoForm.due_date || null,
-                        },
-                      })
-                    }
-                  >
-                    <CheckIcon fontSize="small" />
-                  </IconButton>
-                </div>
-              )
-            }
-            return (
-              <div
+          {visibleTodos.map((t) =>
+            editingTodoId === t.id && canEdit ? (
+              <ProjectTodoEditRow
                 key={t.id}
-                data-slot-id={t.id}
-                className={`${styles.todoItem} ${t.is_done ? styles.todoItemDone : ''} ${
-                  drag?.id === t.id ? styles.todoDragging : ''
-                } ${drag?.over === t.id ? styles.todoDragOver : ''}`}
-                draggable={dndEnabled}
-                onDragStart={dndEnabled ? (e) => onTodoDragStart(e, t.id) : undefined}
-                onDragOver={dndEnabled ? (e) => onTodoDragOver(e, t.id) : undefined}
-                onDrop={dndEnabled ? (e) => onTodoDrop(e, t.id) : undefined}
-                onDragEnd={() => setDrag(null)}
-                onClick={canEdit ? toggle : undefined}
-                style={canEdit ? { cursor: 'pointer' } : undefined}
-                role={canEdit ? 'checkbox' : undefined}
-                aria-checked={canEdit ? t.is_done : undefined}
-                tabIndex={canEdit ? 0 : undefined}
-                onKeyDown={
-                  canEdit
-                    ? (e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault()
-                          toggle()
-                        }
-                      }
-                    : undefined
-                }
-              >
-                {dndEnabled && (
-                  <DragIndicatorIcon className={styles.dragHandle} aria-hidden="true" />
-                )}
-                <Checkbox
-                  checked={t.is_done}
-                  onClick={(e) => e.stopPropagation()}
-                  onChange={canEdit ? toggle : undefined}
-                  disabled={!canEdit}
-                  size="small"
-                  className={styles.todoCheckbox}
-                />
-                <div className={styles.todoMain}>
-                  <span className={styles.todoTitle}>
-                    <LocationBadgeText text={t.title} worldId={worldId} locations={locations} small />
-                  </span>
-                  {t.description && (
-                    <span className={styles.todoMeta} style={{ opacity: 0.78 }}>
-                      <LocationBadgeText text={t.description} worldId={worldId} locations={locations} small />
-                    </span>
-                  )}
-                  {(showPriority || t.due_date || t.assigned_player_name) && (
-                    <span className={styles.todoMeta}>
-                      {showPriority && (
-                        <span className={styles.miniChip}>
-                          <span className={styles.miniDot} style={{ background: dot }} />
-                          {label}
-                        </span>
-                      )}
-                      {t.assigned_player_name && (
-                        <span className={styles.miniChip}>@{t.assigned_player_name}</span>
-                      )}
-                      {t.due_date && (
-                        <span
-                          className={`${styles.miniChip} ${overdue ? styles.dueOverdue : ''}`}
-                          title={
-                            overdue
-                              ? `Прострочено: ${formatLocalDate(t.due_date)}`
-                              : formatLocalDate(t.due_date)
-                          }
-                        >
-                          {formatLocalDate(t.due_date, { day: 'numeric', month: 'short' })}
-                        </span>
-                      )}
-                    </span>
-                  )}
-                </div>
-                {canEdit && (
-                  <>
-                    <IconButton
-                      size="small"
-                      className={styles.todoDelete}
-                      aria-label="Редагувати завдання"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        setEditingTodoId(t.id)
-                        setEditTodoForm({
-                          title: t.title || '',
-                          priority: t.priority || 'medium',
-                          due_date: t.due_date || '',
-                        })
-                      }}
-                    >
-                      <EditOutlinedIcon fontSize="small" />
-                    </IconButton>
-                    <IconButton
-                      size="small"
-                      className={styles.todoDelete}
-                      aria-label="Видалити завдання"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        deleteTodo(t.id)
-                      }}
-                    >
-                      <DeleteOutlinedIcon fontSize="small" />
-                    </IconButton>
-                  </>
-                )}
-              </div>
-            )
-          })}
+                form={editTodoForm}
+                setForm={setEditTodoForm}
+                saving={updateTodo.isPending}
+                onSave={() => saveTodoEdit(t.id)}
+                onCancel={() => setEditingTodoId(null)}
+              />
+            ) : (
+              <ProjectTodoRow
+                key={t.id}
+                todo={t}
+                worldId={worldId}
+                locations={locations}
+                canEdit={canEdit}
+                dnd={dnd}
+                onToggle={() => toggleTodo.mutate({ id: t.id, is_done: t.is_done })}
+                onEdit={() => startTodoEdit(t)}
+                onDelete={() => deleteTodo(t.id)}
+              />
+            ),
+          )}
           {todos.length > 0 && visibleTodos.length === 0 && (
             <p className={styles.noTodos}>Нічого не знайдено.</p>
           )}
@@ -563,10 +407,18 @@ export default function ProjectDetails({
           />
           {canEdit && (
             <>
-              <IconButton className={styles.actionBtn} aria-label="Редагувати проєкт" onClick={onEdit}>
+              <IconButton
+                className={styles.actionBtn}
+                aria-label="Редагувати проєкт"
+                onClick={onEdit}
+              >
                 <EditOutlinedIcon fontSize="small" />
               </IconButton>
-              <IconButton className={styles.actionBtn} aria-label="Видалити проєкт" onClick={onDelete}>
+              <IconButton
+                className={styles.actionBtn}
+                aria-label="Видалити проєкт"
+                onClick={onDelete}
+              >
                 <DeleteOutlinedIcon fontSize="small" />
               </IconButton>
             </>

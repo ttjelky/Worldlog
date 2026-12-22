@@ -16,24 +16,13 @@ import { Add as AddIcon } from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import { useDebouncedValue } from '../../../../shared/hooks/useDebouncedValue'
-import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
-import { useLocationViewer } from './LocationViewer'
+import { useFeedback } from '../../../../shared/feedback/feedbackContext'
+import { useLocationViewer } from './locationViewerContext'
 import { useLocations } from './locationData'
-import { openWikiPage } from '../RelationshipsSection/RelationshipsSection'
+import { openWikiPage } from '../RelationshipsSection/wikiPageEvents'
 import sharedStyles from './section.module.css'
 import styles from './RelationshipList.module.css'
-
-export const entityTypeLabels = {
-  player: 'Гравець',
-  location: 'Локація',
-  wiki_page: 'Wiki-сторінка',
-  project: 'Проєкт',
-  todo: 'Завдання',
-  event: 'Подія',
-  note: 'Нотатка',
-  bookmark: 'Закладка',
-  idea: 'Ідея',
-}
+import { entityTypeLabels } from './relationshipMeta'
 
 // variant="card"  — на кольоровій картці (білий текст),
 // variant="dialog" — у світлому діалозі (темний текст).
@@ -185,20 +174,14 @@ export default function RelationshipList({
         )}
       </div>
 
-      {rows.length === 0 && (
-        <p className={sharedStyles.emptyMsg}>Немає пов'язаних об'єктів</p>
-      )}
+      {rows.length === 0 && <p className={sharedStyles.emptyMsg}>Немає пов'язаних об'єктів</p>}
 
       <div className={styles.relList}>
         {rows.map((rel) => (
           <div key={rel.id} className={styles.relItem}>
-            <span className={styles.relDirection}>
-              {rel.direction === 'outgoing' ? '→' : '←'}
-            </span>
+            <span className={styles.relDirection}>{rel.direction === 'outgoing' ? '→' : '←'}</span>
             <div className={styles.relInfo}>
-              <span className={styles.relType}>
-                {entityTypeLabels[rel.type] || rel.type}
-              </span>
+              <span className={styles.relType}>{entityTypeLabels[rel.type] || rel.type}</span>
               {rel.type === 'wiki_page' || rel.type === 'location' ? (
                 <button
                   type="button"
@@ -237,67 +220,67 @@ export default function RelationshipList({
       </div>
 
       {canEdit && (
-      <Dialog
-        open={addOpen}
-        onClose={() => setAddOpen(false)}
-        maxWidth="sm"
-        fullWidth
-        slotProps={{
-          paper: { className: sharedStyles.dialogPaper, style: { '--accent': accent } },
-        }}
-      >
-        <form onSubmit={handleSubmit}>
-          <DialogTitle className={styles.dialogTitle}>Додати зв'язок</DialogTitle>
-          <DialogContent>
-            <div className={sharedStyles.formFields}>
-              <Autocomplete
-                options={availableEntities}
-                groupBy={(option) => entityTypeLabels[option.type] || option.type}
-                getOptionLabel={(option) => option.name || ''}
-                isOptionEqualToValue={(o, v) => o.type === v?.type && o.id === v?.id}
-                filterOptions={(x) => x}
-                value={selected}
-                onChange={(_, val) => setSelected(val)}
-                onInputChange={(_, val) => setSearchInput(val)}
-                renderOption={(props, option) => (
-                  <li {...props} key={`${option.type}-${option.id}`}>
-                    <span className={styles.optType}>
-                      {entityTypeLabels[option.type] || option.type}
-                    </span>
-                    <span className={styles.optName}>{option.name}</span>
-                  </li>
-                )}
-                renderInput={(params) => (
-                  <TextField
-                    {...params}
-                    label="Обрати елемент"
-                    required
-                    placeholder="Почни вводити назву…"
-                  />
-                )}
-              />
-              <TextField
-                label="Позначка (необов'язково)"
-                value={label}
-                onChange={(e) => setLabel(e.target.value)}
-                placeholder="наприклад: батько, ворог, мешкає в"
-              />
-            </div>
-          </DialogContent>
-          <DialogActions className={sharedStyles.dialogActions}>
-            <Button onClick={() => setAddOpen(false)} className={sharedStyles.dialogBtnCancel}>
-              Скасувати
-            </Button>
-            <Button
-              type="submit"
-              className={sharedStyles.dialogBtnSubmit}
-              disabled={!selected || createMutation.isPending}
-            >
-              {createMutation.isPending ? 'Додаємо…' : 'Додати'}
-            </Button>
-          </DialogActions>
-        </form>
-      </Dialog>
+        <Dialog
+          open={addOpen}
+          onClose={() => setAddOpen(false)}
+          maxWidth="sm"
+          fullWidth
+          slotProps={{
+            paper: { className: sharedStyles.dialogPaper, style: { '--accent': accent } },
+          }}
+        >
+          <form onSubmit={handleSubmit}>
+            <DialogTitle className={styles.dialogTitle}>Додати зв'язок</DialogTitle>
+            <DialogContent>
+              <div className={sharedStyles.formFields}>
+                <Autocomplete
+                  options={availableEntities}
+                  groupBy={(option) => entityTypeLabels[option.type] || option.type}
+                  getOptionLabel={(option) => option.name || ''}
+                  isOptionEqualToValue={(o, v) => o.type === v?.type && o.id === v?.id}
+                  filterOptions={(x) => x}
+                  value={selected}
+                  onChange={(_, val) => setSelected(val)}
+                  onInputChange={(_, val) => setSearchInput(val)}
+                  renderOption={(props, option) => (
+                    <li {...props} key={`${option.type}-${option.id}`}>
+                      <span className={styles.optType}>
+                        {entityTypeLabels[option.type] || option.type}
+                      </span>
+                      <span className={styles.optName}>{option.name}</span>
+                    </li>
+                  )}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      label="Обрати елемент"
+                      required
+                      placeholder="Почни вводити назву…"
+                    />
+                  )}
+                />
+                <TextField
+                  label="Позначка (необов'язково)"
+                  value={label}
+                  onChange={(e) => setLabel(e.target.value)}
+                  placeholder="наприклад: батько, ворог, мешкає в"
+                />
+              </div>
+            </DialogContent>
+            <DialogActions className={sharedStyles.dialogActions}>
+              <Button onClick={() => setAddOpen(false)} className={sharedStyles.dialogBtnCancel}>
+                Скасувати
+              </Button>
+              <Button
+                type="submit"
+                className={sharedStyles.dialogBtnSubmit}
+                disabled={!selected || createMutation.isPending}
+              >
+                {createMutation.isPending ? 'Додаємо…' : 'Додати'}
+              </Button>
+            </DialogActions>
+          </form>
+        </Dialog>
       )}
     </div>
   )

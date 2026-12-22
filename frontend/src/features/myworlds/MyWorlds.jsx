@@ -1,23 +1,22 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
-import {
-  Button,
-  LinearProgress,
-} from '@mui/material'
+import { Button, LinearProgress } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
 import ClearIcon from '@mui/icons-material/Clear'
 import SearchIcon from '@mui/icons-material/Search'
 import api from '../../api'
-import { useAuth } from '../../auth'
+import { useAuth } from '../../authContext'
 import { queryKeys } from '../../shared/api/queryKeys'
 import { plural } from '../../shared/utils/plural'
 import Navbar from '../../shared/components/Navbar/Navbar'
 import { goSection } from '../../shared/utils/navigation'
 import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle'
-import { useFeedback } from '../../shared/feedback/FeedbackProvider'
-import WorldCard, { getCompletionPercent } from '../../shared/components/WorldCard/WorldCard'
-import { WorldForm, emptyWorld } from '../dashboard/Dashboard'
+import { useFeedback } from '../../shared/feedback/feedbackContext'
+import WorldCard from '../../shared/components/WorldCard/WorldCard'
+import { getCompletionPercent } from '../../shared/components/WorldCard/completion'
+import WorldForm from '../dashboard/components/WorldForm'
+import { emptyWorld } from '../dashboard/components/worldFormState'
 import styles from './MyWorlds.module.css'
 
 const SORT_OPTIONS = [
@@ -131,11 +130,7 @@ export default function MyWorlds() {
             <p className={styles.pageEyebrow}>Колекція світів</p>
             <h1 className={styles.pageTitle}>Мої світи</h1>
           </div>
-          <button
-            type="button"
-            className={styles.createWorldBtn}
-            onClick={() => setOpen(true)}
-          >
+          <button type="button" className={styles.createWorldBtn} onClick={() => setOpen(true)}>
             <AddIcon fontSize="small" />
             Новий світ
           </button>
@@ -239,7 +234,12 @@ export default function MyWorlds() {
               </h2>
               <div className={styles.grid}>
                 {myWorlds.map((w, i) => (
-                  <WorldCard key={w.id} world={w} index={i} tone={i % 2 === 0 ? 'sand' : 'cactus'} />
+                  <WorldCard
+                    key={w.id}
+                    world={w}
+                    index={i}
+                    tone={i % 2 === 0 ? 'sand' : 'cactus'}
+                  />
                 ))}
 
                 <Button
@@ -260,13 +260,16 @@ export default function MyWorlds() {
               {sharedWorlds.length > 0 ? (
                 <div className={styles.grid}>
                   {sharedWorlds.map((w, i) => (
-                    <WorldCard key={w.id} world={w} index={i} tone={i % 2 === 0 ? 'sand' : 'cactus'} />
+                    <WorldCard
+                      key={w.id}
+                      world={w}
+                      index={i}
+                      tone={i % 2 === 0 ? 'sand' : 'cactus'}
+                    />
                   ))}
                 </div>
               ) : (
-                <p className={styles.sectionEmpty}>
-                  Ніхто ще не надав тобі доступ до свого світу.
-                </p>
+                <p className={styles.sectionEmpty}>Ніхто ще не надав тобі доступ до свого світу.</p>
               )}
             </section>
           </>

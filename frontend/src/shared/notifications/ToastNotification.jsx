@@ -1,10 +1,16 @@
 import UserAvatar from '../components/UserAvatar/UserAvatar'
-import { useNotifications } from './NotificationProvider'
+import { useNotifications } from './notificationContext'
 import styles from './ToastNotification.module.css'
 
 const TYPE_LABELS = {
-  friend_request: { title: 'Новий запит у друзі', text: (name) => `${name} хоче додати вас у друзі` },
-  friend_accepted: { title: 'Друг прийняв запит', text: (name) => `${name} прийняв ваш запит у друзі` },
+  friend_request: {
+    title: 'Новий запит у друзі',
+    text: (name) => `${name} хоче додати вас у друзі`,
+  },
+  friend_accepted: {
+    title: 'Друг прийняв запит',
+    text: (name) => `${name} прийняв ваш запит у друзі`,
+  },
   world_access_request: { title: 'Запит доступу до світу', text: (msg) => msg },
   world_access_accepted: { title: 'Доступ надано', text: (msg) => msg },
   world_access_rejected: { title: 'Доступ відхилено', text: (msg) => msg },

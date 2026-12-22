@@ -5,7 +5,8 @@ import { render, screen, waitFor, cleanup, act } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import api from '../../api'
-import { NotificationProvider, useNotifications } from './NotificationProvider'
+import { NotificationProvider } from './NotificationProvider'
+import { useNotifications } from './notificationContext'
 
 let mockUser = { id: 1, username: 'alice' }
 
@@ -13,7 +14,7 @@ vi.mock('../../api', () => ({
   default: { get: vi.fn(), post: vi.fn() },
 }))
 
-vi.mock('../../auth', () => ({
+vi.mock('../../authContext', () => ({
   useAuth: () => ({ user: mockUser }),
 }))
 

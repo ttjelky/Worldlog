@@ -1,10 +1,21 @@
-import { createContext, useContext, useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import ContentCopyIcon from '@mui/icons-material/ContentCopy'
-import { ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon, Close as CloseIcon, PlaceOutlined as PlaceOutlinedIcon, LocationOn as LocationOnIcon } from '../../../../shared/components/PixelIcon/icons'
-import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
-import { formatCoordsText, formatTpCommand, toNetherCoords, toOverworldCoords } from '../../../../shared/utils/minecraft'
-import { locationStock } from '../LocationsSection/LocationDetails'
+import {
+  ChevronLeft as ChevronLeftIcon,
+  ChevronRight as ChevronRightIcon,
+  Close as CloseIcon,
+  PlaceOutlined as PlaceOutlinedIcon,
+  LocationOn as LocationOnIcon,
+} from '../../../../shared/components/PixelIcon/icons'
+import { useFeedback } from '../../../../shared/feedback/feedbackContext'
+import {
+  formatCoordsText,
+  formatTpCommand,
+  toNetherCoords,
+  toOverworldCoords,
+} from '../../../../shared/utils/minecraft'
+import { locationStock } from '../LocationsSection/locationMeta'
 import { categoryLabel, dimensionLabel, useLocations } from './locationData'
 import {
   hasMuiModalOpen,
@@ -16,21 +27,14 @@ import {
 } from '../../../../shared/utils/modalStack'
 import sharedStyles from './section.module.css'
 import styles from './LocationViewer.module.css'
-
-const LocationViewerContext = createContext({ openLocation: () => {} })
-
-export function useLocationViewer() {
-  return useContext(LocationViewerContext)
-}
+import { LocationViewerContext } from './locationViewerContext'
 
 export default function LocationViewerProvider({ worldId, accent = '#A63C39', children }) {
   const { notify } = useFeedback()
   const [selected, setSelected] = useState(null)
   const [activeIdx, setActiveIdx] = useState(0)
   const { data: locations = [] } = useLocations(worldId)
-  const location = selected
-    ? locations.find((l) => l.id === selected.id) || selected
-    : null
+  const location = selected ? locations.find((l) => l.id === selected.id) || selected : null
 
   const openLocation = useCallback((loc) => {
     setSelected(loc)
@@ -103,24 +107,58 @@ export default function LocationViewerProvider({ worldId, accent = '#A63C39', ch
                   <button
                     type="button"
                     className={styles.coords}
-                    style={{ border: 'none', background: 'var(--card-tile)', borderRadius: 999, padding: '3px 10px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4, fontFamily: 'inherit' }}
+                    style={{
+                      border: 'none',
+                      background: 'var(--card-tile)',
+                      borderRadius: 999,
+                      padding: '3px 10px',
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 4,
+                      fontFamily: 'inherit',
+                    }}
                     title="Скопіювати координати"
                     onClick={() => {
                       const txt = formatCoordsText(location.x, location.y, location.z)
-                      navigator.clipboard?.writeText(txt).then(() => notify(`Координати скопійовано: ${txt}`)).catch(() => {})
+                      navigator.clipboard
+                        ?.writeText(txt)
+                        .then(() => notify(`Координати скопійовано: ${txt}`))
+                        .catch(() => {})
                     }}
                   >
-                    <span>{location.x} {location.y} {location.z}</span>
+                    <span>
+                      {location.x} {location.y} {location.z}
+                    </span>
                     <ContentCopyIcon sx={{ fontSize: 12 }} />
                   </button>
                   <button
                     type="button"
                     className={styles.coords}
-                    style={{ border: 'none', background: 'var(--card-tile)', borderRadius: 999, padding: '3px 10px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4, fontFamily: 'inherit' }}
+                    style={{
+                      border: 'none',
+                      background: 'var(--card-tile)',
+                      borderRadius: 999,
+                      padding: '3px 10px',
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 4,
+                      fontFamily: 'inherit',
+                    }}
                     title="Скопіювати команду /tp"
                     onClick={() => {
-                      const cmd = formatTpCommand(location.x, location.y, location.z, '@p', location.dimension || 'overworld')
-                      navigator.clipboard?.writeText(cmd).then(() => notify(`Скопійовано: ${cmd}`)).catch(() => {})
+                      const cmd = formatTpCommand(
+                        location.x,
+                        location.y,
+                        location.z,
+                        '@p',
+                        location.dimension || 'overworld',
+                      )
+                      navigator.clipboard
+                        ?.writeText(cmd)
+                        .then(() => notify(`Скопійовано: ${cmd}`))
+                        .catch(() => {})
                     }}
                   >
                     <span>/tp</span>
@@ -131,11 +169,7 @@ export default function LocationViewerProvider({ worldId, accent = '#A63C39', ch
 
               {activeShot ? (
                 <div className={styles.galleryStage}>
-                  <img
-                    className={styles.mainImg}
-                    src={activeShot.image}
-                    alt={location.name}
-                  />
+                  <img className={styles.mainImg} src={activeShot.image} alt={location.name} />
                   {shots.length > 1 && (
                     <>
                       <button
@@ -176,20 +210,21 @@ export default function LocationViewerProvider({ worldId, accent = '#A63C39', ch
                 </p>
               )}
 
-              {(location.dimension || 'overworld') !== 'end' && (() => {
-                const isNether = location.dimension === 'nether'
-                const portal = isNether
-                  ? toOverworldCoords(location.x, location.y, location.z)
-                  : toNetherCoords(location.x, location.y, location.z)
-                return (
-                  <div className={styles.footerNote}>
-                    <span>{isNether ? 'Портал (Звичайний ×8):' : 'Портал (Незер ÷8):'}</span>
-                    <span className={styles.coordsBig}>
-                      {portal.x} / {portal.y} / {portal.z}
-                    </span>
-                  </div>
-                )
-              })()}
+              {(location.dimension || 'overworld') !== 'end' &&
+                (() => {
+                  const isNether = location.dimension === 'nether'
+                  const portal = isNether
+                    ? toOverworldCoords(location.x, location.y, location.z)
+                    : toNetherCoords(location.x, location.y, location.z)
+                  return (
+                    <div className={styles.footerNote}>
+                      <span>{isNether ? 'Портал (Звичайний ×8):' : 'Портал (Незер ÷8):'}</span>
+                      <span className={styles.coordsBig}>
+                        {portal.x} / {portal.y} / {portal.z}
+                      </span>
+                    </div>
+                  )
+                })()}
             </div>
           </div>,
           document.body,

@@ -1,14 +1,7 @@
 // @vitest-environment jsdom
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  within,
-  cleanup,
-} from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within, cleanup } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import api from '../../../../api'
@@ -84,9 +77,7 @@ describe('ProjectsSection fullscreen filters', () => {
   it('status chips filter the list in fullscreen', async () => {
     setup()
     const dialog = await openFullscreen()
-    expect(
-      within(dialog).queryByPlaceholderText('Знайти проєкт…'),
-    ).not.toBeNull()
+    expect(within(dialog).queryByPlaceholderText('Знайти проєкт…')).not.toBeNull()
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Завершено' }))
     await waitFor(() => {

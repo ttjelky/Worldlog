@@ -30,11 +30,7 @@ export default function LandingHeader({ onStart }) {
 
         <div className={styles.actions}>
           {loggedIn ? (
-            <button
-              type="button"
-              className={styles.signupBtn}
-              onClick={() => navigate('/app')}
-            >
+            <button type="button" className={styles.signupBtn} onClick={() => navigate('/app')}>
               Відкрити кабінет
             </button>
           ) : (
@@ -42,11 +38,7 @@ export default function LandingHeader({ onStart }) {
               <button type="button" className={styles.signupBtn} onClick={onStart}>
                 Зареєструватися
               </button>
-              <button
-                type="button"
-                className={styles.signinBtn}
-                onClick={() => navigate('/login')}
-              >
+              <button type="button" className={styles.signinBtn} onClick={() => navigate('/login')}>
                 Увійти
               </button>
             </>

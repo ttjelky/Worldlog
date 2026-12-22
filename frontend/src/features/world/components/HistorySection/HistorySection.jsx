@@ -1,31 +1,29 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Button } from '@mui/material'
-import { Add as AddIcon, History as HistoryIcon } from '../../../../shared/components/PixelIcon/icons'
+import {
+  Add as AddIcon,
+  History as HistoryIcon,
+} from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
-import { useExpandableCard } from '../shared/ExpandableCard'
+import { useExpandableCard } from '../shared/expandableCardContext'
 import SectionHeading, { SectionAddButton, SectionExpandButton } from '../shared/SectionHeading'
 import sharedStyles from '../shared/section.module.css'
-import { useUndo } from '../../../../shared/undo/UndoProvider'
-import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
-import LocationBadgeText from '../shared/LocationBadgeText'
+import { useUndo } from '../../../../shared/undo/undoContext'
+import { useFeedback } from '../../../../shared/feedback/feedbackContext'
 import { useLocations } from '../shared/locationData'
 import HistoryToolbar from './HistoryToolbar'
 import EpochBlock from './EpochBlock'
 import HistoryEventDialog from './HistoryEventDialog'
 import { CloseEpochDialog, EpochDialog } from './EpochDialogs'
-import {
-  emptyEventForm,
-  fmtHistoryDate,
-  roman,
-  TITLE_MAX,
-  typeColors,
-} from './historyMeta'
+import { emptyEventForm, roman, TITLE_MAX } from './historyMeta'
+import HistoryMiniCover from './HistoryMiniCover'
+import { exportHistoryMarkdown } from './exportHistoryMarkdown'
+import { useHistoryMutations } from './useHistoryMutations'
 import styles from './HistorySection.module.css'
 
 export default function HistorySection({ worldId, accent, userRole }) {
-  const qc = useQueryClient()
   const section = useExpandableCard()
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState(null)
@@ -58,52 +56,8 @@ export default function HistorySection({ worldId, accent, userRole }) {
     queryFn: () => api.get(`/worlds/${worldId}/players/`).then((r) => r.data),
   })
 
-  const mutation = useMutation({
-    mutationFn: (payload) =>
-      editing
-        ? api.patch(`/worlds/${worldId}/history/${editing.id}/`, payload)
-        : api.post(`/worlds/${worldId}/history/`, payload),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.history(worldId) })
-      qc.invalidateQueries({ queryKey: queryKeys.epochs(worldId) })
-      qc.invalidateQueries({ queryKey: queryKeys.world(worldId) })
-    },
-    onError: () => notify('Не вдалося зберегти подію'),
-  })
-  const imageMutation = useMutation({
-    mutationFn: ({ id, file }) => {
-      const data = new FormData()
-      data.append('image', file)
-      return api.patch(`/worlds/${worldId}/history/${id}/`, data)
-    },
-    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.history(worldId) }),
-    onError: () => notify('Не вдалося завантажити фото'),
-  })
-  const deleteImageMutation = useMutation({
-    mutationFn: (id) => api.patch(`/worlds/${worldId}/history/${id}/`, { image: null }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.history(worldId) }),
-    onError: () => notify('Не вдалося видалити фото'),
-  })
-  const epochMutation = useMutation({
-    mutationFn: ({ id, payload }) =>
-      id
-        ? api.patch(`/worlds/${worldId}/epochs/${id}/`, payload)
-        : api.post(`/worlds/${worldId}/epochs/`, payload),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.epochs(worldId) })
-      qc.invalidateQueries({ queryKey: queryKeys.history(worldId) })
-      qc.invalidateQueries({ queryKey: queryKeys.world(worldId) })
-    },
-    onError: () => notify('Не вдалося зберегти розділ'),
-  })
-  const epochCloseMutation = useMutation({
-    mutationFn: ({ id, name }) => api.post(`/worlds/${worldId}/epochs/${id}/close/`, { name }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.epochs(worldId) })
-      qc.invalidateQueries({ queryKey: queryKeys.world(worldId) })
-    },
-    onError: () => notify('Не вдалося завершити розділ'),
-  })
+  const { mutation, imageMutation, deleteImageMutation, epochMutation, epochCloseMutation } =
+    useHistoryMutations({ worldId, editing })
 
   const deleteEvent = (h) =>
     undo.deleteItem({
@@ -243,8 +197,8 @@ export default function HistorySection({ worldId, accent, userRole }) {
     list.sort((a, b) => {
       const diff =
         String(a.date || '').localeCompare(String(b.date || '')) ||
-        ((a.game_day ?? 0) - (b.game_day ?? 0)) ||
-        ((a.id ?? 0) - (b.id ?? 0))
+        (a.game_day ?? 0) - (b.game_day ?? 0) ||
+        (a.id ?? 0) - (b.id ?? 0)
       return sortDir === 'asc' ? diff : -diff
     })
     return list
@@ -295,38 +249,7 @@ export default function HistorySection({ worldId, accent, userRole }) {
 
   const hasActiveFilters = typeFilter !== null || importantOnly || search.trim() !== ''
 
-  const exportMarkdown = () => {
-    const lines = ['# Історія світу', '']
-    grouped.forEach(({ epoch, chapterIndex, events: list }) => {
-      if (epoch) {
-        lines.push(`## Розділ ${roman(chapterIndex + 1)} · ${epoch.name}`)
-        if (epoch.description) lines.push('', epoch.description)
-        lines.push('')
-      } else {
-        lines.push('## Без розділу', '')
-      }
-      list.forEach((ev) => {
-        const dayPart = ev.game_day != null ? ` (День ${ev.game_day})` : ''
-        const star = ev.is_important ? ' ★' : ''
-        lines.push(`### ${ev.date}${dayPart} — ${ev.title}${star}`)
-        if (ev.description) lines.push('', ev.description)
-        if (ev.coordinates) {
-          lines.push('', `> Координати: ${ev.coordinates.x} / ${ev.coordinates.y} / ${ev.coordinates.z}`)
-        }
-        if (ev.participants_list?.length) {
-          lines.push('', `> Учасники: ${ev.participants_list.join(', ')}`)
-        }
-        lines.push('')
-      })
-    })
-    const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `history-world-${worldId}.md`
-    a.click()
-    URL.revokeObjectURL(url)
-  }
+  const exportMarkdown = () => exportHistoryMarkdown(grouped, worldId)
 
   const copyCoords = (coords) => {
     if (!coords) return
@@ -381,48 +304,14 @@ export default function HistorySection({ worldId, accent, userRole }) {
           ))}
         </div>
       ) : !section.modal ? (
-        <div className={styles.miniCover}>
-          {events.length === 0 ? (
-            <p className={sharedStyles.emptyMsg}>
-              Літопис порожній. Зафіксуй першу подію світу.
-            </p>
-          ) : (
-            <>
-              {miniAnchor && (
-                <div className={styles.noneDivider}>
-                  <span>{miniAnchor}</span>
-                </div>
-              )}
-              <div className={styles.miniList}>
-                {miniLatest.map((h) => {
-                  const color = typeColors[h.event_type] || typeColors.other
-                  return (
-                    <div
-                      key={h.id}
-                      className={styles.miniRow}
-                      role="button"
-                      tabIndex={0}
-                      style={{ cursor: 'pointer' }}
-                      onClick={() => section.open()}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault()
-                          section.open()
-                        }
-                      }}
-                    >
-                      <span className={styles.miniDot} style={{ background: color }} />
-                      <span className={styles.miniDate}>{fmtHistoryDate(h.date).slice(0, 5)}</span>
-                      <span className={styles.miniTitle}>
-                        <LocationBadgeText text={h.title} worldId={worldId} locations={locations} />
-                      </span>
-                    </div>
-                  )
-                })}
-              </div>
-            </>
-          )}
-        </div>
+        <HistoryMiniCover
+          isEmpty={events.length === 0}
+          anchor={miniAnchor}
+          latest={miniLatest}
+          worldId={worldId}
+          locations={locations}
+          onOpen={() => section.open()}
+        />
       ) : (
         <div
           className={`${sharedStyles.body} ${styles.timeline} ${

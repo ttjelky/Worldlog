@@ -46,11 +46,7 @@ export default function WorldTopBar({
       </Button>
       <div className={styles.topActions}>
         <Tooltip title="Поділитися">
-          <IconButton
-            className={styles.topIconBtn}
-            onClick={onShare}
-            aria-label="Поділитися"
-          >
+          <IconButton className={styles.topIconBtn} onClick={onShare} aria-label="Поділитися">
             <ShareOutlinedIcon fontSize="small" />
           </IconButton>
         </Tooltip>

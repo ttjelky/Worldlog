@@ -1,18 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import api from '../../api'
 import { queryKeys } from '../api/queryKeys'
 import { plural } from '../utils/plural'
-import { useFeedback } from '../feedback/FeedbackProvider'
+import { useFeedback } from '../feedback/feedbackContext'
 import UndoSnackbar from './UndoSnackbar'
 import { UNDO_DELAY_MS } from './constants'
-
-const UndoContext = createContext(null)
-
-export function useUndo() {
-  return useContext(UndoContext)
-}
+import { UndoContext } from './undoContext'
 
 // Текст тоста по всій черзі очікування:
 // один елемент — детальне повідомлення, декілька — «x2 локації, x1 гравець видалено»

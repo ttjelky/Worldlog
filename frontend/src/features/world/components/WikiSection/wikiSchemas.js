@@ -1,6 +1,14 @@
-import { Place as PlaceIcon, Person as PersonIcon, Groups as GroupsIcon, AccountBalance as AccountBalanceIcon, Public as PublicIcon, Extension as ExtensionIcon, Event as EventIcon, Security as SecurityIcon, Description as DescriptionIcon } from '../../../../shared/components/PixelIcon/icons'
-import LocationBadgeText from '../shared/LocationBadgeText'
-import styles from './WikiSection.module.css'
+import {
+  Place as PlaceIcon,
+  Person as PersonIcon,
+  Groups as GroupsIcon,
+  AccountBalance as AccountBalanceIcon,
+  Public as PublicIcon,
+  Extension as ExtensionIcon,
+  Event as EventIcon,
+  Security as SecurityIcon,
+  Description as DescriptionIcon,
+} from '../../../../shared/components/PixelIcon/icons'
 
 export const PAGE_TYPES = [
   ['location', 'Локація', PlaceIcon],
@@ -15,14 +23,10 @@ export const PAGE_TYPES = [
 ]
 
 export const PAGE_TYPE_LABELS = Object.fromEntries(PAGE_TYPES.map(([v, l]) => [v, l]))
+
 export const PAGE_TYPE_ICONS = Object.fromEntries(PAGE_TYPES.map(([v, , I]) => [v, I]))
 
-export function WikiTypeIcon({ type, fontSize = 20 }) {
-  const Icon = PAGE_TYPE_ICONS[type] || DescriptionIcon
-  return <Icon sx={{ fontSize }} aria-hidden="true" />
-}
-
-const DANGER_OPTIONS = {
+export const DANGER_OPTIONS = {
   low: 'Низький',
   medium: 'Середній',
   high: 'Високий',
@@ -32,7 +36,11 @@ const DANGER_OPTIONS = {
 export const INFOBOX_SCHEMAS = {
   character: [
     { key: 'race', label: 'Раса' },
-    { key: 'status', label: 'Статус', options: { alive: 'Живий', dead: 'Загинув', missing: 'Зниклий' } },
+    {
+      key: 'status',
+      label: 'Статус',
+      options: { alive: 'Живий', dead: 'Загинув', missing: 'Зниклий' },
+    },
     { key: 'faction', label: 'Фракція' },
     { key: 'role', label: 'Роль' },
     { key: 'home', label: 'Локація проживання' },
@@ -42,11 +50,22 @@ export const INFOBOX_SCHEMAS = {
     {
       key: 'type',
       label: 'Тип',
-      options: { city: 'Місто', village: 'Поселення', dungeon: 'Підземелля', biome: 'Біом', base: 'База', other: 'Інше' },
+      options: {
+        city: 'Місто',
+        village: 'Поселення',
+        dungeon: 'Підземелля',
+        biome: 'Біом',
+        base: 'База',
+        other: 'Інше',
+      },
     },
     { key: 'danger', label: 'Рівень небезпеки', options: DANGER_OPTIONS },
     { key: 'population', label: 'Населення' },
-    { key: 'status', label: 'Стан', options: { active: 'Активна', abandoned: 'Занедбана', under_construction: 'Будується' } },
+    {
+      key: 'status',
+      label: 'Стан',
+      options: { active: 'Активна', abandoned: 'Занедбана', under_construction: 'Будується' },
+    },
   ],
   faction: [
     { key: 'leader', label: 'Лідер' },
@@ -73,7 +92,11 @@ export const INFOBOX_SCHEMAS = {
   ],
   war: [
     { key: 'parties', label: 'Сторони' },
-    { key: 'status', label: 'Статус', options: { ongoing: 'Активна війна', finished: 'Завершена' } },
+    {
+      key: 'status',
+      label: 'Статус',
+      options: { ongoing: 'Активна війна', finished: 'Завершена' },
+    },
     { key: 'outcome', label: 'Результат' },
   ],
   custom: [],
@@ -119,7 +142,7 @@ export const emptyWikiForm = {
 
 export const cleanWikiTitle = (value) => value.replace(/\s*\n+\s*/g, ' ').trim()
 
-const SNIPPET_MAX = 300
+export const SNIPPET_MAX = 300
 
 // Обрізка сніпета: не ріжемо всередині [[посилання]] і посеред слова.
 export function snippetOf(text) {
@@ -147,62 +170,4 @@ export function formatWikiDate(value) {
   if (!value) return ''
   const d = new Date(value)
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('uk-UA')
-}
-
-export function renderWikiContent(text, titleIndex, onOpen, onCreateMissing, locCtx) {
-  if (!text) return null
-  const lines = text.split('\n')
-  return lines.map((line, i) => {
-    const parts = line.split(/(\[\[(?:wiki:)?[^\]]+\]\])/g)
-    return (
-      <span key={i}>
-        {parts.map((part, j) => {
-          const m = part.match(/^\[\[(?:wiki:)?([^\]|]+)(?:\|([^\]]+))?\]\]$/)
-          if (m) {
-            const title = m[1].trim()
-            const displayLabel = (m[2] || m[1]).trim()
-            const target = titleIndex.get(title.toLowerCase())
-            const missing = !target && onCreateMissing
-            return (
-              <span
-                key={j}
-                className={target ? styles.pageDetailLink : styles.pageDetailLinkBroken}
-                role="button"
-                tabIndex={0}
-                title={missing ? `Створити сторінку «${title}»` : `Відкрити «${title}»`}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  if (target) onOpen?.(target)
-                  else onCreateMissing?.(title)
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault()
-                    e.stopPropagation()
-                    if (target) onOpen?.(target)
-                    else onCreateMissing?.(title)
-                  }
-                }}
-              >
-                {displayLabel}
-              </span>
-            )
-          }
-          if (locCtx?.worldId && part) {
-            return (
-              <LocationBadgeText
-                key={j}
-                text={part}
-                worldId={locCtx.worldId}
-                locations={locCtx.locations}
-                small
-              />
-            )
-          }
-          return part
-        })}
-        {i < lines.length - 1 && <br />}
-      </span>
-    )
-  })
 }

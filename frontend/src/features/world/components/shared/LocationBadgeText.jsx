@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { categoryLabel, useLocations } from './locationData'
 import { segmentLocationText } from './locationSegments'
-import { useLocationViewer } from './LocationViewer'
+import { useLocationViewer } from './locationViewerContext'
 import styles from './LocationBadgeText.module.css'
 
 /**
@@ -14,7 +14,13 @@ import styles from './LocationBadgeText.module.css'
  *  - worldId: світ (для отримання локацій, якщо не передано locations)
  *  - locations: готовий список локацій (необов'язково, економить запит)
  */
-export default function LocationBadgeText({ text, worldId, locations: locationsProp, className, small }) {
+export default function LocationBadgeText({
+  text,
+  worldId,
+  locations: locationsProp,
+  className,
+  small,
+}) {
   const { data: fetchedLocations = [] } = useLocations(worldId)
   const locations = locationsProp ?? fetchedLocations
   const { openLocation } = useLocationViewer()

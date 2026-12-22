@@ -21,9 +21,7 @@ function CardPreviewStub({ icon, title, variant, count, active }) {
       <div className={styles.stubHeader}>
         <span className={styles.stubIcon}>{icon}</span>
         <span className={styles.stubTitle}>{title}</span>
-        {typeof count === 'number' && (
-          <span className={styles.stubCount}>{count}</span>
-        )}
+        {typeof count === 'number' && <span className={styles.stubCount}>{count}</span>}
         {active && (
           <span className={styles.stubActiveBadge}>
             <CheckRoundedIcon sx={{ fontSize: 13 }} />
@@ -177,9 +175,8 @@ export function CardsPanel({
       <div className={styles.grid}>
         {CARD_DEFS.map((def) => {
           const hidden = getHidden(def.id)
-          const count = def.countKey && typeof world?.[def.countKey] === 'number'
-            ? world[def.countKey]
-            : null
+          const count =
+            def.countKey && typeof world?.[def.countKey] === 'number' ? world[def.countKey] : null
           return (
             <div
               key={def.id}
@@ -228,4 +225,3 @@ export function CardsPanel({
     </div>
   )
 }
-

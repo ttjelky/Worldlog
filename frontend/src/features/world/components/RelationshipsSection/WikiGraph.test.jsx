@@ -50,10 +50,7 @@ describe('WikiGraph layout persistence', () => {
         disconnect() {}
       }
     }
-    for (const proto of [
-      window.SVGTextContentElement?.prototype,
-      window.SVGElement?.prototype,
-    ]) {
+    for (const proto of [window.SVGTextContentElement?.prototype, window.SVGElement?.prototype]) {
       if (proto && !proto.getComputedTextLength) {
         proto.getComputedTextLength = () => 42
       }

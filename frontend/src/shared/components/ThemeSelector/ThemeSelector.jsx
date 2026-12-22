@@ -71,9 +71,7 @@ export default function ThemeSelector({
                     </>
                   )}
                 </span>
-                {isPreviewingChange && (
-                  <span className={styles.previewBadge}>Прев’ю</span>
-                )}
+                {isPreviewingChange && <span className={styles.previewBadge}>Прев’ю</span>}
               </div>
               <p className={styles.stageTagline}>{activeTheme.tagline}</p>
             </div>
@@ -92,9 +90,7 @@ export default function ThemeSelector({
           <div className={styles.miniBoard} aria-hidden="true">
             <div className={styles.miniHero}>
               <div className={styles.miniHeroMain}>
-                <div className={styles.miniHeroTitle}>
-                  {worldName?.trim() || 'Назва світу'}
-                </div>
+                <div className={styles.miniHeroTitle}>{worldName?.trim() || 'Назва світу'}</div>
                 <div className={styles.miniChips}>
                   <span className={styles.miniChip} />
                   <span className={styles.miniChipShort} />
@@ -181,9 +177,7 @@ export default function ThemeSelector({
 
               <span className={styles.optionBody}>
                 <span className={styles.optionName}>{theme.name}</span>
-                {theme.tagline && (
-                  <span className={styles.optionTagline}>{theme.tagline}</span>
-                )}
+                {theme.tagline && <span className={styles.optionTagline}>{theme.tagline}</span>}
               </span>
 
               {selected && (

@@ -1,8 +1,16 @@
 import { Suspense, lazy } from 'react'
-import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
+import {
+  Navigate,
+  Outlet,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+  useParams,
+} from 'react-router-dom'
 import { Button, LinearProgress } from '@mui/material'
 import { auth } from './api'
-import { useAuth } from './auth'
+import { useAuth } from './authContext'
 import UndoProvider from './shared/undo/UndoProvider'
 import FeedbackProvider from './shared/feedback/FeedbackProvider'
 import { NotificationProvider } from './shared/notifications/NotificationProvider'
@@ -29,7 +37,8 @@ function PrivateRoute({ children }) {
   const location = useLocation()
   const { user, hydrating, hydrationError, retryAuth, logout } = useAuth()
 
-  if (hydrating) return <LinearProgress sx={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 2000 }} />
+  if (hydrating)
+    return <LinearProgress sx={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 2000 }} />
   if (!auth.isAuthenticated()) {
     return <Navigate to="/login" state={{ from: location }} replace />
   }
@@ -69,7 +78,8 @@ function PrivateRoute({ children }) {
 function PublicRoute({ children }) {
   const { hydrating } = useAuth()
 
-  if (hydrating) return <LinearProgress sx={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 2000 }} />
+  if (hydrating)
+    return <LinearProgress sx={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 2000 }} />
   if (auth.isAuthenticated()) {
     return <Navigate to="/app" replace />
   }
@@ -125,30 +135,44 @@ function AppRoutes({ start, back }) {
       </a>
       <ScrollToTop />
       <Suspense fallback={<RouteFallback />}>
-      <Routes>
-        <Route path="/" element={<Landing onStart={start} />} />
-        <Route path="/worlds/:worldId" element={<PublicWorldRoute />} />
-        <Route path="/login" element={<PublicRoute><Auth /></PublicRoute>} />
-        <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
-        <Route
-          path="/app"
-          element={
-            <PrivateRoute>
-              <AppLayout />
-            </PrivateRoute>
-          }
-        >
-          <Route index element={<Dashboard />} />
-          <Route path="worlds" element={<MyWorlds />} />
-          <Route path="worlds/:worldId" element={<WorldDetailRoute onBack={back} />} />
-          <Route path="friends" element={<FriendsPage />} />
-          <Route path="search" element={<SearchPage />} />
-          <Route path="profile" element={<ProfilePage />} />
-          <Route path="profile/:username" element={<ProfilePage />} />
-        </Route>
-        <Route path="*" element={<NotFoundPage />} />
-      </Routes>
-    </Suspense>
+        <Routes>
+          <Route path="/" element={<Landing onStart={start} />} />
+          <Route path="/worlds/:worldId" element={<PublicWorldRoute />} />
+          <Route
+            path="/login"
+            element={
+              <PublicRoute>
+                <Auth />
+              </PublicRoute>
+            }
+          />
+          <Route
+            path="/register"
+            element={
+              <PublicRoute>
+                <Register />
+              </PublicRoute>
+            }
+          />
+          <Route
+            path="/app"
+            element={
+              <PrivateRoute>
+                <AppLayout />
+              </PrivateRoute>
+            }
+          >
+            <Route index element={<Dashboard />} />
+            <Route path="worlds" element={<MyWorlds />} />
+            <Route path="worlds/:worldId" element={<WorldDetailRoute onBack={back} />} />
+            <Route path="friends" element={<FriendsPage />} />
+            <Route path="search" element={<SearchPage />} />
+            <Route path="profile" element={<ProfilePage />} />
+            <Route path="profile/:username" element={<ProfilePage />} />
+          </Route>
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </Suspense>
     </>
   )
 }

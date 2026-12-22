@@ -1,7 +1,7 @@
 import sharedStyles from '../shared/section.module.css'
 import ExpandableCard, { AutoOpen } from '../shared/ExpandableCard'
 import LocationRichTextEditor from '../shared/LocationRichTextEditor'
-import { cleanIdeaTitle, ideaStatus } from './IdeaDetails'
+import { cleanIdeaTitle, ideaStatus } from './ideaMeta'
 import styles from './IdeasSection.module.css'
 
 const titleTextStyle = {

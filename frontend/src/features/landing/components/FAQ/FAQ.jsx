@@ -40,9 +40,7 @@ function FaqItem({ q, a }) {
         aria-controls={panelId}
       >
         <span className={styles.faqQuestionText}>{q}</span>
-        <ExpandMoreIcon
-          className={`${styles.faqArrow} ${open ? styles.faqArrowOpen : ''}`}
-        />
+        <ExpandMoreIcon className={`${styles.faqArrow} ${open ? styles.faqArrowOpen : ''}`} />
       </button>
       <Collapse in={open}>
         <div id={panelId} className={styles.faqAnswer} role="region">

@@ -6,7 +6,14 @@ import MailOutlineIcon from '@mui/icons-material/MailOutline'
 import UserAvatar from '../../../shared/components/UserAvatar/UserAvatar'
 import styles from './FriendRequestsList.module.css'
 
-export default function FriendRequestsList({ received, sent, onAccept, onReject, onCancel, loading }) {
+export default function FriendRequestsList({
+  received,
+  sent,
+  onAccept,
+  onReject,
+  onCancel,
+  loading,
+}) {
   const navigate = useNavigate()
 
   if (received.length === 0 && sent.length === 0) {
@@ -14,9 +21,7 @@ export default function FriendRequestsList({ received, sent, onAccept, onReject,
       <div className={styles.emptyState}>
         <MailOutlineIcon className={styles.emptyIcon} />
         <h3 className={styles.emptyTitle}>Немає запитів</h3>
-        <p className={styles.emptyText}>
-          Вхідні та вихідні запити в друзі з'являться тут.
-        </p>
+        <p className={styles.emptyText}>Вхідні та вихідні запити в друзі з'являться тут.</p>
       </div>
     )
   }
@@ -51,18 +56,18 @@ export default function FriendRequestsList({ received, sent, onAccept, onReject,
             Вихідні запити
             <span className={styles.sectionCount}>{sent.length}</span>
           </h3>
-            <div className={styles.list}>
-              {sent.map((f) => (
-                <RequestCard
-                  key={f.id}
-                  friendship={f}
-                  type="sent"
-                  onCancel={() => onCancel(f.id)}
-                  loading={loading}
-                  onNavigate={navigate}
-                />
-              ))}
-            </div>
+          <div className={styles.list}>
+            {sent.map((f) => (
+              <RequestCard
+                key={f.id}
+                friendship={f}
+                type="sent"
+                onCancel={() => onCancel(f.id)}
+                loading={loading}
+                onNavigate={navigate}
+              />
+            ))}
+          </div>
         </section>
       )}
     </div>
@@ -82,9 +87,7 @@ function RequestCard({ friendship, type, onAccept, onReject, onCancel, loading, 
       >
         <UserAvatar user={other} size="md" />
         <div className={styles.cardInfo}>
-          <span className={styles.displayName}>
-            {other.display_name || other.username}
-          </span>
+          <span className={styles.displayName}>{other.display_name || other.username}</span>
           <span className={styles.username}>@{other.username}</span>
           <span className={styles.requestText}>
             {type === 'received' ? 'Хоче додати вас у друзі' : 'Очікує на підтвердження'}
@@ -116,12 +119,7 @@ function RequestCard({ friendship, type, onAccept, onReject, onCancel, loading, 
       {type === 'sent' && (
         <div className={styles.sentActions}>
           <span className={styles.pendingBadge}>Очікує</span>
-          <button
-            type="button"
-            className={styles.cancelLink}
-            onClick={onCancel}
-            disabled={loading}
-          >
+          <button type="button" className={styles.cancelLink} onClick={onCancel} disabled={loading}>
             Скасувати
           </button>
         </div>

@@ -43,7 +43,9 @@ export function HomeInvitesSection() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {visible.map((item) => {
           const coverSrc =
-            item.world_cover_url || stockCoverByKey(item.world_stock_cover) || stockCoverFor(item.world)
+            item.world_cover_url ||
+            stockCoverByKey(item.world_stock_cover) ||
+            stockCoverFor(item.world)
           return (
             <div
               key={item.id}
@@ -61,7 +63,13 @@ export function HomeInvitesSection() {
             >
               {coverSrc && (
                 <div className={styles.inviteCoverWrap} aria-hidden="true">
-                  <img src={coverSrc} alt="" className={styles.inviteCover} loading="lazy" decoding="async" />
+                  <img
+                    src={coverSrc}
+                    alt=""
+                    className={styles.inviteCover}
+                    loading="lazy"
+                    decoding="async"
+                  />
                 </div>
               )}
               <div className={styles.inviteInfo}>

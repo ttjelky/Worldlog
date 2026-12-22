@@ -13,21 +13,29 @@ vi.mock('../../api', () => ({
   default: { get: vi.fn(), patch: vi.fn(), post: vi.fn(), delete: vi.fn() },
 }))
 
-vi.mock('../../auth', () => ({
+vi.mock('../../authContext', () => ({
   useAuth: () => ({ user: { id: 1, username: 'tester' } }),
 }))
 
 // Мокаємо важкі дочірні секції, щоб тестувати саме WorldDetail (RBAC + layout persistence).
 vi.mock('./components/PlayersSection/PlayersSection', () => ({ default: () => <div>Players</div> }))
-vi.mock('./components/LocationsSection/LocationsSection', () => ({ default: () => <div>Locations</div> }))
+vi.mock('./components/LocationsSection/LocationsSection', () => ({
+  default: () => <div>Locations</div>,
+}))
 vi.mock('./components/TodosSection/TodosSection', () => ({ default: () => <div>Todos</div> }))
 vi.mock('./components/HistorySection/HistorySection', () => ({ default: () => <div>History</div> }))
 vi.mock('./components/NotesSection/NotesSection', () => ({ default: () => <div>Notes</div> }))
-vi.mock('./components/ProjectsSection/ProjectsSection', () => ({ default: () => <div>Projects</div> }))
-vi.mock('./components/BookmarksSection/BookmarksSection', () => ({ default: () => <div>Bookmarks</div> }))
+vi.mock('./components/ProjectsSection/ProjectsSection', () => ({
+  default: () => <div>Projects</div>,
+}))
+vi.mock('./components/BookmarksSection/BookmarksSection', () => ({
+  default: () => <div>Bookmarks</div>,
+}))
 vi.mock('./components/IdeasSection/IdeasSection', () => ({ default: () => <div>Ideas</div> }))
 vi.mock('./components/WikiSection/WikiSection', () => ({ default: () => <div>Wiki</div> }))
-vi.mock('./components/RelationshipsSection/RelationshipsSection', () => ({ default: () => <div>Relationships</div> }))
+vi.mock('./components/RelationshipsSection/RelationshipsSection', () => ({
+  default: () => <div>Relationships</div>,
+}))
 
 function makeWorld(id, role) {
   return {

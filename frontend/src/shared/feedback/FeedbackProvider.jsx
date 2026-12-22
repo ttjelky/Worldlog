@@ -1,9 +1,6 @@
-import { createContext, useCallback, useContext, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Snackbar } from '@mui/material'
-
-const FeedbackContext = createContext({ notify: () => {} })
-
-export const useFeedback = () => useContext(FeedbackContext)
+import { FeedbackContext } from './feedbackContext'
 
 /**
  * Єдиний канал фідбеку про дії (був дубльований Snackbar у 4 сторінках).

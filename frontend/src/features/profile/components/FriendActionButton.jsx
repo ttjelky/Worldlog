@@ -4,7 +4,7 @@ import CheckIcon from '@mui/icons-material/Check'
 import CloseIcon from '@mui/icons-material/Close'
 import PeopleIcon from '@mui/icons-material/People'
 import BlockIcon from '@mui/icons-material/Block'
-import { useAuth } from '../../../auth'
+import { useAuth } from '../../../authContext'
 import { getFriendshipAction } from '../../../shared/utils/friendship'
 import styles from './FriendActionButton.module.css'
 

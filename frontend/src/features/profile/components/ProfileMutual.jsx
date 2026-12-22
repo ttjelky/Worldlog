@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import api from '../../../api'
-import { useAuth } from '../../../auth'
+import { useAuth } from '../../../authContext'
 import { queryKeys } from '../../../shared/api/queryKeys'
 import UserAvatar from '../../../shared/components/UserAvatar/UserAvatar'
 import styles from './ProfileMutual.module.css'
@@ -10,7 +10,11 @@ import styles from './ProfileMutual.module.css'
  * Спільний контекст на чужому профілі: спільні друзі та світи.
  * Рахується клієнт-side з уже кешованих списків.
  */
-export default function ProfileMutual({ username, theirWorlds = [], sharedWorlds: sharedWorldsProp }) {
+export default function ProfileMutual({
+  username,
+  theirWorlds = [],
+  sharedWorlds: sharedWorldsProp,
+}) {
   const navigate = useNavigate()
   const { user: currentUser } = useAuth()
 

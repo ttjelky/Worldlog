@@ -22,8 +22,9 @@ export function HomeFriendsSection() {
     retry: 1,
   })
 
-  const friends = (Array.isArray(data) ? data : [])
-    .filter((f) => f.status === 'accepted' && f.other_user)
+  const friends = (Array.isArray(data) ? data : []).filter(
+    (f) => f.status === 'accepted' && f.other_user,
+  )
   if (friends.length === 0) return null
   const preview = friends.slice(0, PREVIEW_LIMIT)
 

@@ -2,47 +2,26 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
-import { useUndo } from '../../../../shared/undo/UndoProvider'
-import { useFeedback } from '../../../../shared/feedback/FeedbackProvider'
-import RelationshipsSection, {
-  OPEN_WIKI_PAGE_EVENT,
-} from '../RelationshipsSection/RelationshipsSection'
+import { useUndo } from '../../../../shared/undo/undoContext'
+import { useFeedback } from '../../../../shared/feedback/feedbackContext'
+import RelationshipsSection from '../RelationshipsSection/RelationshipsSection'
+import { OPEN_WIKI_PAGE_EVENT } from '../RelationshipsSection/wikiPageEvents'
+import { buildWikiPayload, findNestedChildren, isFormDirty } from './wikiForm'
+import { TOC_PAGE_SIZE, useWikiFilters } from './useWikiFilters'
+import { useWikiKeyboardNav } from './useWikiKeyboardNav'
 import WikiBookFrame from './WikiBookFrame'
 import { WikiBookCoverPage, WikiBookTocPage } from './WikiBookToc'
 import { WikiEditorLeft, WikiEditorRight } from './WikiEditor'
 import { WikiPageDetailLeft, WikiPageDetailRight } from './WikiPageDetail'
-import { cleanWikiTitle, emptyWikiForm, extractTitles, INFOBOX_SCHEMAS } from './wikiSchemas'
+import { cleanWikiTitle, emptyWikiForm, extractTitles } from './wikiSchemas'
 
-const TOC_PAGE_SIZE = 10
 const BOOK_ACCENT = '#7B583D'
-
-function isFormDirty(form, editingPage) {
-  if (form.cover_image instanceof File || form.cover_image_clear) return true
-  if (!editingPage) {
-    return (
-      cleanWikiTitle(form.title) !== '' ||
-      (form.content || '').trim() !== '' ||
-      (form.tags || '').trim() !== '' ||
-      (form.world_date || '').trim() !== '' ||
-      Object.values(form.infobox || {}).some((v) => String(v || '').trim() !== '')
-    )
-  }
-  return (
-    cleanWikiTitle(form.title) !== (editingPage.title || '').trim() ||
-    form.page_type !== editingPage.page_type ||
-    (form.content || '') !== (editingPage.content || '') ||
-    (form.tags || '') !== (editingPage.tags || '') ||
-    (form.world_date || '') !== (editingPage.world_date || '') ||
-    JSON.stringify(form.infobox || {}) !== JSON.stringify(editingPage.infobox || {})
-  )
-}
 
 export default function WikiSection({ worldId, userRole, world = null }) {
   const qc = useQueryClient()
   const sectionRef = useRef(null)
 
   const [tab, setTab] = useState('pages') // 'pages' | 'graph' | 'list'
-  const [tocPage, setTocPage] = useState(0)
   const [selectedPage, setSelectedPage] = useState(null)
   const [pageHistory, setPageHistory] = useState([])
   const [editingPage, setEditingPage] = useState(null)
@@ -52,9 +31,6 @@ export default function WikiSection({ worldId, userRole, world = null }) {
     cover_image: null,
     cover_image_clear: false,
   })
-  const [search, setSearch] = useState('')
-  const [activeTypes, setActiveTypes] = useState([])
-  const [sort, setSort] = useState('updated')
   const canEdit = Boolean(userRole && userRole !== 'viewer')
 
   const {
@@ -98,11 +74,7 @@ export default function WikiSection({ worldId, userRole, world = null }) {
     undo.deleteItem({
       id: p.id,
       url: `/worlds/${worldId}/wiki/${p.id}/`,
-      queryKeys: [
-        queryKeys.wiki(worldId),
-        queryKeys.wikiGraph(worldId),
-        queryKeys.world(worldId),
-      ],
+      queryKeys: [queryKeys.wiki(worldId), queryKeys.wikiGraph(worldId), queryKeys.world(worldId)],
       message: `Сторінку «${p.title}» видалено`,
       nouns: ['сторінку', 'сторінки', 'сторінок'],
     })
@@ -112,30 +84,21 @@ export default function WikiSection({ worldId, userRole, world = null }) {
     [pages],
   )
 
-  const filteredPages = useMemo(() => {
-    let result = pages
-    if (activeTypes.length) result = result.filter((p) => activeTypes.includes(p.page_type))
-    if (search.trim()) {
-      const q = search.toLowerCase()
-      result = result.filter((p) =>
-        `${p.title} ${p.content || ''} ${p.tags || ''} ${JSON.stringify(p.infobox || {})}`
-          .toLowerCase()
-          .includes(q),
-      )
-    }
-    return [...result].sort((a, b) => {
-      if (sort === 'alpha') return a.title.localeCompare(b.title, 'uk')
-      if (sort === 'created') return new Date(b.created_at) - new Date(a.created_at)
-      return new Date(b.updated_at) - new Date(a.updated_at)
-    })
-  }, [pages, activeTypes, search, sort])
-
-  const totalTocPages = Math.max(1, Math.ceil(filteredPages.length / TOC_PAGE_SIZE))
-  const safeTocPage = Math.min(tocPage, totalTocPages - 1)
-  const tocSlice = useMemo(
-    () => filteredPages.slice(safeTocPage * TOC_PAGE_SIZE, (safeTocPage + 1) * TOC_PAGE_SIZE),
-    [filteredPages, safeTocPage],
-  )
+  const {
+    search,
+    sort,
+    activeTypes,
+    filteredPages,
+    tocSlice,
+    safeTocPage,
+    totalTocPages,
+    setTocPage,
+    toggleType,
+    handleSearchChange,
+    handleSortChange,
+    hasActiveFilters,
+    resetFilters,
+  } = useWikiFilters(pages)
 
   // Актуальний об'єкт вибраної сторінки (одразу підхоплює оновлення з кешу)
   const activePage = useMemo(() => {
@@ -148,27 +111,11 @@ export default function WikiSection({ worldId, userRole, world = null }) {
     const title = activePage.title.toLowerCase()
     return pages.filter(
       (p) =>
-        p.id !== activePage.id &&
-        extractTitles(p.content).some((t) => t.toLowerCase() === title),
+        p.id !== activePage.id && extractTitles(p.content).some((t) => t.toLowerCase() === title),
     )
   }, [pages, activePage])
 
-  const nestedChildren = useMemo(() => {
-    if (!activePage) return []
-    const title = activePage.title.toLowerCase()
-    const out = []
-    pages.forEach((p) => {
-      if (p.id === activePage.id) return
-      const inf = p.infobox || {}
-      ;(INFOBOX_SCHEMAS[p.page_type] || []).forEach((field) => {
-        const tokens = String(inf[field.key] || '')
-          .split(',')
-          .map((s) => s.trim().toLowerCase())
-        if (tokens.some((t) => t === title)) out.push({ page: p, label: field.label })
-      })
-    })
-    return out
-  }, [pages, activePage])
+  const nestedChildren = useMemo(() => findNestedChildren(pages, activePage), [pages, activePage])
 
   const isEditing = creating || Boolean(editingPage)
 
@@ -220,38 +167,6 @@ export default function WikiSection({ worldId, userRole, world = null }) {
     setForm({ ...emptyWikiForm, cover_image: null, cover_image_clear: false })
   }, [confirmDiscardIfDirty])
 
-  const buildPayload = (f) => {
-    const allowedKeys = new Set((INFOBOX_SCHEMAS[f.page_type] || []).map((field) => field.key))
-    const infobox = Object.fromEntries(
-      Object.entries(f.infobox || {}).filter(
-        ([k, v]) => allowedKeys.has(k) && String(v || '').trim() !== '',
-      ),
-    )
-    const hasFileOps = f.cover_image instanceof File || f.cover_image_clear
-    if (hasFileOps) {
-      const fd = new FormData()
-      fd.append('title', cleanWikiTitle(f.title))
-      fd.append('page_type', f.page_type)
-      fd.append('emoji', f.emoji || '')
-      fd.append('infobox', JSON.stringify(infobox))
-      fd.append('tags', f.tags || '')
-      fd.append('world_date', f.world_date || '')
-      fd.append('content', f.content || '')
-      if (f.cover_image instanceof File) fd.append('cover_image', f.cover_image)
-      else if (f.cover_image_clear) fd.append('cover_image_clear', 'true')
-      return fd
-    }
-    return {
-      title: cleanWikiTitle(f.title),
-      page_type: f.page_type,
-      emoji: f.emoji || '',
-      infobox,
-      tags: f.tags,
-      world_date: f.world_date,
-      content: f.content,
-    }
-  }
-
   const normalizedTitle = cleanWikiTitle(form.title).toLowerCase()
   const isDuplicateTitle =
     normalizedTitle !== '' &&
@@ -264,7 +179,7 @@ export default function WikiSection({ worldId, userRole, world = null }) {
   const saveEdit = () => {
     if (!cleanWikiTitle(form.title) || mutation.isPending || isDuplicateTitle) return
     mutation.mutate(
-      { id: editingPage.id, payload: buildPayload(form) },
+      { id: editingPage.id, payload: buildWikiPayload(form) },
       { onSuccess: () => setEditingPage(null) },
     )
   }
@@ -272,7 +187,7 @@ export default function WikiSection({ worldId, userRole, world = null }) {
   const saveCreate = () => {
     if (!cleanWikiTitle(form.title) || mutation.isPending || isDuplicateTitle) return
     mutation.mutate(
-      { id: null, payload: buildPayload(form) },
+      { id: null, payload: buildWikiPayload(form) },
       {
         onSuccess: (res) => {
           setCreating(false)
@@ -296,10 +211,7 @@ export default function WikiSection({ worldId, userRole, world = null }) {
     })
   }, [])
 
-  const openLinkedPage = useCallback(
-    (page) => openPage(page, { pushHistory: true }),
-    [openPage],
-  )
+  const openLinkedPage = useCallback((page) => openPage(page, { pushHistory: true }), [openPage])
 
   const goBackFromArticle = useCallback(() => {
     setPageHistory((hist) => {
@@ -339,30 +251,6 @@ export default function WikiSection({ worldId, userRole, world = null }) {
     window.addEventListener(OPEN_WIKI_PAGE_EVENT, handler)
     return () => window.removeEventListener(OPEN_WIKI_PAGE_EVENT, handler)
   }, [pages, openPage])
-
-  const toggleType = (value) => {
-    setTocPage(0)
-    setActiveTypes((cur) =>
-      cur.includes(value) ? cur.filter((t) => t !== value) : [...cur, value],
-    )
-  }
-
-  const handleSearchChange = (val) => {
-    setTocPage(0)
-    setSearch(val)
-  }
-
-  const handleSortChange = (val) => {
-    setTocPage(0)
-    setSort(val)
-  }
-
-  const hasActiveFilters = activeTypes.length > 0 || search.trim() !== ''
-  const resetFilters = () => {
-    setTocPage(0)
-    setActiveTypes([])
-    setSearch('')
-  }
 
   const handleTabChange = (nextTab) => {
     if (nextTab === tab) return
@@ -425,39 +313,7 @@ export default function WikiSection({ worldId, userRole, world = null }) {
     rightPageNum = null
   }
 
-  // Клавіатурна навігація: ArrowLeft / ArrowRight та Escape
-  useEffect(() => {
-    if (tab !== 'pages') return undefined
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        if (creating) {
-          discardCreate()
-        } else if (editingPage) {
-          discardEdit()
-        } else if (activePage) {
-          goBackFromArticle()
-        }
-        return
-      }
-      if (isEditing || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return
-      const tag = document.activeElement?.tagName
-      if (
-        tag === 'INPUT' ||
-        tag === 'TEXTAREA' ||
-        tag === 'SELECT' ||
-        document.activeElement?.isContentEditable
-      ) {
-        return
-      }
-      if (e.key === 'ArrowLeft' && onPrev) {
-        onPrev()
-      } else if (e.key === 'ArrowRight' && onNext) {
-        onNext()
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [
+  useWikiKeyboardNav({
     tab,
     isEditing,
     creating,
@@ -468,10 +324,9 @@ export default function WikiSection({ worldId, userRole, world = null }) {
     discardCreate,
     discardEdit,
     goBackFromArticle,
-  ])
+  })
 
-  const backTargetTitle =
-    pageHistory.length > 0 ? pageHistory[pageHistory.length - 1]?.title : null
+  const backTargetTitle = pageHistory.length > 0 ? pageHistory[pageHistory.length - 1]?.title : null
   const positionLabel =
     activePage && activeIdx >= 0 && navList.length > 0
       ? `${activeIdx + 1} / ${navList.length}`

@@ -114,9 +114,7 @@ export default function HistoryToolbar({
             aria-pressed={importantOnly}
             onClick={onToggleImportant}
             title="Тільки важливі події"
-            className={`${styles.controlPill} ${
-              importantOnly ? styles.controlPillActive : ''
-            }`}
+            className={`${styles.controlPill} ${importantOnly ? styles.controlPillActive : ''}`}
           >
             {importantOnly ? (
               <StarIcon className={styles.controlIcon} />

@@ -1,162 +1,18 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-
-export const MIN_SLOT_WIDTH = 340
-export const LOCKED_CARDS = ['info']
-
-export const ROW_HEIGHT_PRESETS = {
-  sm: { id: 'sm', label: 'S', title: 'Компактний ряд (320px)', maxHeight: 320 },
-  md: { id: 'md', label: 'M', title: 'Стандартний ряд (420px)', maxHeight: 420 },
-  lg: { id: 'lg', label: 'L', title: 'Високий ряд (560px)', maxHeight: 560 },
-}
-
-const SNAP_RATIOS = [0.25, 1 / 3, 0.4, 0.5, 0.6, 2 / 3, 0.75]
-const SNAP_THRESHOLD = 0.018
-
-export const CARD_META = {
-  info:      { row: 0, slotClass: 'slotTypeInfo', defaultWeight: 2 },
-  locations: { row: 1, slotClass: 'slotTypeLocations', defaultWeight: 2 },
-  todos:     { row: 1, slotClass: 'slotTypeTodos', defaultWeight: 1 },
-  history:   { row: 2, slotClass: 'slotTypeHistory', defaultWeight: 1 },
-  notes:     { row: 2, slotClass: 'slotTypeNotes', defaultWeight: 1 },
-  players:   { row: 2, slotClass: 'slotTypePlayers', defaultWeight: 1 },
-  projects:  { row: 3, slotClass: 'slotTypeProjects', defaultWeight: 1 },
-}
-
-export const DEFAULT_CARDS = [
-  { id: 'info', row: 0 },
-  { id: 'locations', row: 1 },
-  { id: 'todos', row: 1 },
-  { id: 'history', row: 2 },
-  { id: 'notes', row: 2 },
-  { id: 'players', row: 2 },
-  { id: 'projects', row: 3 },
-]
-
-export const LAYOUT_PRESETS = {
-  classic: {
-    id: 'classic',
-    label: 'Класика',
-    cards: DEFAULT_CARDS,
-    rowHeights: {},
-  },
-  lore: {
-    id: 'lore',
-    label: 'Лор і хроніка',
-    cards: [
-      { id: 'info', row: 0 },
-      { id: 'history', row: 1 },
-      { id: 'notes', row: 1 },
-      { id: 'locations', row: 2 },
-      { id: 'players', row: 2 },
-      { id: 'projects', row: 3 },
-      { id: 'todos', row: 3 },
-    ],
-    rowHeights: { 1: 'lg' },
-  },
-  tasks: {
-    id: 'tasks',
-    label: 'Планування',
-    cards: [
-      { id: 'info', row: 0 },
-      { id: 'todos', row: 1 },
-      { id: 'projects', row: 1 },
-      { id: 'locations', row: 2 },
-      { id: 'notes', row: 2 },
-      { id: 'players', row: 3 },
-      { id: 'history', row: 3 },
-    ],
-    rowHeights: { 1: 'lg' },
-  },
-}
-
-function buildRowConfigsFromCards(cards) {
-  const configs = {}
-  cards.forEach((card) => {
-    if (!configs[card.row]) {
-      configs[card.row] = cards.filter((c) => c.row === card.row && !c.hidden).length
-    }
-  })
-  return configs
-}
-
-function defaultRowConfigs() {
-  return buildRowConfigsFromCards(DEFAULT_CARDS)
-}
-
-function migrateLegacyFlexes(saved) {
-  if (saved?.weights && typeof saved.weights === 'object') return saved.weights
-  // Старі збережені px-ширини (flexes) не переносимо напряму, щоб уникнути
-  // спотворення на іншому екрані — повертаємось до чистих пропорцій.
-  return {}
-}
-
-function mergeWithDefaults(saved) {
-  if (!saved?.cards) return null
-  const defaultById = new Map(DEFAULT_CARDS.map((d) => [d.id, d]))
-  const seen = new Set()
-  const merged = []
-  // Зберігаємо порядок карток користувача (інакше DnD скидався б після перезавантаження).
-  for (const savedCard of saved.cards) {
-    const def = defaultById.get(savedCard?.id)
-    if (!def || seen.has(def.id)) continue
-    seen.add(def.id)
-    merged.push({
-      ...def,
-      ...savedCard,
-      id: def.id,
-      hidden: savedCard?.hidden ?? false,
-    })
-  }
-  for (const def of DEFAULT_CARDS) {
-    if (!seen.has(def.id)) {
-      merged.push({ ...def, hidden: false })
-    }
-  }
-  return {
-    cards: merged,
-    weights: migrateLegacyFlexes(saved),
-    rowConfigs: saved.rowConfigs || null,
-    rowHeights: saved.rowHeights || {},
-  }
-}
-
-function loadLayout(worldId) {
-  try {
-    const raw = localStorage.getItem(`world-layout-${worldId}`)
-    if (raw) return JSON.parse(raw)
-  } catch {
-    return null
-  }
-  return null
-}
-
-function saveLayout(worldId, data) {
-  try {
-    localStorage.setItem(`world-layout-${worldId}`, JSON.stringify(data))
-  } catch {
-    // ігноруємо quota/private-mode помилки localStorage
-  }
-}
-
-function initialLayout(worldId) {
-  const saved = loadLayout(worldId)
-  const merged = mergeWithDefaults(saved)
-  return (
-    merged || {
-      cards: DEFAULT_CARDS.map((c) => ({ ...c, hidden: false })),
-      weights: {},
-      rowConfigs: null,
-      rowHeights: {},
-    }
-  )
-}
-
-function snapRatio(ratio) {
-  for (const target of SNAP_RATIOS) {
-    if (Math.abs(ratio - target) <= SNAP_THRESHOLD) return target
-  }
-  return ratio
-}
+import {
+  MIN_SLOT_WIDTH,
+  ROW_HEIGHT_PRESETS,
+  DEFAULT_CARDS,
+  LAYOUT_PRESETS,
+} from './worldLayoutConfig'
+import {
+  buildRowConfigsFromCards,
+  defaultRowConfigs,
+  loadLayout,
+  saveLayout,
+  initialLayout,
+  snapRatio,
+} from './worldLayoutStorage'
 
 export function useWorldLayout(worldId, editMode) {
   const [layout, setLayout] = useState(() => initialLayout(worldId))
