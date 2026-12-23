@@ -109,6 +109,7 @@
 }
 
 .topEditDoneBtn {
+  /* design-ok: лежить на обкладинці, а не на поверхні теми */
   font-family: inherit !important;
   font-weight: 600 !important;
   font-size: 14px !important;
@@ -130,6 +131,7 @@
 }
 
 .topIconBtnActive {
+  /* design-ok: лежить на обкладинці, а не на поверхні теми */
   background: #ffffff !important;
   color: #1d1a22 !important;
 }
@@ -696,6 +698,7 @@
 }
 
 .coverAction {
+  /* design-ok: лежить на фото */
   background: rgba(255, 255, 255, 0.9) !important;
   color: #1d1a22 !important;
   width: 44px !important;
@@ -703,6 +706,7 @@
 }
 
 .coverAction:hover {
+  /* design-ok: лежить на фото */
   background: #ffffff !important;
 }
 

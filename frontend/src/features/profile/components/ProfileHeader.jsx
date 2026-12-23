@@ -3,7 +3,7 @@ import { CircularProgress, Dialog, DialogContent, TextField } from '@mui/materia
 import CameraAltOutlinedIcon from '@mui/icons-material/CameraAltOutlined'
 import CloseIcon from '@mui/icons-material/Close'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import LinkIcon from '@mui/icons-material/Link'
+import LinkIcon from '@mui/icons-material/LinkOutlined'
 import { formatLocalDate } from '../../../shared/utils/dates'
 import UserAvatar from '../../../shared/components/UserAvatar/UserAvatar'
 import { useFeedback } from '../../../shared/feedback/feedbackContext'

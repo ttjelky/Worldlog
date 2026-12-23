@@ -295,7 +295,6 @@
 
 .option:hover {
   background: color-mix(in srgb, var(--ts-text) 8%, var(--ts-surface));
-  transform: translateY(-1px);
 }
 
 .option:active {
@@ -394,6 +393,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  /* design-ok: значок лежить на прев'ю теми, а не на поверхні вікна */
   background: rgba(255, 255, 255, 0.85);
   color: #1d1a22;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);

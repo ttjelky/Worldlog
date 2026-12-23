@@ -1,7 +1,7 @@
 import AddIcon from '@mui/icons-material/Add'
 import FitScreenIcon from '@mui/icons-material/FitScreenOutlined'
 import RemoveIcon from '@mui/icons-material/Remove'
-import RestartAltIcon from '@mui/icons-material/RestartAlt'
+import RestartAltIcon from '@mui/icons-material/RestartAltOutlined'
 import { ZOOM_MAX, ZOOM_MIN } from './wikiGraphRender'
 import styles from './WikiGraph.module.css'
 

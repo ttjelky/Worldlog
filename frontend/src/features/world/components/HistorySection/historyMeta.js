@@ -1,6 +1,6 @@
 import LocalFireDepartmentIcon from '@mui/icons-material/LocalFireDepartmentOutlined'
 import EmojiEventsIcon from '@mui/icons-material/EmojiEventsOutlined'
-import SportsMmaIcon from '@mui/icons-material/SportsMma'
+import SportsMmaIcon from '@mui/icons-material/SportsMmaOutlined'
 import ConstructionIcon from '@mui/icons-material/ConstructionOutlined'
 import DangerousIcon from '@mui/icons-material/DangerousOutlined'
 import TravelExploreIcon from '@mui/icons-material/TravelExplore'

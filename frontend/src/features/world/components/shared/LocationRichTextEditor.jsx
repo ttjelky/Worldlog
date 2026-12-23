@@ -48,6 +48,8 @@ export default function LocationRichTextEditor({
   bare = false,
   // Додаткові inline-стилі зони редагування (розмір/колір шрифту тощо).
   editableStyle,
+  // Клас меню згадок: воно в порталі й не бачить кольорів вікі.
+  popupClassName = '',
 }) {
   const { data: fetchedLocations = [] } = useLocations(worldId)
   const locations = locationsProp ?? fetchedLocations
@@ -350,7 +352,7 @@ export default function LocationRichTextEditor({
       {showPopup &&
         createPortal(
           <div
-            className={styles.popup}
+            className={`${styles.popup} ${popupClassName}`}
             ref={popupRef}
             style={{
               top: popupPos.top,

@@ -1,5 +1,5 @@
 import { Checkbox, Popover } from '@mui/material'
-import CalendarTodayIcon from '@mui/icons-material/CalendarToday'
+import CalendarTodayIcon from '@mui/icons-material/CalendarTodayOutlined'
 import CheckIcon from '@mui/icons-material/Check'
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
 import { formatLocalDate, todayLocal, tomorrowLocal } from '../../../../shared/utils/dates'

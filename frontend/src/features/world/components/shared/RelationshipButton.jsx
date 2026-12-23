@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Dialog, DialogContent, DialogTitle, IconButton, Tooltip } from '@mui/material'
-import LinkIcon from '@mui/icons-material/Link'
+import LinkIcon from '@mui/icons-material/LinkOutlined'
 import RelationshipList from './RelationshipList'
 import sharedStyles from './section.module.css'
 import styles from './RelationshipList.module.css'

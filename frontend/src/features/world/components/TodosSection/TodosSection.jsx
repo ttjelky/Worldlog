@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import CalendarTodayIcon from '@mui/icons-material/CalendarToday'
+import CalendarTodayIcon from '@mui/icons-material/CalendarTodayOutlined'
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined'
 import { CheckCircleOutline as CheckCircleOutlineIcon } from '../../../../shared/components/PixelIcon/icons'

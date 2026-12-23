@@ -35,7 +35,7 @@
   font-family: inherit;
   font-size: 16px;
   line-height: 1.5;
-  color: #0d0d0f;
+  color: var(--dialog-ink, #1d1a22);
   white-space: pre-wrap;
   overflow-wrap: break-word;
   word-break: break-word;
@@ -66,7 +66,7 @@
   font-size: 16px;
   line-height: 1;
   color: rgba(13, 13, 15, 0.6);
-  background: #fbf8ff;
+  background: var(--dialog-bg, #fbf8ff);
   padding: 0 4px;
   margin-left: -4px;
   pointer-events: none;
@@ -83,7 +83,7 @@
 }
 
 .root:hover .label {
-  color: #0d0d0f;
+  color: var(--dialog-ink, #1d1a22);
 }
 
 .root.focused:hover .label {
@@ -119,7 +119,8 @@
 .popup {
   position: fixed;
   z-index: 99999;
-  background: #fbf8ff;
+  background: var(--dialog-bg, #fbf8ff);
+  color: var(--dialog-ink, #1d1a22);
   border-radius: 20px;
   box-shadow: 0 8px 24px rgba(13, 13, 15, 0.16);
   overflow-y: auto;
@@ -139,21 +140,21 @@
   cursor: pointer;
   font-family: inherit;
   font-size: 14px;
-  color: #1d1a22;
+  color: inherit;
   padding: 8px 10px;
   border-radius: 14px;
 }
 
 .option:hover {
-  background: rgba(29, 26, 34, 0.06);
+  background: color-mix(in srgb, currentColor 6%, transparent);
 }
 
 .optionActive {
-  background: rgba(29, 26, 34, 0.1);
+  background: color-mix(in srgb, currentColor 10%, transparent);
 }
 
 .option svg {
-  color: rgba(29, 26, 34, 0.5);
+  color: var(--dialog-muted, #5f5847);
 }
 
 /* ---------- Темний варіант: редагування прямо на кольоровій картці ----------

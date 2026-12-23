@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Menu, MenuItem } from '@mui/material'
 import SearchIcon from '@mui/icons-material/Search'
-import SwapVertIcon from '@mui/icons-material/SwapVert'
+import SwapVertIcon from '@mui/icons-material/SwapVertOutlined'
 import { SearchField, controls } from '../../../shared/ui'
 import { SORT_OPTIONS } from '../worldsList'
 import styles from './WorldsToolbar.module.css'

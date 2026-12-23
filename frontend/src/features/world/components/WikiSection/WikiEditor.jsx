@@ -5,6 +5,7 @@ import { useFeedback } from '../../../../shared/feedback/feedbackContext'
 import LocationRichTextEditor from '../shared/LocationRichTextEditor'
 import { cleanWikiTitle, INFOBOX_SCHEMAS, PAGE_TYPE_LABELS, PAGE_TYPES } from './wikiSchemas'
 import WikiTypeIcon from './WikiTypeIcon'
+import wikiStyles from '../shared/wikiDialog.module.css'
 import styles from './WikiSection.module.css'
 
 const titleTextStyle = {
@@ -97,6 +98,7 @@ export function WikiEditorLeft({
         </span>
         <div className={styles.titleGrow}>
           <LocationRichTextEditor
+            popupClassName={wikiStyles.wikiDialog}
             bare
             worldId={worldId}
             label="Назва сторінки"
@@ -273,6 +275,7 @@ export function WikiEditorRight({
     <div className={styles.editorRightCol} onKeyDown={onKeyDown}>
       <div className={styles.editorBody}>
         <LocationRichTextEditor
+          popupClassName={wikiStyles.wikiDialog}
           bare
           worldId={worldId}
           label="Зміст сторінки"

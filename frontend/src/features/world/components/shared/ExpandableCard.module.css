@@ -36,8 +36,8 @@
   height: 32px;
   border-radius: 50%;
   border: none;
-  background: #ffffff;
-  color: #1d1a22;
+  background: var(--biome-tile, #ffffff);
+  color: var(--biome-ink, #1d1a22);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -211,6 +211,7 @@
 }
 
 .discardStay {
+  /* design-ok: смуга завжди темна, тож кнопка на ній завжди біла */
   background: #ffffff;
   color: #1d1a22;
 }

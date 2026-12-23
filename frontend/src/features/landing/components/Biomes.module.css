@@ -64,6 +64,7 @@
 }
 
 .blocks button:hover .block {
+  /* design-ok: це намальований блок, що вистрибує, а не кнопка */
   translate: 0 -6px;
 }
 

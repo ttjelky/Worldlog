@@ -1,4 +1,4 @@
-import Globe from '@mui/icons-material/Public'
+import Globe from '@mui/icons-material/PublicOutlined'
 import WorldCard, { WorldGrid } from '../../../shared/components/WorldCard/WorldCard'
 import AccessAction from '../../../shared/components/WorldCard/AccessAction'
 import { useWorldAccess } from '../../../shared/hooks/useWorldAccess'

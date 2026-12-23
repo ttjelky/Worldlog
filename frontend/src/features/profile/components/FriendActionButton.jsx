@@ -1,5 +1,5 @@
 import CheckIcon from '@mui/icons-material/Check'
-import PersonAddIcon from '@mui/icons-material/PersonAddAlt'
+import PersonAddIcon from '@mui/icons-material/PersonAddAltOutlined'
 import { useAuth } from '../../../authContext'
 import { controls } from '../../../shared/ui'
 import { getFriendshipAction } from '../../../shared/utils/friendship'
