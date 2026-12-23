@@ -41,7 +41,6 @@
   position: relative;
   height: 520px;
   border-radius: 16px;
-  border: 1px solid var(--card-border);
   background:
     radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--card-ink, #ffffff) 14%, transparent) 1px, transparent 0) 0 0 / 22px 22px,
     color-mix(in srgb, var(--card-ink, #ffffff) 3%, transparent);
@@ -140,12 +139,10 @@
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 8px;
+  gap: 2px;
   padding: 4px;
-  border-radius: 12px;
-  background: var(--card-tile-hover);
-  backdrop-filter: blur(6px);
-  border: 1px solid var(--card-border-strong);
+  border-radius: 999px;
+  background: var(--card-tile-solid);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
   z-index: 5;
 }
@@ -154,11 +151,6 @@
   display: flex;
   align-items: center;
   gap: 2px;
-}
-
-.controlsGroup + .controlsGroup {
-  padding-left: 8px;
-  border-left: 1px solid var(--card-border-strong);
 }
 
 /* ---------- Легенда ---------- */
@@ -216,21 +208,18 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 40px;
+  height: 40px;
   border: none;
-  border-radius: 8px;
+  border-radius: 50%;
   background: transparent;
   color: var(--card-ink);
-  font-family: inherit;
-  font-size: 18px;
-  line-height: 1;
   cursor: pointer;
   transition: background 0.15s ease;
 }
 
 .ctrlBtn:hover {
-  background: var(--card-tile-hover);
+  background: var(--card-tile-strong);
 }
 
 .ctrlBtn:disabled {

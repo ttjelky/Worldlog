@@ -1,6 +1,6 @@
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import { Star as StarIcon } from '../../../../shared/components/PixelIcon/icons'
+import StarIcon from '@mui/icons-material/Star'
 import { BoardRow } from '../shared/ItemsView'
 import { RowActions } from '../shared/ItemActions'
 import LocationBadgeText from '../shared/LocationBadgeText'

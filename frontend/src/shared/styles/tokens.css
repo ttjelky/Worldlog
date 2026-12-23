@@ -69,7 +69,9 @@
   --r-2xl: 32px;
   --r-pill: 999px;
 
-  /* Типографіка (сучасний UI + характер Minecraft) */
+  /* Типографіка. display (Minecraft Ten) — ЛИШЕ назва світу в шапці сторінки світу
+     й заголовки вікі. accent (Minecraft 1.1) — заголовки сторінок, карток, вікон,
+     назви світів і текст книги вікі. Решта інтерфейсу — ui */
   --font-display: 'Minecraft Ten', 'Inter', sans-serif;
   --font-ui: 'Inter', system-ui, -apple-system, sans-serif;
   --font-accent: 'Minecraft 1.1', 'Inter', sans-serif;

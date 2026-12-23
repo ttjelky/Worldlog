@@ -1,7 +1,7 @@
 .list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -11,7 +11,27 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 56px;
+  min-height: 60px;
+  box-sizing: border-box;
+  padding: 8px 14px;
+  border-radius: 18px;
+  background: var(--card-tile);
+}
+
+/* Рядок сам є плиткою, тож кнопки в ньому на тон темніші */
+.row button:not([class*='primary']) {
+  background: var(--card-tile-strong);
+}
+
+.row button:not([class*='primary']):hover {
+  background: var(--card-accent-soft-hover);
+}
+
+/* Заголовок вікна, а не елемента: шрифт як у назв карток */
+.title.title {
+  font-family: var(--font-accent);
+  font-weight: 400;
+  letter-spacing: 0;
 }
 
 .name {

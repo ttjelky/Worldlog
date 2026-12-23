@@ -1,4 +1,4 @@
-import { ChevronLeft as ChevronLeftIcon } from '../../../../shared/components/PixelIcon/icons'
+import ChevronLeftIcon from '@mui/icons-material/ChevronLeft'
 import { useExpandableCard } from './expandableCardContext'
 import styles from './window.module.css'
 

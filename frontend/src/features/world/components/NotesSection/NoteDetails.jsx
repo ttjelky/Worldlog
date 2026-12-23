@@ -1,10 +1,8 @@
 import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined'
-import {
-  PushPin as PushPinIcon,
-  PushPinOutlined as PushPinOutlinedIcon,
-} from '../../../../shared/components/PixelIcon/icons'
+import PushPinIcon from '@mui/icons-material/PushPin'
+import PushPinOutlinedIcon from '@mui/icons-material/PushPinOutlined'
 import { useFeedback } from '../../../../shared/feedback/feedbackContext'
 import cardStyles from '../shared/section.module.css'
 import ui from '../shared/window.module.css'

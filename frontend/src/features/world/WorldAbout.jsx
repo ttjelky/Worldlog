@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Popover } from '@mui/material'
-import { ContentCopyRounded as ContentCopyRoundedIcon } from '../../shared/components/PixelIcon/icons'
+import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopy'
 import { formatLocalDate } from '../../shared/utils/dates'
 import { useFeedback } from '../../shared/feedback/feedbackContext'
 import styles from './WorldDetail.module.css'

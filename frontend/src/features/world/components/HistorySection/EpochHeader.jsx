@@ -1,6 +1,7 @@
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import { Add as AddIcon, Flag as FlagIcon } from '../../../../shared/components/PixelIcon/icons'
+import AddIcon from '@mui/icons-material/Add'
+import FlagIcon from '@mui/icons-material/FlagOutlined'
 import { MoreMenu } from '../shared/ItemActions'
 import { fmtHistoryDate } from './historyMeta'
 import styles from './HistorySection.module.css'

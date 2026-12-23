@@ -1,8 +1,6 @@
 import { useState } from 'react'
-import {
-  Clear as ClearIcon,
-  Search as SearchIcon,
-} from '../../../../shared/components/PixelIcon/icons'
+import ClearIcon from '@mui/icons-material/Close'
+import SearchIcon from '@mui/icons-material/Search'
 import { PAGE_TYPES, SORT_OPTIONS } from './wikiSchemas'
 import styles from './WikiSection.module.css'
 
@@ -83,7 +81,8 @@ export default function WikiToolbar({
           ))}
           {hasActiveFilters && (
             <button type="button" className={styles.resetChip} onClick={onResetFilters}>
-              Скинути ✕
+              Скинути
+              <ClearIcon sx={{ fontSize: 15 }} />
             </button>
           )}
         </div>

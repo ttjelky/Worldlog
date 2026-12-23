@@ -1,8 +1,8 @@
 import { useRef } from 'react'
-import CheckRoundedIcon from '@mui/icons-material/CheckRounded'
+import CheckRoundedIcon from '@mui/icons-material/Check'
 import DarkModeOutlinedIcon from '@mui/icons-material/DarkModeOutlined'
 import LightModeOutlinedIcon from '@mui/icons-material/LightModeOutlined'
-import RestartAltRoundedIcon from '@mui/icons-material/RestartAltRounded'
+import RestartAltRoundedIcon from '@mui/icons-material/RestartAlt'
 import { WORLD_THEMES, getWorldTheme } from '../../../features/world/themes'
 import styles from './ThemeSelector.module.css'
 

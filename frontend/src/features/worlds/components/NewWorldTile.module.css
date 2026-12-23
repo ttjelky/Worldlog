@@ -46,9 +46,9 @@
 }
 
 .text strong {
-  font-size: 23px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-family: var(--font-accent);
+  font-size: 25px;
+  font-weight: 400;
   line-height: 1.25;
 }
 
@@ -59,7 +59,7 @@
   place-items: center;
   width: 52px;
   height: 52px;
-  border-radius: 18px;
+  border-radius: 50%;
   background: var(--page-accent);
   color: #ffffff;
 }

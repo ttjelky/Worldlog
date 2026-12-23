@@ -1,9 +1,7 @@
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import {
-  PushPin as PushPinIcon,
-  PushPinOutlined as PushPinOutlinedIcon,
-} from '../../../../shared/components/PixelIcon/icons'
+import PushPinIcon from '@mui/icons-material/PushPin'
+import PushPinOutlinedIcon from '@mui/icons-material/PushPinOutlined'
 import { BoardRow } from '../shared/ItemsView'
 import { RowActions } from '../shared/ItemActions'
 import LocationBadgeText from '../shared/LocationBadgeText'

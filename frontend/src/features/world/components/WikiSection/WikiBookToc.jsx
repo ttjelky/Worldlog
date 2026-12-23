@@ -1,3 +1,4 @@
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import WikiToolbar from './WikiToolbar'
 import { PAGE_TYPE_LABELS } from './wikiSchemas'
 import styles from './WikiSection.module.css'
@@ -31,7 +32,8 @@ export function WikiBookCoverPage({
         </p>
         {canEdit && (
           <button type="button" className={styles.coverWriteBtn} onClick={onCreateNew}>
-            ✎ Нова сторінка
+            <EditOutlinedIcon sx={{ fontSize: 18 }} />
+            Нова сторінка
           </button>
         )}
       </div>

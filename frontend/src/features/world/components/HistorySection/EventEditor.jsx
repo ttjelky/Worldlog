@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import {
-  AddPhotoAlternateOutlined as AddPhotoIcon,
-  Close as CloseIcon,
-  Star as StarIcon,
-  StarBorder as StarBorderIcon,
-} from '../../../../shared/components/PixelIcon/icons'
+import AddPhotoIcon from '@mui/icons-material/AddPhotoAlternateOutlined'
+import CloseIcon from '@mui/icons-material/Close'
+import StarIcon from '@mui/icons-material/Star'
+import StarBorderIcon from '@mui/icons-material/StarBorder'
 import { parseMinecraftCoords } from '../../../../shared/utils/minecraft'
 import { todayLocal } from '../../../../shared/utils/dates'
 import EditorForm, { ChoiceChips, RichField, TitleInput } from '../shared/EditorForm'

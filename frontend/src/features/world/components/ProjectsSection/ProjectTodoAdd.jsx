@@ -1,5 +1,5 @@
 import { IconButton } from '@mui/material'
-import { Add as AddIcon } from '../../../../shared/components/PixelIcon/icons'
+import AddIcon from '@mui/icons-material/Add'
 import { priorities, priorityCycle } from './projectMeta'
 import styles from './ProjectsSection.module.css'
 

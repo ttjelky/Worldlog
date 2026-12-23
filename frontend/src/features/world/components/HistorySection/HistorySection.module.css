@@ -124,8 +124,8 @@
   height: 40px;
   border: none;
   border-radius: 50%;
-  background: transparent;
-  color: var(--card-muted);
+  background: var(--card-tile);
+  color: var(--card-ink);
   cursor: pointer;
 }
 

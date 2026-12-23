@@ -7,7 +7,7 @@
   min-width: 0;
   height: 42px;
   padding: 0 14px;
-  border-radius: 16px;
+  border-radius: 999px;
   background: var(--page-surface);
   color: var(--page-ink);
   cursor: text;
@@ -48,8 +48,11 @@
 .field button {
   display: inline-flex;
   flex-shrink: 0;
-  padding: 4px;
-  color: var(--page-muted);
+  padding: 5px;
+  color: var(--page-ink);
+  margin-right: -6px;
+  border-radius: 50%;
+  background: var(--page-tint);
 }
 
 .large {
@@ -58,7 +61,7 @@
   max-width: 720px;
   height: 56px;
   padding: 0 20px;
-  border-radius: 20px;
+  border-radius: 999px;
 }
 
 .large input {

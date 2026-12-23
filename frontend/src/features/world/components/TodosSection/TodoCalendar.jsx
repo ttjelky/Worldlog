@@ -1,8 +1,6 @@
 import { useMemo } from 'react'
-import {
-  ChevronLeft as ChevronLeftIcon,
-  ChevronRight as ChevronRightIcon,
-} from '../../../../shared/components/PixelIcon/icons'
+import ChevronLeftIcon from '@mui/icons-material/ChevronLeft'
+import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import { todayLocal, toLocalISODate } from '../../../../shared/utils/dates'
 import { addMonths, monthLabel, startOfMonth, WEEKDAYS } from './todoMeta'
 import styles from './TodosSection.module.css'

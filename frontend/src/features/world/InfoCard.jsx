@@ -11,10 +11,8 @@ import {
 } from '@mui/material'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import {
-  GroupOutlined as GroupOutlinedIcon,
-  PhotoCameraOutlined as PhotoCameraOutlinedIcon,
-} from '../../shared/components/PixelIcon/icons'
+import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined'
+import PhotoCameraOutlinedIcon from '@mui/icons-material/PhotoCameraOutlined'
 import api from '../../api'
 import { queryKeys } from '../../shared/api/queryKeys'
 import { parseLocalDate } from '../../shared/utils/dates'

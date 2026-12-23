@@ -1,14 +1,12 @@
-import {
-  Place as PlaceIcon,
-  Person as PersonIcon,
-  Groups as GroupsIcon,
-  AccountBalance as AccountBalanceIcon,
-  Public as PublicIcon,
-  Extension as ExtensionIcon,
-  Event as EventIcon,
-  Security as SecurityIcon,
-  Description as DescriptionIcon,
-} from '../../../../shared/components/PixelIcon/icons'
+import PlaceIcon from '@mui/icons-material/PlaceOutlined'
+import PersonIcon from '@mui/icons-material/PersonOutlined'
+import GroupsIcon from '@mui/icons-material/GroupsOutlined'
+import AccountBalanceIcon from '@mui/icons-material/AccountBalanceOutlined'
+import PublicIcon from '@mui/icons-material/Public'
+import ExtensionIcon from '@mui/icons-material/ExtensionOutlined'
+import EventIcon from '@mui/icons-material/EventOutlined'
+import SecurityIcon from '@mui/icons-material/ShieldOutlined'
+import DescriptionIcon from '@mui/icons-material/DescriptionOutlined'
 
 export const PAGE_TYPES = [
   ['location', 'Локація', PlaceIcon],

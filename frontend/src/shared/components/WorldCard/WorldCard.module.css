@@ -44,9 +44,9 @@
 }
 
 .name {
-  font-size: 23px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-family: var(--font-accent);
+  font-size: 25px;
+  font-weight: 400;
   line-height: 1.25;
   overflow-wrap: anywhere;
 }

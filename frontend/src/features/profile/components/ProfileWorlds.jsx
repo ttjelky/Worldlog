@@ -1,4 +1,4 @@
-import { Globe } from '../../../shared/components/PixelIcon/icons'
+import Globe from '@mui/icons-material/Public'
 import WorldCard, { WorldGrid } from '../../../shared/components/WorldCard/WorldCard'
 import AccessAction from '../../../shared/components/WorldCard/AccessAction'
 import { useWorldAccess } from '../../../shared/hooks/useWorldAccess'

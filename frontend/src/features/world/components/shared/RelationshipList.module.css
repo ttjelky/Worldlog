@@ -25,26 +25,30 @@
 }
 
 .addBtn {
-  margin-top: 4px !important;
-  padding-left: 4px !important;
+  margin-top: 8px !important;
   font-size: 13.5px !important;
   text-transform: none !important;
+  padding: 8px 18px 8px 14px !important;
 }
 
 .cardVariant .addBtn {
-  color: var(--card-muted) !important;
+  color: var(--card-ink) !important;
+  background: var(--card-tile) !important;
 }
 
 .cardVariant .addBtn:hover {
   color: var(--card-ink) !important;
+  background: var(--card-tile-hover) !important;
 }
 
 .dialogVariant .addBtn {
-  color: rgba(29, 26, 34, 0.75) !important;
+  color: #1d1a22 !important;
+  background: rgba(29, 26, 34, 0.08) !important;
 }
 
 .dialogVariant .addBtn:hover {
   color: #0d0d0f !important;
+  background: rgba(29, 26, 34, 0.14) !important;
 }
 
 .relList {
@@ -150,25 +154,29 @@
 }
 
 .relDelete {
-  padding: 4px !important;
+  width: 36px;
+  height: 36px;
 }
 
 .cardVariant .relDelete {
-  color: var(--card-muted) !important;
+  color: var(--card-ink) !important;
+  /* Рядок сам лежить на --card-tile, тож кнопці треба тон на щабель вище */
+  background: color-mix(in srgb, var(--card-ink) 10%, transparent) !important;
 }
 
 .cardVariant .relDelete:hover {
   color: var(--card-ink) !important;
-  background: var(--card-tile) !important;
+  background: color-mix(in srgb, var(--card-ink) 18%, transparent) !important;
 }
 
 .dialogVariant .relDelete {
-  color: rgba(29, 26, 34, 0.55) !important;
+  color: #1d1a22 !important;
+  background: rgba(29, 26, 34, 0.08) !important;
 }
 
 .dialogVariant .relDelete:hover {
   color: #1d1a22 !important;
-  background: rgba(29, 26, 34, 0.1) !important;
+  background: rgba(29, 26, 34, 0.14) !important;
 }
 
 .dialogTitle {

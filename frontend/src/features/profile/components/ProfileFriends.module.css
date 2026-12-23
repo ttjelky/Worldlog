@@ -24,7 +24,7 @@
 }
 
 .friend:hover .avatar {
-  transform: translateY(-3px);
+  filter: brightness(0.94);
 }
 
 .name {
@@ -42,9 +42,13 @@
 
 .more {
   align-self: center;
-  padding: 0 8px;
-  color: var(--page-muted);
+  padding: 0 16px;
+  color: var(--page-ink);
   font-size: 14.5px;
+  min-height: 40px;
+  border-radius: 999px;
+  background: var(--page-tint);
+  font-weight: 600;
 }
 
 @media (max-width: 600px) {

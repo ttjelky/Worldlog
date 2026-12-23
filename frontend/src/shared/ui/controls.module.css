@@ -1,4 +1,5 @@
-/* Кнопки застосунку: одна помітна дія на блок, решта тихі */
+/* Кнопки застосунку: одна помітна дія на блок, решта тихі.
+   Усі — пігулки або кола з підкладкою й без обводки, щоб сусідні кнопки не відрізнялись */
 .primary,
 .quiet,
 .icon {
@@ -28,27 +29,26 @@
   background: color-mix(in srgb, var(--button-bg, var(--page-accent)) 86%, black);
 }
 
-.quiet {
-  padding: 0 12px;
-  border-radius: 14px;
-  color: var(--page-muted);
-}
-
-.quiet:hover {
+.quiet,
+.icon {
+  border-radius: 999px;
   background: var(--page-tint);
   color: var(--page-ink);
+}
+
+.quiet {
+  padding: 0 16px;
 }
 
 .icon {
   width: 40px;
   flex-shrink: 0;
-  border-radius: 14px;
-  color: var(--page-muted);
 }
 
-.icon:hover {
-  background: var(--page-tint);
-  color: var(--page-ink);
+.quiet:hover,
+.icon:hover,
+.icon[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--page-ink) 16%, transparent);
 }
 
 .primary:active,

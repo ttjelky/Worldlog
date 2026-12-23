@@ -13,13 +13,13 @@
 .buttons {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
   margin-top: 20px;
 }
 
 .buttons button {
   min-height: 46px;
-  border-radius: 16px;
+  border-radius: 999px;
   font-size: 15px;
   font-weight: 600;
   transition: background 0.15s ease;
@@ -35,10 +35,11 @@
 
 .danger {
   color: #a3211b;
+  background: rgba(163, 33, 27, 0.1);
 }
 
 .danger:hover {
-  background: rgba(163, 33, 27, 0.1);
+  background: rgba(163, 33, 27, 0.17);
 }
 
 .fields {
@@ -90,7 +91,7 @@
 }
 
 .dialogPaper :global(.MuiDialogTitle-root) {
-  font-family: 'Minecraft 1.1', 'Inter', sans-serif !important;
+  font-family: var(--font-accent) !important;
   font-size: clamp(20px, 2.4vw, 26px) !important;
   font-weight: 400 !important;
   padding: 22px 26px 18px !important;

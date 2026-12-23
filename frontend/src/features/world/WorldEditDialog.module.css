@@ -46,7 +46,7 @@
 
 .title {
   margin: 0;
-  font-family: 'Minecraft 1.1', 'Inter', sans-serif;
+  font-family: var(--font-accent);
   font-size: clamp(20px, 2.4vw, 26px);
   font-weight: 400;
   line-height: 1.15;
@@ -59,10 +59,11 @@
   flex-shrink: 0;
   min-width: 40px;
   min-height: 40px;
+  background: color-mix(in srgb, var(--dialog-ink, #1d1a22) 8%, transparent) !important;
 }
 
 .closeBtn:hover {
-  background: color-mix(in srgb, var(--dialog-ink, #1d1a22) 8%, transparent) !important;
+  background: color-mix(in srgb, var(--dialog-ink, #1d1a22) 14%, transparent) !important;
 }
 
 /* ---------- Two-Column Body ---------- */
@@ -92,9 +93,9 @@
   gap: 11px;
   width: 100%;
   min-height: 44px;
-  padding: 10px 14px;
+  padding: 10px 16px;
   border: none;
-  border-radius: 14px;
+  border-radius: 999px;
   background: transparent;
   color: var(--dialog-muted, #5f5847);
   font-family: inherit;
@@ -391,17 +392,16 @@
   position: relative;
   aspect-ratio: 16 / 9;
   padding: 0;
-  border: 2px solid transparent;
+  border: none;
   border-radius: 14px;
   overflow: hidden;
   background: color-mix(in srgb, var(--dialog-ink, #1d1a22) 8%, transparent);
   cursor: pointer;
-  transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+  transition: box-shadow 140ms ease, filter 140ms ease;
 }
 
 .stockThumb:hover {
-  transform: translateY(-1px);
-  border-color: color-mix(in srgb, var(--accent, #a63c39) 60%, transparent);
+  filter: brightness(0.94);
 }
 
 .stockThumb:focus-visible {
@@ -410,8 +410,7 @@
 }
 
 .stockThumb[aria-pressed='true'] {
-  border-color: var(--accent, #a63c39);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #a63c39) 26%, transparent);
+  box-shadow: 0 0 0 2px var(--dialog-tile, #ffffff), 0 0 0 5px var(--accent, #a63c39);
 }
 
 .stockThumbImg {
@@ -550,10 +549,6 @@
   .navTab,
   .stockThumb {
     transition: none !important;
-  }
-
-  .stockThumb:hover {
-    transform: none;
   }
 }
 

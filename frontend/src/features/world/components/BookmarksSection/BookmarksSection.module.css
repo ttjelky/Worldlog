@@ -19,7 +19,7 @@
   align-items: center;
   gap: 6px;
   padding: 10px 12px;
-  border-radius: 16px;
+  border-radius: 18px;
   background: var(--card-tile);
   cursor: pointer;
   transition:
@@ -56,7 +56,7 @@
 
 .bookmarkTitle {
   font-weight: 600;
-  font-size: 18px;
+  font-size: 15.5px;
   color: var(--card-ink);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -83,7 +83,7 @@
 }
 
 .bookmarkUrl {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--card-subtle);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -98,21 +98,23 @@
 
 .rowActions {
   display: flex;
-  gap: 0;
+  gap: 4px;
   flex-shrink: 0;
 }
 
 .rowActions :global(.MuiIconButton-root) {
-  color: var(--card-muted);
-  padding: 4px;
+  color: var(--card-ink);
+  width: 36px;
+  height: 36px;
+  background: var(--card-tile-strong);
 }
 
 .rowActions :global(.MuiIconButton-root:hover) {
-  background: var(--card-tile);
+  background: var(--card-accent-soft-hover);
 }
 
 .bookmarkItem:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.7);
+  outline: 2px solid var(--card-ink);
   outline-offset: 1px;
 }
 
@@ -134,19 +136,20 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 12px 14px;
-  border-radius: 16px;
+  padding: 0 16px;
+  border-radius: 999px;
   border: none;
   background: var(--card-tile);
-  color: var(--card-muted);
+  color: var(--card-ink);
   font-family: inherit;
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
   transition:
     background 0.15s ease,
     color 0.15s ease,
     border-radius 0.25s ease-out;
+  min-height: 40px;
 }
 
 .sortChip:hover {
@@ -156,7 +159,6 @@
 
 .sortChipActive {
   background: var(--accent);
-  border-radius: 26px;
   color: #ffffff;
 }
 
@@ -173,16 +175,17 @@
 }
 
 .deleteBrokenBtn {
-  padding: 12px 14px;
-  border-radius: 16px;
+  padding: 0 16px;
+  border-radius: 999px;
   border: none;
   background: rgba(255, 138, 128, 0.25);
   color: #ffb3ab;
   font-family: inherit;
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
+  min-height: 40px;
 }
 
 .deleteBrokenBtn:hover {

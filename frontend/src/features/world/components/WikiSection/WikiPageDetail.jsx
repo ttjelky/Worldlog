@@ -1,9 +1,7 @@
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import {
-  ArrowBack as ArrowBackIcon,
-  Description as DescriptionIcon,
-} from '../../../../shared/components/PixelIcon/icons'
+import ArrowBackIcon from '@mui/icons-material/ArrowBack'
+import DescriptionIcon from '@mui/icons-material/DescriptionOutlined'
 import RelationshipList from '../shared/RelationshipList'
 import MarkdownText from '../shared/MarkdownText'
 import { useLocations } from '../shared/locationData'
@@ -257,7 +255,8 @@ export function WikiPageDetailRight({
           <p className={styles.bookEmptyText}>Ця сторінка ще порожня…</p>
           {canEdit && (
             <button type="button" className={styles.bookLinkBtn} onClick={() => onEdit(page)}>
-              ✎ Додати текст
+              <EditOutlinedIcon sx={{ fontSize: 18 }} />
+              Додати текст
             </button>
           )}
         </div>

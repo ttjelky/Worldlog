@@ -1,10 +1,8 @@
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
-import {
-  ArrowUpward as ArrowUpwardIcon,
-  Check as CheckIcon,
-  Close as CloseIcon,
-  FolderOutlined as FolderOutlinedIcon,
-} from '../../../../shared/components/PixelIcon/icons'
+import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward'
+import CheckIcon from '@mui/icons-material/Check'
+import CloseIcon from '@mui/icons-material/Close'
+import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined'
 import cardStyles from '../shared/section.module.css'
 import ui from '../shared/window.module.css'
 import { ItemFooter } from '../shared/ItemActions'

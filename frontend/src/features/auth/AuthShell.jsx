@@ -12,7 +12,7 @@ export default function AuthShell({ scene, title, children, footer }) {
       <span className={styles.orb} aria-hidden="true" />
       <Scene time={scene} built={settled ? EVERYTHING : []} className={styles.scene} />
       <Link to="/" className={styles.logo} aria-label="WorldLog, на головну">
-        <Logo size="sm" plain />
+        <Logo size="sm" />
       </Link>
       <main id="main-content" className={styles.panel}>
         <h1>{title}</h1>

@@ -1,6 +1,7 @@
+import InventoryIcon from '@mui/icons-material/Inventory2Outlined'
 import styles from './Section.module.css'
 
-/** Розділ сторінки: піксельна іконка, заголовок Minecraft 1.1 і дії праворуч. */
+/** Розділ сторінки: іконка, заголовок Minecraft 1.1 і дії праворуч. */
 export function Section({ id, icon: Icon, title, actions, children }) {
   return (
     <section id={id} className={styles.section} aria-label={title}>
@@ -8,7 +9,7 @@ export function Section({ id, icon: Icon, title, actions, children }) {
         <h2 className={styles.title}>
           {Icon && (
             <span className={styles.icon} aria-hidden="true">
-              <Icon size={20} />
+              <Icon />
             </span>
           )}
           {title}
@@ -24,7 +25,7 @@ export function Section({ id, icon: Icon, title, actions, children }) {
 export function EmptyNote({ children, action }) {
   return (
     <div className={styles.empty}>
-      <span className={styles.chest} aria-hidden="true" />
+      <InventoryIcon fontSize="small" className={styles.chest} aria-hidden="true" />
       <p>{children}</p>
       {action}
     </div>

@@ -13,6 +13,7 @@ function toVars({ bg, ink, accent, isDark = false }) {
     '--page-accent': accent,
     // На темних біомах сам акцент затемний для тексту й іконок
     '--page-accent-ink': isDark ? `color-mix(in srgb, ${accent} 45%, white)` : accent,
+    '--tile-base': isDark ? '#2b2b31' : '#ffffff',
     '--page-surface': isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 255, 255, 0.6)',
     '--page-surface-hover': isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(255, 255, 255, 0.88)',
     colorScheme: isDark ? 'dark' : 'light',

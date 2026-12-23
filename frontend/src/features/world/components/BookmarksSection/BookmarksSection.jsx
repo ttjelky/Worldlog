@@ -11,13 +11,11 @@ import {
 } from '@mui/material'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import {
-  ContentCopy as ContentCopyIcon,
-  PushPin as PushPinIcon,
-  PushPinOutlined as PushPinOutlinedIcon,
-  Search as SearchIcon,
-  BookmarkBorder as BookmarkBorderIcon,
-} from '../../../../shared/components/PixelIcon/icons'
+import ContentCopyIcon from '@mui/icons-material/ContentCopy'
+import PushPinIcon from '@mui/icons-material/PushPin'
+import PushPinOutlinedIcon from '@mui/icons-material/PushPinOutlined'
+import SearchIcon from '@mui/icons-material/Search'
+import { BookmarkBorder as BookmarkBorderIcon } from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import { useExpandableCard } from '../shared/expandableCardContext'

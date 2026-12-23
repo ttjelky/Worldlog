@@ -8,7 +8,7 @@ export default function Hero({ loggedIn, onStart }) {
     <section className={styles.hero} id="top" aria-label="WorldLog">
       <span className={styles.sun} aria-hidden="true" />
       <header className={styles.header}>
-        <Logo size="sm" plain />
+        <Logo size="sm" />
         <Link to={loggedIn ? '/app' : '/login'}>{loggedIn ? 'Мої світи' : 'Увійти'}</Link>
       </header>
       <div className={styles.copy}>

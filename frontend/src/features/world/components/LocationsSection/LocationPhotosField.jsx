@@ -1,8 +1,6 @@
 import { useRef, useState } from 'react'
-import {
-  AddPhotoAlternateOutlined as AddPhotoIcon,
-  Close as CloseIcon,
-} from '../../../../shared/components/PixelIcon/icons'
+import AddPhotoIcon from '@mui/icons-material/AddPhotoAlternateOutlined'
+import CloseIcon from '@mui/icons-material/Close'
 import ui from '../shared/window.module.css'
 import { MAX_LOCATION_PHOTOS } from './locationMeta'
 import styles from './LocationsSection.module.css'

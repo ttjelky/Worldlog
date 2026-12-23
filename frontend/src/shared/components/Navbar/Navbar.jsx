@@ -12,7 +12,7 @@ export default function Navbar({ onHero = false }) {
     <nav className={`${styles.navbar} ${onHero ? styles.onHero : ''}`} aria-label="Головне меню">
       <div className={styles.inner}>
         <Link to="/app" className={styles.logo} aria-label="WorldLog, на головну">
-          <Logo size="sm" plain />
+          <Logo size="sm" />
         </Link>
         <NavLink to="/app" end className={styles.link}>
           Світи

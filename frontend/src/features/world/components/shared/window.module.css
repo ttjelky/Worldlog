@@ -72,19 +72,20 @@
 
 .chipMore {
   min-height: 32px;
-  padding: 0 10px;
+  padding: 0 12px;
   border: none;
-  background: none;
+  background: var(--card-tile);
   color: var(--card-muted);
   font: inherit;
   font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
+  border-radius: 999px;
 }
 
 .chipMore:hover {
+  background: var(--card-tile-strong);
   color: var(--card-ink);
-  text-decoration: underline;
 }
 
 button.chip {
@@ -322,7 +323,7 @@ button.chip:hover {
   min-height: 44px;
   box-sizing: border-box;
   padding: 10px 14px;
-  border: 1px solid var(--card-border-strong);
+  border: 1px solid transparent;
   border-radius: 14px;
   background: var(--card-tile);
   color: var(--card-ink);
@@ -575,7 +576,7 @@ textarea.input {
   min-height: 44px;
   max-width: 220px;
   padding: 0 38px 0 16px;
-  border: 1px solid var(--card-border-strong);
+  border: 1px solid transparent;
   border-radius: 999px;
   appearance: none;
   background-color: var(--card-tile);
@@ -676,7 +677,7 @@ textarea.input {
   z-index: 2;
   display: inline-flex;
   align-items: center;
-  border-radius: 12px;
+  border-radius: 999px;
   background: var(--card-tile-solid);
   opacity: 0;
   transition: opacity 0.12s ease;
@@ -690,7 +691,7 @@ textarea.input {
 .actions button {
   width: 36px;
   height: 36px;
-  border-radius: 10px;
+  border-radius: 50%;
   color: var(--card-ink);
 }
 
@@ -840,10 +841,10 @@ textarea.input {
   align-items: center;
   gap: 6px;
   min-height: 40px;
-  padding: 0 12px;
+  padding: 0 14px 0 10px;
   border: none;
   border-radius: 999px;
-  background: none;
+  background: var(--card-tile);
   color: var(--card-muted);
   font: inherit;
   font-size: 14px;
@@ -852,7 +853,7 @@ textarea.input {
 }
 
 .fold:hover {
-  background: var(--card-tile);
+  background: var(--card-tile-strong);
   color: var(--card-ink);
 }
 

@@ -58,12 +58,10 @@
 
 .title {
   max-width: 20ch;
-  font-family: var(--font-display);
+  font-family: var(--font-accent);
   font-size: clamp(36px, 5vw, 68px);
   font-weight: 400;
-  letter-spacing: 0.01em;
-  /* Запас на крапки Ї та дужку Й у дворядкових назвах */
-  line-height: 1.45;
+  line-height: 1.2;
   overflow-wrap: anywhere;
   text-wrap: balance;
 }

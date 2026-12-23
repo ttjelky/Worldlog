@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { IconButton, Menu, MenuItem, Tooltip, useMediaQuery } from '@mui/material'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import { MoreHoriz as MoreHorizIcon } from '../../../../shared/components/PixelIcon/icons'
+import MoreHorizIcon from '@mui/icons-material/MoreHoriz'
 import styles from './window.module.css'
 
 // Дія: { label, icon, onClick, danger, disabled }

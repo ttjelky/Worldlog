@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import ContentCopyIcon from '@mui/icons-material/ContentCopy'
-import {
-  ChevronLeft as ChevronLeftIcon,
-  ChevronRight as ChevronRightIcon,
-  Close as CloseIcon,
-  PlaceOutlined as PlaceOutlinedIcon,
-  LocationOn as LocationOnIcon,
-} from '../../../../shared/components/PixelIcon/icons'
+import ChevronLeftIcon from '@mui/icons-material/ChevronLeft'
+import ChevronRightIcon from '@mui/icons-material/ChevronRight'
+import CloseIcon from '@mui/icons-material/Close'
+import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined'
+import LocationOnIcon from '@mui/icons-material/PlaceOutlined'
 import { useFeedback } from '../../../../shared/feedback/feedbackContext'
 import {
   formatCoordsText,

@@ -103,8 +103,8 @@
 
 .groupLabel {
   padding: 10px 12px 4px;
-  font-family: var(--font-accent);
   font-size: 13px;
+  font-weight: 600;
   color: var(--wl-ink-subtle);
 }
 

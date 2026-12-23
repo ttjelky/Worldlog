@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { OpenInNew as OpenInNewIcon } from '../../../../shared/components/PixelIcon/icons'
+import OpenInNewIcon from '@mui/icons-material/OpenInNew'
 
 export default function Favicon({ domain }) {
   const [stage, setStage] = useState(0)

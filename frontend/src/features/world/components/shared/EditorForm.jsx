@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Add as AddIcon } from '../../../../shared/components/PixelIcon/icons'
+import AddIcon from '@mui/icons-material/Add'
 import { useUnsavedGuard } from './expandableCardContext'
 import LocationRichTextEditor from './LocationRichTextEditor'
 import cardStyles from './section.module.css'

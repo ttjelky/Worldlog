@@ -3,14 +3,14 @@
   gap: 4px;
   margin-bottom: 12px;
   padding: 4px;
-  border-radius: 16px;
+  border-radius: 999px;
   background: rgba(31, 41, 21, 0.07);
 }
 
 .roles button {
   flex: 1;
   min-height: 40px;
-  border-radius: 12px;
+  border-radius: 999px;
   font-size: 14px;
   font-weight: 600;
 }

@@ -1,9 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  PushPin as PushPinIcon,
-  StickyNote2Outlined as StickyNote2OutlinedIcon,
-} from '../../../../shared/components/PixelIcon/icons'
+import PushPinIcon from '@mui/icons-material/PushPin'
+import { StickyNote2Outlined as StickyNote2OutlinedIcon } from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import SectionHeading, { SectionAddButton, SectionExpandButton } from '../shared/SectionHeading'

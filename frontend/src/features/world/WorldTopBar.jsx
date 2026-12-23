@@ -1,6 +1,6 @@
 import { Button, IconButton, Tooltip } from '@mui/material'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
-import CheckRoundedIcon from '@mui/icons-material/CheckRounded'
+import CheckRoundedIcon from '@mui/icons-material/Check'
 import RestartAltIcon from '@mui/icons-material/RestartAlt'
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined'
 import ShareOutlinedIcon from '@mui/icons-material/ShareOutlined'

@@ -6,19 +6,17 @@ import CloseIcon from '@mui/icons-material/Close'
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
 import api from '../../../api'
 import { queryKeys } from '../../api/queryKeys'
-import {
-  Book,
-  CheckCircleOutline as CheckCircle,
-  History as Clock,
-  Folder,
-  Globe,
-  Group,
-  StickyNote2Outlined as Note,
-  Person,
-  Place,
-  Add,
-  Star,
-} from '../PixelIcon/icons'
+import Book from '@mui/icons-material/MenuBookOutlined'
+import CheckCircle from '@mui/icons-material/CheckCircleOutline'
+import Clock from '@mui/icons-material/History'
+import Folder from '@mui/icons-material/FolderOutlined'
+import Globe from '@mui/icons-material/Public'
+import Group from '@mui/icons-material/GroupOutlined'
+import Note from '@mui/icons-material/StickyNote2Outlined'
+import Person from '@mui/icons-material/PersonOutlined'
+import Place from '@mui/icons-material/PlaceOutlined'
+import Add from '@mui/icons-material/Add'
+import Star from '@mui/icons-material/Star'
 import { getWorldTheme } from '../../../features/world/themes'
 import UserAvatar from '../UserAvatar/UserAvatar'
 import styles from './CommandSearch.module.css'

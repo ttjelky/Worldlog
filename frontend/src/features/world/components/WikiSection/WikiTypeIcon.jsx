@@ -1,4 +1,4 @@
-import { Description as DescriptionIcon } from '../../../../shared/components/PixelIcon/icons'
+import DescriptionIcon from '@mui/icons-material/DescriptionOutlined'
 import { PAGE_TYPE_ICONS } from './wikiSchemas'
 
 export default function WikiTypeIcon({ type, fontSize = 20 }) {

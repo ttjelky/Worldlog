@@ -52,12 +52,15 @@
   background: currentColor;
 }
 
+/* Пошук, сповіщення й профіль лежать на одній спільній підкладці на всіх сторінках */
 .tools {
   display: flex;
   align-items: center;
   gap: 2px;
   margin-left: auto;
-  margin-right: -6px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 9%, transparent);
 }
 
 .tool {
@@ -66,7 +69,7 @@
   justify-content: center;
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: 999px;
   color: inherit;
   transition: background 0.15s ease;
 }
@@ -91,18 +94,12 @@
   box-shadow: var(--wl-shadow-dialog) !important;
 }
 
-/* Поверх обкладинки світу: один спільний фон, щоб іконки читались на будь-якій картинці */
-.overCover {
-  margin-right: 0;
-  padding: 0 4px;
-  border-radius: 999px;
+/* Поверх обкладинки підкладка темна, щоб іконки читались на будь-якій картинці */
+.onHero .tools,
+.tools.overCover {
   background: rgba(14, 18, 26, 0.5);
   color: #ffffff;
   backdrop-filter: blur(12px);
-}
-
-.overCover .tool {
-  border-radius: 999px;
 }
 
 @media (max-width: 480px) {

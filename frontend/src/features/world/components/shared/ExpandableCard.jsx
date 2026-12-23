@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import {
-  Close as CloseIcon,
-  OpenInFull as OpenInFullIcon,
-} from '../../../../shared/components/PixelIcon/icons'
+import CloseIcon from '@mui/icons-material/Close'
+import OpenInFullIcon from '@mui/icons-material/OpenInFull'
 import {
   hasMuiModalOpen,
   isTopModal,

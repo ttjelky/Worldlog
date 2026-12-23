@@ -1,4 +1,5 @@
 import UserAvatar from '../components/UserAvatar/UserAvatar'
+import CloseIcon from '@mui/icons-material/Close'
 import { useNotifications } from './notificationContext'
 import styles from './ToastNotification.module.css'
 
@@ -82,7 +83,7 @@ function ToastItem({ toast, onDismiss, onClick }) {
         aria-label="Закрити"
         type="button"
       >
-        ×
+        <CloseIcon sx={{ fontSize: 18 }} />
       </button>
     </div>
   )

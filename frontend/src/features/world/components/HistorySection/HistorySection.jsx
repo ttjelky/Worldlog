@@ -1,11 +1,9 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import DownloadIcon from '@mui/icons-material/FileDownloadOutlined'
-import {
-  Add as AddIcon,
-  History as HistoryIcon,
-  Star as StarIcon,
-} from '../../../../shared/components/PixelIcon/icons'
+import AddIcon from '@mui/icons-material/Add'
+import StarIcon from '@mui/icons-material/Star'
+import { History as HistoryIcon } from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import { useUndo } from '../../../../shared/undo/undoContext'

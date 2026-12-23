@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
-import { AddPhotoAlternate as AddPhotoIcon } from '../../../../shared/components/PixelIcon/icons'
+import AddPhotoIcon from '@mui/icons-material/AddPhotoAlternateOutlined'
 import cardStyles from '../shared/section.module.css'
 import ui from '../shared/window.module.css'
 import { ItemFooter } from '../shared/ItemActions'

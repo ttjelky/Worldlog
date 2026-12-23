@@ -1,7 +1,7 @@
 import { Checkbox } from '@mui/material'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import { DragIndicator as DragIndicatorIcon } from '../../../../shared/components/PixelIcon/icons'
+import DragIndicatorIcon from '@mui/icons-material/DragIndicator'
 import { formatLocalDate, isOverdueDate } from '../../../../shared/utils/dates'
 import { RowActions } from '../shared/ItemActions'
 import LocationBadgeText from '../shared/LocationBadgeText'

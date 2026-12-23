@@ -1,6 +1,6 @@
 import { Children, useState } from 'react'
 import TuneIcon from '@mui/icons-material/Tune'
-import { Search as SearchIcon } from '../../../../shared/components/PixelIcon/icons'
+import SearchIcon from '@mui/icons-material/Search'
 import styles from './window.module.css'
 
 // Пошук завжди на виду. Один фільтр стоїть поруч, кілька сховані за кнопкою;

@@ -172,7 +172,7 @@
 }
 
 .sectionTitle {
-  font-family: 'Minecraft 1.1', 'Inter', sans-serif;
+  font-family: var(--font-accent);
   font-weight: 400;
   font-size: clamp(19px, 1.8vw, 23px);
   letter-spacing: 0.01em;
@@ -273,8 +273,8 @@
 .wideSearch {
   width: 100%;
   box-sizing: border-box;
-  border: 1px solid var(--card-border);
-  border-radius: 16px;
+  border: 1px solid transparent;
+  border-radius: 999px;
   background: var(--card-tile);
   color: var(--card-ink);
   font-family: inherit;
@@ -291,7 +291,6 @@
 
 .wideSearch:hover {
   background: var(--card-tile-hover);
-  border-color: var(--card-border-strong);
 }
 
 .wideSearch:focus {
@@ -514,7 +513,7 @@
 }
 
 .dialogPaper :global(.MuiDialogTitle-root) {
-  font-family: 'Minecraft 1.1', 'Inter', sans-serif !important;
+  font-family: var(--font-accent) !important;
   font-size: clamp(20px, 2.4vw, 26px) !important;
   font-weight: 400 !important;
   letter-spacing: 0 !important;

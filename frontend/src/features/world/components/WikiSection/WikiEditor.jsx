@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import AddIcon from '@mui/icons-material/Add'
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import { useFeedback } from '../../../../shared/feedback/feedbackContext'
 import LocationRichTextEditor from '../shared/LocationRichTextEditor'
 import { cleanWikiTitle, INFOBOX_SCHEMAS, PAGE_TYPE_LABELS, PAGE_TYPES } from './wikiSchemas'
@@ -6,7 +8,7 @@ import WikiTypeIcon from './WikiTypeIcon'
 import styles from './WikiSection.module.css'
 
 const titleTextStyle = {
-  fontFamily: "'Minecraft Ten', 'Inter', sans-serif",
+  fontFamily: 'var(--font-display)',
   fontSize: 'clamp(22px, 2.4vw, 32px)',
   fontWeight: 400,
   letterSpacing: '0.02em',
@@ -15,7 +17,7 @@ const titleTextStyle = {
 }
 
 const contentTextStyle = {
-  fontFamily: "'Minecraft 1.1', 'Inter', sans-serif",
+  fontFamily: 'var(--font-accent)',
   fontSize: 'clamp(15px, 1.35vw, 20px)',
   lineHeight: 1.65,
   color: '#7B583D',
@@ -85,7 +87,8 @@ export function WikiEditorLeft({
   return (
     <div className={styles.editorCol} onKeyDown={onKeyDown}>
       <div className={styles.editorBadge}>
-        {isNew ? '✎ Новий запис у книзі' : '✎ Редагування запису'}
+        <EditOutlinedIcon sx={{ fontSize: 18 }} />
+        {isNew ? 'Новий запис у книзі' : 'Редагування запису'}
       </div>
 
       <div className={styles.titleRow}>
@@ -136,7 +139,8 @@ export function WikiEditorLeft({
           className={styles.cancelBtn}
           onClick={() => coverRef.current?.click()}
         >
-          {shownCover ? 'Змінити ілюстрацію' : '+ Додати ілюстрацію'}
+          {!shownCover && <AddIcon sx={{ fontSize: 18 }} />}
+          {shownCover ? 'Змінити ілюстрацію' : 'Додати ілюстрацію'}
         </button>
       </div>
 

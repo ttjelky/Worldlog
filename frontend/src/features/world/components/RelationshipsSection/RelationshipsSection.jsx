@@ -151,7 +151,7 @@ export default function RelationshipsSection({
                     size="small"
                     aria-label="Видалити зв'язок"
                     onClick={() => deleteRel(r)}
-                    sx={{ color: 'var(--card-muted)' }}
+                    sx={{ color: 'var(--card-ink)', background: 'var(--card-tile-strong)' }}
                   >
                     <DeleteOutlinedIcon fontSize="small" />
                   </IconButton>

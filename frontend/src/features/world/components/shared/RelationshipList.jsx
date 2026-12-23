@@ -11,7 +11,7 @@ import {
   TextField,
 } from '@mui/material'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
-import { Add as AddIcon } from '../../../../shared/components/PixelIcon/icons'
+import AddIcon from '@mui/icons-material/Add'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import { useDebouncedValue } from '../../../../shared/hooks/useDebouncedValue'

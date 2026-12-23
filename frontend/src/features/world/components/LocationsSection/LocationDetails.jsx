@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
-import {
-  AddPhotoAlternateOutlined as AddPhotoIcon,
-  ChevronLeft as ChevronLeftIcon,
-  ChevronRight as ChevronRightIcon,
-} from '../../../../shared/components/PixelIcon/icons'
+import AddPhotoIcon from '@mui/icons-material/AddPhotoAlternateOutlined'
+import ChevronLeftIcon from '@mui/icons-material/ChevronLeft'
+import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import { useFeedback } from '../../../../shared/feedback/feedbackContext'
 import {
   formatCoordsText,

@@ -52,7 +52,7 @@
 }
 
 .stageName {
-  font-family: 'Minecraft 1.1', 'Inter', sans-serif;
+  font-family: var(--font-accent);
   font-size: 18px;
   font-weight: 400;
   line-height: 1.2;
@@ -91,21 +91,21 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 5px 11px;
+  padding: 0 14px;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--stage-ink) 20%, transparent);
-  background: color-mix(in srgb, var(--stage-ink) 6%, transparent);
+  border: none;
+  background: color-mix(in srgb, var(--stage-ink) 9%, transparent);
   color: var(--stage-ink);
   font-family: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 140ms ease, border-color 140ms ease;
+  transition: background-color 140ms ease;
+  min-height: 36px;
 }
 
 .resetBtn:hover {
-  background: color-mix(in srgb, var(--stage-ink) 12%, transparent);
-  border-color: color-mix(in srgb, var(--stage-ink) 36%, transparent);
+  background: color-mix(in srgb, var(--stage-ink) 16%, transparent);
 }
 
 .resetBtn:focus-visible {
@@ -139,7 +139,7 @@
 }
 
 .miniHeroTitle {
-  font-family: 'Minecraft 1.1', 'Inter', sans-serif;
+  font-family: var(--font-accent);
   font-size: 14px;
   line-height: 1.2;
   color: #ffffff;

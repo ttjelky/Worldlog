@@ -31,10 +31,10 @@
 }
 
 .copy h1 {
-  font-family: var(--font-display);
+  font-family: var(--font-accent);
   font-size: clamp(30px, 5.2vw, 72px);
   font-weight: 400;
-  line-height: 1.45;
+  line-height: 1.2;
   text-wrap: balance;
 }
 
@@ -62,6 +62,7 @@
   font-size: 16px;
   font-weight: 600;
   transition: background 0.15s ease;
+  background: rgba(255, 255, 255, 0.16);
 }
 
 .actions button:first-child {
@@ -70,7 +71,7 @@
 }
 
 .actions button:not(:first-child):hover {
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.26);
 }
 
 .actions button:first-child:hover {

@@ -76,6 +76,12 @@ const theme = createTheme({
           fontSize: 14.5,
           fontWeight: 600,
         },
+        // Текстова кнопка теж має підкладку: голих і обведених кнопок у проєкті немає
+        text: {
+          backgroundColor: 'color-mix(in srgb, currentColor 8%, transparent)',
+          '&:hover': { backgroundColor: 'color-mix(in srgb, currentColor 14%, transparent)' },
+        },
+        textPrimary: { color: 'inherit' },
         containedPrimary: {
           backgroundColor: palette.primary.main,
           '&:hover': { backgroundColor: palette.primary.dark },
@@ -109,6 +115,18 @@ const theme = createTheme({
           backgroundColor: '#F6F7F3',
           color: '#24211D',
           boxShadow: '0 12px 44px rgba(15, 14, 20, 0.24), 0 2px 8px rgba(15, 14, 20, 0.12)',
+        },
+      },
+    },
+    // Заголовок діалогу — як назви карток, у кожному вікні однаковий
+    MuiDialogTitle: {
+      styleOverrides: {
+        root: {
+          fontFamily: 'var(--font-accent)',
+          fontSize: 24,
+          fontWeight: 400,
+          letterSpacing: 0,
+          lineHeight: 1.25,
         },
       },
     },

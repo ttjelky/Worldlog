@@ -46,10 +46,5 @@
 }
 
 .chest {
-  width: 20px;
-  height: 20px;
   flex-shrink: 0;
-  background-color: currentColor;
-  mask: url('../../assets/icons/empty-chest.svg') center / contain no-repeat;
-  -webkit-mask: url('../../assets/icons/empty-chest.svg') center / contain no-repeat;
 }

@@ -194,7 +194,6 @@
   border-radius: 16px !important;
   background: var(--biome-tile, #ffffff) !important;
   color: var(--biome-ink, #1d1a22) !important;
-  border: 1px solid color-mix(in srgb, var(--accent, #A63C39) 18%, transparent);
   box-shadow: 0 8px 28px rgba(13, 13, 15, 0.14) !important;
   padding: 6px;
   min-width: 210px;
@@ -204,7 +203,6 @@
 :global([data-theme='dark']) .composerPopover {
   background: var(--biome-tile, #344142) !important;
   color: #F5F4F0 !important;
-  border-color: rgba(255, 255, 255, 0.14);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45) !important;
 }
 
@@ -275,9 +273,9 @@
 .popoverDateInput {
   width: 100%;
   box-sizing: border-box;
-  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  border: 1px solid transparent;
   border-radius: 10px;
-  background: transparent;
+  background: color-mix(in srgb, currentColor 7%, transparent);
   color: inherit;
   font-family: inherit;
   font-size: 13px;

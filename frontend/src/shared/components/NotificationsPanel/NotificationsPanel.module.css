@@ -65,20 +65,21 @@
 
 .readAllBtn {
   border: none;
-  background: none;
+  background: rgba(36, 33, 29, 0.06);
   cursor: pointer;
   font-family: inherit;
   font-size: 13.5px;
   font-weight: 600;
-  color: var(--wl-primary);
-  padding: 7px 12px;
+  color: var(--wl-ink);
+  padding: 0 14px;
   border-radius: 999px;
   white-space: nowrap;
   transition: background 0.15s ease;
+  min-height: 36px;
 }
 
 .readAllBtn:hover {
-  background: var(--wl-primary-soft-hover);
+  background: rgba(36, 33, 29, 0.12);
 }
 
 .readAllBtn:disabled {
@@ -89,8 +90,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border: none;
   border-radius: 50%;
   background: rgba(36, 33, 29, 0.06);

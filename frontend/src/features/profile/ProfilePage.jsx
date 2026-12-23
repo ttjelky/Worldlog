@@ -152,14 +152,14 @@ export default function ProfilePage() {
           <ProfileAccount username={profileData.username} email={profileData.email} />
         </div>
       ) : (
-        <>
+        <div className={styles.stack}>
           <ProfileWorlds
             worlds={profileWorlds}
             isLoading={worldsLoading}
             username={profileData.username}
           />
           <ProfileFriends username={profileData.username} />
-        </>
+        </div>
       )}
 
       {/* useBlocker тут не працює: застосунок на BrowserRouter, а не data-роутері.

@@ -13,7 +13,7 @@ import {
 import api, { auth } from '../../../api'
 import { useAuth } from '../../../authContext'
 import { useFeedback } from '../../../shared/feedback/feedbackContext'
-import { Settings } from '../../../shared/components/PixelIcon/icons'
+import Settings from '@mui/icons-material/SettingsOutlined'
 import { Section } from '../../../shared/ui'
 import styles from './ProfileAccount.module.css'
 

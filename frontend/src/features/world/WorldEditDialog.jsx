@@ -8,7 +8,7 @@ import {
   DialogTitle,
   IconButton,
 } from '@mui/material'
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded'
+import CloseRoundedIcon from '@mui/icons-material/Close'
 import DashboardCustomizeOutlinedIcon from '@mui/icons-material/DashboardCustomizeOutlined'
 import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined'
 import PaletteOutlinedIcon from '@mui/icons-material/PaletteOutlined'

@@ -4,12 +4,10 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import {
-  Check as CheckIcon,
-  Close as CloseIcon,
-  Logout as LogoutIcon,
-  PersonAdd as PersonAddIcon,
-} from '../../../../shared/components/PixelIcon/icons'
+import CheckIcon from '@mui/icons-material/Check'
+import CloseIcon from '@mui/icons-material/Close'
+import LogoutIcon from '@mui/icons-material/Logout'
+import PersonAddIcon from '@mui/icons-material/PersonAddAlt'
 import api from '../../../../api'
 import { useAuth } from '../../../../authContext'
 import { queryKeys } from '../../../../shared/api/queryKeys'
@@ -138,7 +136,9 @@ export default function TeamWindow({ worldId, userRole, world, accent, onClose }
     <ItemWindow ariaLabel="Команда" onClose={onClose}>
       <div className={`${sharedStyles.card} ${ui.detail}`} style={{ '--accent': accent }}>
         <div className={ui.head}>
-          <h3 className={ui.title}>{adding ? 'Додати до команди' : 'Команда'}</h3>
+          <h3 className={`${ui.title} ${styles.title}`}>
+            {adding ? 'Додати до команди' : 'Команда'}
+          </h3>
         </div>
 
         {adding ? (

@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Add as AddIcon, Close as CloseIcon } from '../../../../shared/components/PixelIcon/icons'
+import AddIcon from '@mui/icons-material/Add'
+import CloseIcon from '@mui/icons-material/Close'
 import styles from './NotesSection.module.css'
 
 // Теги в режимі редагування: бейджики з хрестиком для видалення

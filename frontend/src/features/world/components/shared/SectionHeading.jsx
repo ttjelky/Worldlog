@@ -1,9 +1,7 @@
 import { useEffect } from 'react'
 import { IconButton, Tooltip } from '@mui/material'
-import {
-  Add as AddIcon,
-  OpenInFull as OpenInFullIcon,
-} from '../../../../shared/components/PixelIcon/icons'
+import AddIcon from '@mui/icons-material/Add'
+import OpenInFullIcon from '@mui/icons-material/OpenInFull'
 import { useExpandableCard } from './expandableCardContext'
 import sharedStyles from './section.module.css'
 
