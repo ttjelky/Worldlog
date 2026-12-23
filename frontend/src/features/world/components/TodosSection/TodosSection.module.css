@@ -248,7 +248,7 @@
 .popoverCheck {
   margin-left: auto;
   font-size: 16px !important;
-  color: var(--accent, #A63C39);
+  color: var(--accent-ink, #A63C39);
 }
 
 .popoverDivider {
@@ -284,7 +284,7 @@
 }
 
 .popoverDateInput:focus {
-  border-color: var(--accent, #A63C39);
+  border-color: var(--accent-ink, #A63C39);
 }
 
 .popoverClearBtn {
@@ -552,5 +552,16 @@
 @media (max-width: 768px) {
   :global(.wl-window-head):has(+ :global(.wl-split-detail)) .viewSwitch {
     display: none;
+  }
+}
+
+/* Цілі під палець */
+@media (max-width: 768px) {
+  .inlinePickerBtn,
+  .inlineSubmitBtn,
+  .popoverOption,
+  .popoverDateInput,
+  .viewBtn {
+    min-height: 44px;
   }
 }

@@ -22,6 +22,9 @@ function toVars({ bg, ink, accent, isDark = false }) {
 
 export const paletteVars = (name) => toVars(PALETTES[name])
 
+/** Діалог у порталі не бачить --page-accent, тож сторінка передає колір сама. */
+export const paletteAccent = (name) => PALETTES[name].accent
+
 export const themeVars = (theme) =>
   toVars({
     bg: theme.pageBg,

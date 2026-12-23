@@ -271,8 +271,15 @@ function themeCardVars(theme) {
   }
 }
 
+/* Акцент і червоний як колір тексту та іконок: на темних поверхнях самі вони затемні */
+const DANGER = '#a31515'
+
 function dialogVars(theme) {
+  const readable = (color, share) =>
+    theme.isDark ? `color-mix(in srgb, ${color} ${share}%, white)` : color
   return {
+    '--accent-ink': readable(theme.accentRed, 45),
+    '--danger-ink': readable(DANGER, 40),
     '--dialog-bg': theme.dialogBg,
     '--dialog-tile': theme.tileBg,
     '--dialog-ink': theme.dialogInk,

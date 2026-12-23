@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material'
 import api from '../../../api'
 import { queryKeys } from '../../../shared/api/queryKeys'
 import { useFeedback } from '../../../shared/feedback/feedbackContext'
 import { getWorldCoverUrl } from '../../../shared/stockImages'
+import { AppDialog } from '../../../shared/ui'
 import styles from './InviteToWorldDialog.module.css'
 
 const ROLES = [
@@ -47,53 +47,47 @@ export default function InviteToWorldDialog({ friend, onClose }) {
   })
 
   return (
-    <Dialog open onClose={onClose} maxWidth="xs" fullWidth>
-      <DialogTitle>Запросити у світ</DialogTitle>
-      <DialogContent>
-        <div className={styles.roles} role="group" aria-label={`Доступ для ${name}`}>
-          {ROLES.map((r) => (
-            <button
-              key={r.value}
-              type="button"
-              aria-pressed={role === r.value}
-              onClick={() => setRole(r.value)}
-            >
-              {r.label}
-            </button>
+    <AppDialog onClose={onClose} title="Запросити у світ" cancelLabel="Готово">
+      <div className={styles.roles} role="group" aria-label={`Доступ для ${name}`}>
+        {ROLES.map((r) => (
+          <button
+            key={r.value}
+            type="button"
+            aria-pressed={role === r.value}
+            onClick={() => setRole(r.value)}
+          >
+            {r.label}
+          </button>
+        ))}
+      </div>
+      {available.length === 0 ? (
+        <p className={styles.hint}>
+          {isLoading ? 'Завантаження…' : 'Немає світів, куди ти можеш запрошувати.'}
+        </p>
+      ) : (
+        <ul className={styles.list}>
+          {available.map((w) => (
+            <li key={w.id}>
+              <img src={getWorldCoverUrl(w)} alt="" />
+              <span className={styles.name}>
+                {w.name}
+                {role === 'editor' && w.current_user_role !== 'owner' && (
+                  <small>лише перегляд</small>
+                )}
+              </span>
+              <button
+                type="button"
+                className={styles.add}
+                disabled={invite.isPending || added.includes(w.id)}
+                onClick={() => invite.mutate(w)}
+                aria-label={`Запросити у світ ${w.name}`}
+              >
+                {added.includes(w.id) ? 'Додано' : 'Запросити'}
+              </button>
+            </li>
           ))}
-        </div>
-        {available.length === 0 ? (
-          <p className={styles.hint}>
-            {isLoading ? 'Завантаження…' : 'Немає світів, куди ти можеш запрошувати.'}
-          </p>
-        ) : (
-          <ul className={styles.list}>
-            {available.map((w) => (
-              <li key={w.id}>
-                <img src={getWorldCoverUrl(w)} alt="" />
-                <span className={styles.name}>
-                  {w.name}
-                  {role === 'editor' && w.current_user_role !== 'owner' && (
-                    <small>лише перегляд</small>
-                  )}
-                </span>
-                <button
-                  type="button"
-                  className={styles.add}
-                  disabled={invite.isPending || added.includes(w.id)}
-                  onClick={() => invite.mutate(w)}
-                  aria-label={`Запросити у світ ${w.name}`}
-                >
-                  {added.includes(w.id) ? 'Додано' : 'Запросити'}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </DialogContent>
-      <DialogActions sx={{ p: 2 }}>
-        <Button onClick={onClose}>Готово</Button>
-      </DialogActions>
-    </Dialog>
+        </ul>
+      )}
+    </AppDialog>
   )
 }

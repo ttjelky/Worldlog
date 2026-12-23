@@ -28,9 +28,6 @@ vi.mock('./components/NotesSection/NotesSection', () => ({ default: () => <div>N
 vi.mock('./components/ProjectsSection/ProjectsSection', () => ({
   default: () => <div>Projects</div>,
 }))
-vi.mock('./components/BookmarksSection/BookmarksSection', () => ({
-  default: () => <div>Bookmarks</div>,
-}))
 vi.mock('./components/IdeasSection/IdeasSection', () => ({ default: () => <div>Ideas</div> }))
 vi.mock('./components/WikiSection/WikiSection', () => ({ default: () => <div>Wiki</div> }))
 vi.mock('./components/RelationshipsSection/RelationshipsSection', () => ({

@@ -55,8 +55,3 @@ a.name:hover {
   color: var(--card-muted);
 }
 
-.leaveText {
-  margin: 0;
-  font-size: 15px;
-  line-height: 1.5;
-}

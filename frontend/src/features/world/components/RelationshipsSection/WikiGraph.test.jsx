@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within, cleanup } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import api from '../../../../api'
 import WikiGraph from './WikiGraph'
@@ -38,7 +38,7 @@ function setup(onOpen) {
   )
 }
 
-describe('WikiGraph layout persistence', () => {
+describe('WikiGraph', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockApi()
@@ -50,31 +50,51 @@ describe('WikiGraph layout persistence', () => {
         disconnect() {}
       }
     }
-    for (const proto of [window.SVGTextContentElement?.prototype, window.SVGElement?.prototype]) {
-      if (proto && !proto.getComputedTextLength) {
-        proto.getComputedTextLength = () => 42
-      }
-    }
   })
   afterEach(() => cleanup())
 
-  it('click on a node opens the wiki page', async () => {
-    const onOpen = vi.fn()
-    setup(onOpen)
-    const node = await waitFor(() => {
-      const el = document.querySelector('g[role="button"]')
-      expect(el).not.toBeNull()
-      return el
-    })
+  const click = (node) => {
     fireEvent.pointerDown(node, { button: 0, clientX: 100, clientY: 100 })
     fireEvent.pointerUp(window)
-    expect(onOpen).toHaveBeenCalledWith(1)
+  }
+
+  it('click selects a node, the panel opens it and lists its links', async () => {
+    const onOpen = vi.fn()
+    setup(onOpen)
+    click(await screen.findByRole('button', { name: /^Грім, персонаж/ }))
+    expect(onOpen).not.toHaveBeenCalled()
+    const panel = screen.getByRole('complementary', { name: 'Звʼязки: Грім' })
+    fireEvent.click(within(panel).getByRole('button', { name: 'Відкрити сторінку' }))
+    expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }))
+    fireEvent.click(within(panel).getByRole('button', { name: /Тінь/ }))
+    expect(screen.getByRole('complementary', { name: 'Звʼязки: Тінь' })).not.toBeNull()
+  })
+
+  it('keyboard: Enter selects, second Enter opens, Escape clears', async () => {
+    const onOpen = vi.fn()
+    setup(onOpen)
+    const node = await screen.findByRole('button', { name: /^Грім, персонаж/ })
+    fireEvent.keyDown(node, { key: 'Enter' })
+    expect(node.getAttribute('aria-pressed')).toBe('true')
+    fireEvent.keyDown(node, { key: 'Enter' })
+    expect(onOpen).toHaveBeenCalledTimes(1)
+    fireEvent.keyDown(node, { key: 'Escape' })
+    expect(node.getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('type filter hides other nodes', async () => {
+    api.get.mockResolvedValue({
+      data: { nodes: [...graph.nodes, { id: 'todo:5', type: 'todo', title: 'Міст' }], edges: [] },
+    })
+    setup()
+    fireEvent.click(await screen.findByRole('button', { name: /^Задача/ }))
+    expect(document.querySelectorAll('[data-node]').length).toBe(1)
   })
 
   it('saves node positions after dragging', async () => {
     const { container } = setup()
     const node = await waitFor(() => {
-      const el = container.querySelector('g[role="button"]')
+      const el = container.querySelector('[data-node]')
       expect(el).not.toBeNull()
       return el
     })

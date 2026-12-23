@@ -2,10 +2,12 @@
    Тут вони отримують її пергамент, чорнило і шрифт замість кольорів біома. */
 .wikiDialog.wikiDialog {
   --accent: #7b583d;
+  --accent-ink: #7b583d;
+  --danger-ink: #a31515;
   --dialog-bg: #fffaee;
   --dialog-tile: #f4ead9;
   --dialog-ink: #7b583d;
-  --dialog-muted: #8f6e52;
+  --dialog-muted: #7b5f45;
 
   color-scheme: light;
   font-family: var(--font-accent) !important;
@@ -27,9 +29,4 @@
 /* Книга світла й у темному світі, тож поля не беруть темну підкладку */
 .wikiDialog.wikiDialog :global(.MuiOutlinedInput-root) {
   background: rgba(123, 88, 61, 0.1) !important;
-}
-
-.text {
-  margin: 0;
-  line-height: 1.5;
 }

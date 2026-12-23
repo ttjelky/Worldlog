@@ -1,52 +1,116 @@
-.graphWrap {
+/* Граф живе лише у вікі, тож бере її пергамент і чорнило через --card-* */
+
+.graph {
   display: flex;
   flex-direction: column;
-  min-height: 300px;
+  gap: 16px;
 }
 
-.empty {
+/* ---------- Пошук і типи ---------- */
+
+.toolbar {
   display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 8px;
-  text-align: left;
-  padding: 40px 24px;
-  margin: auto 0;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.45;
-  color: var(--card-subtle);
-  background: transparent;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.search {
+  flex: 0 1 260px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 18px;
   border: none;
+  border-radius: 999px;
+  background: var(--card-tile);
+  color: var(--card-ink);
+  font: inherit;
+  font-size: 15px;
 }
 
-.empty::before {
-  content: '';
-  display: block;
-  width: 16px;
-  height: 16px;
-  margin-top: 2px;
-  flex-shrink: 0;
-  background-color: currentColor;
-  -webkit-mask: url('../../../../assets/icons/empty-chest.svg') center / contain no-repeat;
-  mask: url('../../../../assets/icons/empty-chest.svg') center / contain no-repeat;
-  opacity: 0.78;
+.search::placeholder {
+  color: var(--card-muted);
+  opacity: 1;
 }
 
-/* ---------- Полотно графа ---------- */
+.search:focus-visible,
+.filterChip:focus-visible,
+.link:focus-visible,
+.openBtn:focus-visible,
+.iconBtn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.filterChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 999px;
+  background: var(--card-tile);
+  color: var(--card-ink);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    scale 0.16s ease;
+}
+
+.filterChip svg {
+  font-size: 18px;
+  color: var(--node);
+}
+
+.filterCount {
+  color: var(--card-muted);
+}
+
+.filterChip:hover {
+  background: var(--card-tile-hover);
+}
+
+.filterChip[aria-pressed='true'] {
+  background: var(--node, var(--accent));
+  color: #fffaee;
+}
+
+.filterChip[aria-pressed='true'] :is(svg, .filterCount) {
+  color: inherit;
+}
+
+.filterChip:active,
+.openBtn:active,
+.iconBtn:active {
+  scale: 0.96;
+}
+
+/* ---------- Полотно й панель ---------- */
+
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 16px;
+  height: clamp(480px, 72vh, 760px);
+}
 
 .canvas {
   position: relative;
-  height: 520px;
-  border-radius: 16px;
+  min-width: 0;
+  border-radius: 28px;
   background:
-    radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--card-ink, #ffffff) 14%, transparent) 1px, transparent 0) 0 0 / 22px 22px,
-    color-mix(in srgb, var(--card-ink, #ffffff) 3%, transparent);
+    radial-gradient(circle at 1px 1px, rgba(123, 88, 61, 0.16) 1px, transparent 0) 0 0 / 24px 24px,
+    var(--card-tile);
   overflow: hidden;
-  /* Вертикальний свайп гортає сторінку, горизонтальний — рухає граф */
-  touch-action: pan-y;
 }
 
 .svg {
@@ -54,181 +118,393 @@
   width: 100%;
   height: 100%;
   cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  /* Вертикальний свайп по порожньому місцю гортає сторінку, а не застрягає в графі */
+  touch-action: pan-y;
 }
 
 .svg:active {
   cursor: grabbing;
 }
 
+.viewportSmooth {
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.canvasNote {
+  position: absolute;
+  top: 20px;
+  left: 50%;
+  translate: -50% 0;
+  margin: 0;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--card-tile-solid);
+  font-size: 14px;
+}
+
+/* ---------- Лінії ---------- */
+
 .edge {
+  fill: none;
+  stroke: var(--card-ink);
+  stroke-opacity: 0.45;
+  stroke-width: 1.8;
   stroke-linecap: round;
 }
 
-/* ---------- Елементи графа ---------- */
-
-.node,
-.nodeExternal {
-  outline: none;
+.edgeMention {
+  stroke-dasharray: 1 6;
+  stroke-width: 2.2;
 }
 
-/* Видимий фокус для клавіатурної навігації (замість знятого outline) */
-.node:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 6px;
+.edgeActive {
+  stroke-opacity: 1;
+  stroke-width: 2.6;
 }
+
+.arrow {
+  fill: #b89f86;
+}
+
+.arrowActive {
+  fill: var(--card-ink);
+}
+
+.edgeLabel,
+.nodeLabel {
+  fill: #5f422b;
+  text-anchor: middle;
+  pointer-events: none;
+  /* Обведення кольором пергаменту: підпис читається поверх ліній */
+  paint-order: stroke;
+  stroke: #f8efdf;
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.edgeLabel {
+  font-size: 12px;
+  fill: #7b583d;
+}
+
+/* ---------- Вузли ---------- */
 
 .node {
   cursor: pointer;
+  outline: none;
+  touch-action: none;
 }
 
-/* Зовнішні вузли не відкриваються кліком — лише перетягуються */
-.nodeExternal {
-  cursor: default;
+.node,
+.dimmed {
+  transition: opacity 0.18s ease;
 }
 
-.node circle,
-.nodeExternal circle {
-  transition: transform 0.18s ease, filter 0.18s ease, stroke 0.15s ease;
+.dimmed {
+  opacity: 0.2;
 }
 
-.node circle {
-  fill: var(--card-subtle);
-  stroke: var(--card-border-strong);
-  stroke-width: 2;
+.shape {
+  fill: var(--node);
+  transition: filter 0.15s ease;
 }
 
-.node:hover circle,
-.node:focus-visible circle {
-  stroke: var(--accent);
-  fill: var(--card-subtle);
-  transform: scale(1.08);
+.node:hover .shape {
+  filter: brightness(0.9);
 }
 
-.nodeExternal circle {
-  fill: var(--card-subtle);
-  stroke: var(--card-border-strong);
-  stroke-width: 2;
-  stroke-dasharray: 3 3;
+.halo {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 3;
 }
 
-.nodeExternal:hover circle,
-.nodeExternal:focus-visible circle {
-  stroke: var(--accent);
-  fill: var(--card-subtle);
+.nodeSelected .halo,
+.node:focus-visible .halo {
+  stroke: var(--node);
 }
 
-.nodeEmoji {
-  font-size: 20px;
-  user-select: none;
+.node:focus-visible .halo {
+  stroke-width: 4;
 }
 
-.nodeLabel {
-  font-size: 12px;
-  font-weight: 600;
-  fill: var(--card-ink);
+.nodeIcon {
+  color: #fffaee;
   pointer-events: none;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
-/* ---------- Керування (панель zoom/fit) ---------- */
+/* ---------- Керування ---------- */
 
 .controls {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  right: 14px;
+  bottom: 14px;
   display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 2px;
   padding: 4px;
   border-radius: 999px;
   background: var(--card-tile-solid);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
-  z-index: 5;
+  box-shadow: 0 6px 20px -6px rgba(95, 66, 43, 0.35);
 }
 
-.controlsGroup {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-
-/* ---------- Легенда ---------- */
-
-.legend {
-  position: absolute;
-  left: 12px;
-  bottom: 12px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: var(--card-tile);
-  backdrop-filter: blur(6px);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--card-ink);
-  z-index: 5;
-  pointer-events: none;
-}
-
-.legendItem {
+.iconBtn {
   display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  white-space: nowrap;
-}
-
-.legendDotWiki,
-.legendDotExt {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
   flex-shrink: 0;
-}
-
-.legendDotWiki {
-  background: var(--card-tile);
-  border: 2px solid var(--card-border-strong);
-}
-
-.legendDotExt {
-  background: var(--card-tile-strong);
-  border: 2px dashed var(--card-border-strong);
-}
-
-.legendCount {
-  color: var(--card-muted);
-  white-space: nowrap;
-}
-
-.ctrlBtn {
-  display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border: none;
   border-radius: 50%;
   background: transparent;
   color: var(--card-ink);
   cursor: pointer;
+  transition:
+    background 0.15s ease,
+    scale 0.16s ease;
+}
+
+.iconBtn:hover {
+  background: var(--card-tile-hover);
+}
+
+/* ---------- Панель ---------- */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  padding: 20px;
+  border-radius: 28px;
+  background: var(--card-tile);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.panelHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.panelName {
+  flex: 1;
+  min-width: 0;
+}
+
+.panelTitle {
+  margin: 0;
+  font-family: var(--font-accent);
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.25;
+  color: #5f422b;
+  overflow-wrap: anywhere;
+}
+
+.panel small {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--card-muted);
+}
+
+.hint {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.openBtn {
+  min-height: 44px;
+  padding: 0 20px;
+  border: none;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fffaee;
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    scale 0.16s ease;
+}
+
+.openBtn:hover {
+  background: #5f422b;
+}
+
+.links {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 -8px;
+  padding: 0;
+  list-style: none;
+}
+
+.link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--card-ink);
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
   transition: background 0.15s ease;
 }
 
-.ctrlBtn:hover {
-  background: var(--card-tile-strong);
+.link:hover {
+  background: var(--card-tile-hover);
 }
 
-.ctrlBtn:disabled {
-  opacity: 0.35;
-  cursor: default;
+.linkText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
-@media (max-width: 560px) {
+.badge {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--node);
+  color: #fffaee;
+}
+
+.badgeSquare {
+  border-radius: 10px;
+}
+
+.badge svg {
+  font-size: 19px;
+}
+
+/* ---------- Пояснення позначок ---------- */
+
+.legend {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 10px 14px;
+  margin: auto 0 0;
+  padding-top: 10px;
+  font-size: 13px;
+  color: var(--card-muted);
+}
+
+.legend div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.legend dt {
+  display: flex;
+  justify-content: center;
+  width: 20px;
+}
+
+.legend dd {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.legendPage,
+.legendEntity {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--card-ink);
+}
+
+.legendEntity {
+  border-radius: 4px;
+}
+
+.legendRel,
+.legendMention {
+  width: 20px;
+  border-top: 2px solid var(--card-ink);
+}
+
+.legendMention {
+  border-top-style: dotted;
+  border-top-width: 3px;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 300px;
+  padding: 32px 24px;
+  border-radius: 28px;
+  background: var(--card-tile);
+  font-size: 15px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.empty p {
+  max-width: 44ch;
+  margin: 0;
+}
+
+/* На вузьких екранах панель стає під граф, а типи гортаються одним рядком */
+@media (max-width: 900px) {
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+
   .canvas {
-    height: 400px;
+    height: clamp(360px, 60vh, 520px);
+    border-radius: 24px;
+  }
+
+  .panel {
+    overflow: visible;
+  }
+}
+
+@media (max-width: 600px) {
+  .search {
+    flex: 1 1 100%;
+  }
+
+  .filters {
+    flex-wrap: nowrap;
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .filterChip {
+    flex-shrink: 0;
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .viewportSmooth,
+  .node,
+  .dimmed {
+    transition: none;
   }
 }

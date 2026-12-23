@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import { useUndo } from '../../../../shared/undo/undoContext'
 import { useFeedback } from '../../../../shared/feedback/feedbackContext'
-import RelationshipsSection from '../RelationshipsSection/RelationshipsSection'
 import { OPEN_WIKI_PAGE_EVENT } from '../RelationshipsSection/wikiPageEvents'
 import { buildWikiPayload, findNestedChildren, isFormDirty } from './wikiForm'
 import { TOC_PAGE_SIZE, useWikiFilters } from './useWikiFilters'
@@ -16,7 +15,7 @@ import { WikiEditorLeft, WikiEditorRight } from './WikiEditor'
 import { WikiPageDetailLeft, WikiPageDetailRight } from './WikiPageDetail'
 import { cleanWikiTitle, emptyWikiForm, extractTitles } from './wikiSchemas'
 
-const BOOK_ACCENT = '#7B583D'
+const RelationshipsSection = lazy(() => import('../RelationshipsSection/RelationshipsSection'))
 
 export default function WikiSection({ worldId, userRole, world = null }) {
   const qc = useQueryClient()
@@ -342,15 +341,14 @@ export default function WikiSection({ worldId, userRole, world = null }) {
 
   if (tab !== 'pages') {
     fullSpread = (
-      <RelationshipsSection
-        worldId={worldId}
-        accent={BOOK_ACCENT}
-        userRole={userRole}
-        embedded
-        forcedView={tab}
-        graphHeight={560}
-        onOpenWikiPage={openPageById}
-      />
+      <Suspense fallback={null}>
+        <RelationshipsSection
+          worldId={worldId}
+          userRole={userRole}
+          view={tab}
+          onOpenWikiPage={openPageById}
+        />
+      </Suspense>
     )
   } else if (creating) {
     leftPage = (

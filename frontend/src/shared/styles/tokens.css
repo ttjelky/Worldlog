@@ -16,8 +16,8 @@
   /* Чорнило й лінії */
   --wl-ink: #24211d;
   --wl-ink-strong: #181613;
-  --wl-ink-muted: rgba(36, 33, 29, 0.64);
-  --wl-ink-subtle: rgba(36, 33, 29, 0.46);
+  --wl-ink-muted: rgba(36, 33, 29, 0.7);
+  --wl-ink-subtle: rgba(36, 33, 29, 0.64);
   --wl-line-soft: rgba(36, 33, 29, 0.1);
   --wl-line-strong: rgba(36, 33, 29, 0.22);
 

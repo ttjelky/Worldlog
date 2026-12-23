@@ -1,21 +1,13 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
-import {
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  TextField,
-  useMediaQuery,
-} from '@mui/material'
+import { TextField } from '@mui/material'
 import api, { auth } from '../../../api'
 import { useAuth } from '../../../authContext'
 import { useFeedback } from '../../../shared/feedback/feedbackContext'
 import Settings from '@mui/icons-material/SettingsOutlined'
 import PasswordField from '../../../shared/ui/PasswordField'
-import { Section } from '../../../shared/ui'
+import { AppDialog, Section, paletteAccent } from '../../../shared/ui'
 import styles from './ProfileAccount.module.css'
 
 /**
@@ -34,8 +26,6 @@ export default function ProfileAccount({ username, email }) {
   const [delPassword, setDelPassword] = useState('')
   const [delConfirm, setDelConfirm] = useState('')
   const [delError, setDelError] = useState('')
-  // Мобільний: майже весь екран замість обрізаного вікна (як WorldForm).
-  const fullScreenXs = useMediaQuery('(max-width:480px)')
 
   const closePass = () => {
     setPassOpen(false)
@@ -109,107 +99,87 @@ export default function ProfileAccount({ username, email }) {
         </button>
       </div>
 
-      <Dialog
+      <AppDialog
         open={passOpen}
         onClose={closePass}
-        maxWidth="xs"
-        fullWidth
-        fullScreen={fullScreenXs}
-        scroll="paper"
-        slotProps={{ paper: { className: styles.dialogPaper } }}
+        title="Змінити пароль"
+        confirmLabel={changePassword.isPending ? 'Зберігаємо…' : 'Зберегти'}
+        onSubmit={submitPass}
+        busy={changePassword.isPending}
+        accent={paletteAccent('ocean')}
+        mobileFullScreen
       >
-        <form onSubmit={submitPass}>
-          <DialogTitle>Змінити пароль</DialogTitle>
-          <DialogContent>
-            <div className={styles.fields}>
-              {passError && (
-                <p className={styles.error} role="alert">
-                  {passError}
-                </p>
-              )}
-              <PasswordField
-                label="Поточний пароль"
-                value={current}
-                onChange={(e) => setCurrent(e.target.value)}
-                required
-                fullWidth
-                autoFocus
-              />
-              <PasswordField
-                label="Новий пароль"
-                value={next}
-                onChange={(e) => setNext(e.target.value)}
-                required
-                fullWidth
-                htmlInput={{ minLength: 8 }}
-                helperText="Мінімум 8 символів"
-              />
-              <PasswordField
-                label="Повтори новий пароль"
-                value={repeat}
-                onChange={(e) => setRepeat(e.target.value)}
-                required
-                fullWidth
-              />
-            </div>
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={closePass}>Скасувати</Button>
-            <Button type="submit" disabled={changePassword.isPending}>
-              {changePassword.isPending ? 'Зберігаємо…' : 'Зберегти'}
-            </Button>
-          </DialogActions>
-        </form>
-      </Dialog>
+        <div className={styles.fields}>
+          {passError && (
+            <p className={styles.error} role="alert">
+              {passError}
+            </p>
+          )}
+          <PasswordField
+            label="Поточний пароль"
+            value={current}
+            onChange={(e) => setCurrent(e.target.value)}
+            required
+            fullWidth
+            autoFocus
+          />
+          <PasswordField
+            label="Новий пароль"
+            value={next}
+            onChange={(e) => setNext(e.target.value)}
+            required
+            fullWidth
+            htmlInput={{ minLength: 8 }}
+            helperText="Мінімум 8 символів"
+          />
+          <PasswordField
+            label="Повтори новий пароль"
+            value={repeat}
+            onChange={(e) => setRepeat(e.target.value)}
+            required
+            fullWidth
+          />
+        </div>
+      </AppDialog>
 
-      <Dialog
+      <AppDialog
         open={delOpen}
         onClose={closeDel}
-        maxWidth="xs"
-        fullWidth
-        fullScreen={fullScreenXs}
-        scroll="paper"
-        slotProps={{ paper: { className: styles.dialogPaper } }}
+        title="Видалити акаунт?"
+        confirmLabel={deleteAccount.isPending ? 'Видаляємо…' : 'Видалити назавжди'}
+        onSubmit={submitDel}
+        busy={deleteAccount.isPending}
+        danger
+        mobileFullScreen
       >
-        <form onSubmit={submitDel}>
-          <DialogTitle>Видалити акаунт?</DialogTitle>
-          <DialogContent>
-            <div className={styles.fields}>
-              <p className={styles.warning}>
-                Це безповоротно видалить акаунт, дружби та всі створені світи. Для підтвердження
-                введи пароль і своє імʼя ({username}).
-              </p>
-              {delError && (
-                <p className={styles.error} role="alert">
-                  {delError}
-                </p>
-              )}
-              <PasswordField
-                label="Поточний пароль"
-                value={delPassword}
-                onChange={(e) => setDelPassword(e.target.value)}
-                required
-                fullWidth
-                autoFocus
-              />
-              <TextField
-                label="Імʼя користувача"
-                value={delConfirm}
-                onChange={(e) => setDelConfirm(e.target.value)}
-                required
-                fullWidth
-                placeholder={username}
-              />
-            </div>
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={closeDel}>Скасувати</Button>
-            <Button type="submit" color="error" disabled={deleteAccount.isPending}>
-              {deleteAccount.isPending ? 'Видаляємо…' : 'Видалити назавжди'}
-            </Button>
-          </DialogActions>
-        </form>
-      </Dialog>
+        <div className={styles.fields}>
+          <p className={styles.warning}>
+            Це безповоротно видалить акаунт, дружби та всі створені світи. Для підтвердження введи
+            пароль і своє імʼя ({username}).
+          </p>
+          {delError && (
+            <p className={styles.error} role="alert">
+              {delError}
+            </p>
+          )}
+          <PasswordField
+            label="Поточний пароль"
+            value={delPassword}
+            onChange={(e) => setDelPassword(e.target.value)}
+            required
+            fullWidth
+            autoFocus
+          />
+          <TextField
+            label="Імʼя користувача"
+            value={delConfirm}
+            onChange={(e) => setDelConfirm(e.target.value)}
+            required
+            fullWidth
+            placeholder={username}
+          />
+        </div>
+      </AppDialog>
     </Section>
   )
 }

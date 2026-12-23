@@ -1,13 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import {
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  IconButton,
-} from '@mui/material'
+import { Button, Dialog, IconButton } from '@mui/material'
 import CloseRoundedIcon from '@mui/icons-material/Close'
 import DashboardCustomizeOutlinedIcon from '@mui/icons-material/DashboardCustomizeOutlined'
 import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined'
@@ -16,12 +9,12 @@ import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined'
 import { useNavigate } from 'react-router-dom'
 import api from '../../api'
 import { queryKeys } from '../../shared/api/queryKeys'
-import { STOCK_WORLD_COVER_ITEMS, stockCoverByKey } from '../../shared/stockImages'
+import { stockCoverByKey } from '../../shared/stockImages'
 import { useUndo } from '../../shared/undo/undoContext'
 import { useFeedback } from '../../shared/feedback/feedbackContext'
 import ThemeSelector from '../../shared/components/ThemeSelector/ThemeSelector'
 import { CardsPanel } from './components/CardsMenu/CardsMenu'
-import sharedStyles from './components/shared/section.module.css'
+import { AppDialog } from '../../shared/ui/AppDialog'
 import WorldCoverPanel from './WorldCoverPanel'
 import WorldGeneralPanel from './WorldGeneralPanel'
 import styles from './WorldEditDialog.module.css'
@@ -430,36 +423,25 @@ export default function WorldEditDialog({
         </form>
       </Dialog>
 
-      <Dialog
+      <AppDialog
         open={confirmDelete}
         onClose={() => setConfirmDelete(false)}
-        maxWidth="xs"
-        slotProps={{ paper: { className: sharedStyles.dialogPaper, style: paperStyle } }}
+        title="Видалити світ?"
+        confirmLabel="Видалити світ"
+        danger
+        onConfirm={() => {
+          setConfirmDelete(false)
+          handleClose()
+          deleteWorld({ id: worldId, name: world?.name })
+          navigate('/app')
+        }}
+        style={paperStyle}
       >
-        <DialogTitle>Видалити світ?</DialogTitle>
-        <DialogContent>
-          <p style={{ margin: 0, lineHeight: 1.5 }}>
-            Світ <strong>{world?.name}</strong> та всі його записи (локації, персонажі, історія,
-            задачі, вікі) буде видалено.
-          </p>
-        </DialogContent>
-        <DialogActions className={sharedStyles.dialogActions}>
-          <Button onClick={() => setConfirmDelete(false)} className={sharedStyles.dialogBtnCancel}>
-            Скасувати
-          </Button>
-          <Button
-            onClick={() => {
-              setConfirmDelete(false)
-              handleClose()
-              deleteWorld({ id: worldId, name: world?.name })
-              navigate('/app')
-            }}
-            className={styles.dangerBtnConfirm}
-          >
-            Видалити світ
-          </Button>
-        </DialogActions>
-      </Dialog>
+        <p>
+          Світ <strong>{world?.name}</strong> та всі його записи (локації, персонажі, історія,
+          задачі, вікі) буде видалено.
+        </p>
+      </AppDialog>
     </>
   )
 }

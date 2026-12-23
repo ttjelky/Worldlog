@@ -1,49 +1,91 @@
-import { Suspense, lazy, useCallback, useState } from 'react'
+import { Suspense, lazy, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { useSearchParams } from 'react-router-dom'
 import { IconButton } from '@mui/material'
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
-import { HubOutlined as HubOutlinedIcon } from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
-import SectionHeading, { SectionExpandButton } from '../shared/SectionHeading'
-import WindowHead from '../shared/WindowHead'
-import sharedStyles from '../shared/section.module.css'
-import { useExpandableCard } from '../shared/expandableCardContext'
-import { useLocationViewer } from '../shared/locationViewerContext'
-import { useLocations } from '../shared/locationData'
-import { entityTypeLabels } from '../shared/relationshipMeta'
-import { useUndo } from '../../../../shared/undo/undoContext'
 import { useFeedback } from '../../../../shared/feedback/feedbackContext'
+import { useUndo } from '../../../../shared/undo/undoContext'
+import sharedStyles from '../shared/section.module.css'
+import { useLocationViewer } from '../shared/locationViewerContext'
+import { entitySections, entityTypeIcons, entityTypeLabels } from '../shared/relationshipMeta'
 import styles from './RelationshipsSection.module.css'
-import { openWikiPage } from './wikiPageEvents'
 
-// d3-force важкий — вантажимо граф лише коли картка на екрані
+// d3-force важкий — вантажимо граф, лише коли відкрили його вкладку
 const WikiGraph = lazy(() => import('./WikiGraph'))
 
-export default function RelationshipsSection({
-  worldId,
-  accent,
-  userRole,
-  embedded = false,
-  forcedView = null,
-  onOpenWikiPage = null,
-  graphHeight = null,
-}) {
-  const section = useExpandableCard()
+const OPENABLE = new Set(['wiki_page', 'location', ...Object.keys(entitySections)])
+
+function RelationshipEnd({ type, id, name, onOpen }) {
+  const Icon = entityTypeIcons[type]
+  const label = entityTypeLabels[type] || type
+  const content = (
+    <>
+      {Icon && <Icon fontSize="small" titleAccess={label} />}
+      <span>{name || `${label} #${id}`}</span>
+    </>
+  )
+  return OPENABLE.has(type) ? (
+    <button type="button" className={styles.relLink} onClick={() => onOpen(type, id)}>
+      {content}
+    </button>
+  ) : (
+    <span className={styles.relText}>{content}</span>
+  )
+}
+
+/** Вкладки вікі «Граф» і «Звʼязки». */
+export default function RelationshipsSection({ worldId, userRole, view, onOpenWikiPage }) {
   const { openLocation } = useLocationViewer()
-  const { data: locations = [] } = useLocations(worldId)
+  const [, setSearchParams] = useSearchParams()
   const undo = useUndo()
   const { notify } = useFeedback()
-  const [internalView, setInternalView] = useState('graph') // 'graph' | 'list'
-  const view = forcedView || internalView
   const [search, setSearch] = useState('')
   const readOnly = !userRole || userRole === 'viewer'
 
-  const { data: relationships = [] } = useQuery({
+  const {
+    data: relationships = [],
+    isLoading,
+    isError,
+  } = useQuery({
     queryKey: queryKeys.relationships(worldId),
     queryFn: () => api.get(`/worlds/${worldId}/relationships/`).then((r) => r.data),
     enabled: view === 'list',
   })
+
+  const openEntity = async (type, id) => {
+    if (type === 'wiki_page') {
+      onOpenWikiPage(id)
+    } else if (type === 'location') {
+      try {
+        const { data } = await api.get(`/worlds/${worldId}/locations/${id}/`)
+        openLocation(data)
+      } catch {
+        notify('Не вдалося відкрити локацію')
+      }
+    } else if (entitySections[type]) {
+      // WorldDetail сам прокрутить до картки й підсвітить її
+      setSearchParams({ section: entitySections[type] }, { replace: true })
+    }
+  }
+
+  if (view === 'graph') {
+    return (
+      <Suspense fallback={<p className={sharedStyles.emptyMsg}>Завантаження графа…</p>}>
+        <WikiGraph
+          key={worldId}
+          worldId={worldId}
+          onOpen={(node) =>
+            typeof node.id === 'number'
+              ? openEntity('wiki_page', node.id)
+              : openEntity(node.type, Number(node.id.split(':')[1]))
+          }
+        />
+      </Suspense>
+    )
+  }
 
   const deleteRel = (r) =>
     undo.deleteItem({
@@ -54,163 +96,62 @@ export default function RelationshipsSection({
       nouns: ["зв'язок", "зв'язки", "зв'язків"],
     })
 
-  const filteredRels = relationships.filter((r) => {
-    const q = search.trim().toLowerCase()
-    if (!q) return true
-    return `${r.source_name || ''} ${r.target_name || ''} ${r.label || ''}`
-      .toLowerCase()
-      .includes(q)
-  })
-
-  const handleOpenWiki = useCallback(
-    (id) => {
-      if (onOpenWikiPage) {
-        onOpenWikiPage(id)
-        return
-      }
-      const handled = openWikiPage(id)
-      if (!handled) {
-        notify('Картку «Вікі» приховано — увімкніть її в меню «Картки», щоб відкрити сторінку')
-      }
-    },
-    [notify, onOpenWikiPage],
+  const query = search.trim().toLowerCase()
+  const shown = relationships.filter((r) =>
+    `${r.source_name || ''} ${r.target_name || ''} ${r.label || ''}`.toLowerCase().includes(query),
   )
 
-  const handleOpenExternal = useCallback(
-    async (nodeId) => {
-      if (typeof nodeId !== 'string' || !nodeId.startsWith('location:')) return
-      const locId = Number(nodeId.split(':')[1])
-      if (!Number.isFinite(locId)) return
-      const cached = locations.find((l) => l.id === locId)
-      if (cached) {
-        openLocation(cached)
-        return
-      }
-      try {
-        const { data } = await api.get(`/worlds/${worldId}/locations/${locId}/`)
-        if (data) openLocation(data)
-      } catch {
-        notify('Не вдалося відкрити локацію')
-      }
-    },
-    [locations, openLocation, worldId, notify],
-  )
-
-  const body = (
-    <div className={`${sharedStyles.body} ${section.modal ? styles.graphBodyFull : ''}`}>
-      {view === 'graph' ? (
-        <Suspense fallback={<p className={sharedStyles.emptyMsg}>Завантаження графа…</p>}>
-          <WikiGraph
-            worldId={worldId}
-            onOpen={handleOpenWiki}
-            onOpenExternal={handleOpenExternal}
-            height={graphHeight ?? (section.modal ? 600 : 340)}
-            readOnly={readOnly}
-          />
-        </Suspense>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <input
-            type="search"
-            className={sharedStyles.wideSearch}
-            placeholder="Пошук зв'язків…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            aria-label="Пошук зв'язків"
-          />
-          {filteredRels.length === 0 ? (
-            <p className={sharedStyles.emptyMsg}>
-              {relationships.length === 0 ? "Зв'язків поки немає." : 'Нічого не знайдено.'}
-            </p>
-          ) : (
-            filteredRels.map((r) => (
-              <div
-                key={r.id}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  padding: '10px 12px',
-                  borderRadius: 14,
-                  background: 'var(--card-tile)',
-                  color: 'var(--card-ink)',
-                  fontSize: 14,
-                }}
-              >
-                <span style={{ fontWeight: 600 }}>
-                  {r.source_name ||
-                    `${entityTypeLabels[r.source_type] || r.source_type} #${r.source_id}`}
-                </span>
-                <span style={{ opacity: 0.75 }}>→ {r.label ? `«${r.label}» →` : ''}</span>
-                <span style={{ fontWeight: 600, flex: 1 }}>
-                  {r.target_name ||
-                    `${entityTypeLabels[r.target_type] || r.target_type} #${r.target_id}`}
-                </span>
-                {!readOnly && (
-                  <IconButton
-                    size="small"
-                    aria-label="Видалити зв'язок"
-                    onClick={() => deleteRel(r)}
-                    sx={{ color: 'var(--card-ink)', background: 'var(--card-tile-strong)' }}
-                  >
-                    <DeleteOutlinedIcon fontSize="small" />
-                  </IconButton>
-                )}
-              </div>
-            ))
-          )}
-        </div>
-      )}
-    </div>
-  )
-
-  if (embedded) return body
+  let message = null
+  if (isLoading) message = 'Завантаження…'
+  else if (isError) message = "Не вдалося завантажити зв'язки."
+  else if (relationships.length === 0) message = "Зв'язків поки немає."
+  else if (shown.length === 0) message = 'Нічого не знайдено.'
 
   return (
-    <div className={sharedStyles.card} style={{ '--accent': accent }}>
-      <WindowHead>
-        <div className={sharedStyles.sectionHeader}>
-          <SectionHeading icon={<HubOutlinedIcon fontSize="small" />} title="Звʼязки" />
-          <div className={sharedStyles.sectionActions}>
-            <div
-              style={{
-                display: 'inline-flex',
-                gap: 4,
-                background: 'var(--card-accent-soft)',
-                padding: 3,
-                borderRadius: 999,
-              }}
-            >
-              {[
-                ['graph', 'Граф'],
-                ['list', 'Список'],
-              ].map(([mode, label]) => (
-                <button
-                  key={mode}
-                  type="button"
-                  aria-pressed={view === mode}
-                  onClick={() => setInternalView(mode)}
-                  style={{
-                    border: 'none',
-                    borderRadius: 999,
-                    padding: '5px 12px',
-                    fontSize: 12,
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    background: view === mode ? 'var(--accent)' : 'transparent',
-                    color: view === mode ? '#ffffff' : 'var(--card-ink)',
-                  }}
+    <div className={styles.list}>
+      <input
+        type="search"
+        className={styles.search}
+        placeholder="Пошук зв'язків…"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        aria-label="Пошук зв'язків"
+      />
+      {message ? (
+        <p className={sharedStyles.emptyMsg}>{message}</p>
+      ) : (
+        <ul className={styles.rows}>
+          {shown.map((r) => (
+            <li key={r.id} className={styles.row}>
+              <RelationshipEnd
+                type={r.source_type}
+                id={r.source_id}
+                name={r.source_name}
+                onOpen={openEntity}
+              />
+              <span className={styles.relLabel}>
+                {r.label}
+                <ArrowForwardIcon fontSize="small" titleAccess="до" />
+              </span>
+              <RelationshipEnd
+                type={r.target_type}
+                id={r.target_id}
+                name={r.target_name}
+                onOpen={openEntity}
+              />
+              {!readOnly && (
+                <IconButton
+                  className={styles.deleteBtn}
+                  aria-label="Видалити зв'язок"
+                  onClick={() => deleteRel(r)}
                 >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <SectionExpandButton />
-          </div>
-        </div>
-      </WindowHead>
-
-      {body}
+                  <DeleteOutlinedIcon fontSize="small" />
+                </IconButton>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }

@@ -111,3 +111,20 @@
     display: none;
   }
 }
+
+/* Цілі під палець */
+@media (max-width: 768px) {
+  .link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  /* Сам знак малий, а натискати можна й навколо нього */
+  .logo {
+    display: inline-flex;
+    align-items: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

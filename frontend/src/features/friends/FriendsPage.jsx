@@ -1,14 +1,6 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import {
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Menu,
-  MenuItem,
-} from '@mui/material'
+import { Menu, MenuItem } from '@mui/material'
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz'
 import { useNavigate } from 'react-router-dom'
 import api from '../../api'
@@ -21,6 +13,7 @@ import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue'
 import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle'
 import { useFriendActions } from '../../shared/hooks/useFriendActions'
 import {
+  AppDialog,
   AppPage,
   EmptyNote,
   FriendshipActions,
@@ -219,33 +212,20 @@ export default function FriendsPage() {
 
       {invitee && <InviteToWorldDialog friend={invitee} onClose={() => setInvitee(null)} />}
 
-      <Dialog
+      <AppDialog
         open={Boolean(toRemove)}
-        onClose={() => !actions.remove.isPending && setToRemove(null)}
-        maxWidth="xs"
-        fullWidth
+        onClose={() => setToRemove(null)}
+        title="Видалити з друзів?"
+        confirmLabel="Видалити"
+        onConfirm={() => actions.remove.mutate(toRemove.id, { onSettled: () => setToRemove(null) })}
+        busy={actions.remove.isPending}
+        danger
       >
-        <DialogTitle>Видалити з друзів?</DialogTitle>
-        <DialogContent>
+        <p>
           {toRemove?.other_user?.display_name || toRemove?.other_user?.username} зникне з твого
           списку друзів. Доступ до спільних світів залишиться.
-        </DialogContent>
-        <DialogActions sx={{ p: 2 }}>
-          <Button onClick={() => setToRemove(null)} disabled={actions.remove.isPending}>
-            Скасувати
-          </Button>
-          <Button
-            variant="contained"
-            color="error"
-            disabled={actions.remove.isPending}
-            onClick={() =>
-              actions.remove.mutate(toRemove.id, { onSettled: () => setToRemove(null) })
-            }
-          >
-            Видалити
-          </Button>
-        </DialogActions>
-      </Dialog>
+        </p>
+      </AppDialog>
     </AppPage>
   )
 }

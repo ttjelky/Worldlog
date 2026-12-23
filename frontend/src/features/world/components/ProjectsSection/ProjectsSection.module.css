@@ -70,7 +70,7 @@
 
 .quickInput:focus,
 .quickDue:focus {
-  border-color: var(--accent);
+  border-color: var(--accent-ink);
 }
 
 .quickInput {

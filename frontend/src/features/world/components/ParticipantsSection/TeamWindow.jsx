@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router-dom'
-import { Button, Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import CheckIcon from '@mui/icons-material/Check'
@@ -16,6 +15,7 @@ import { useUndo } from '../../../../shared/undo/undoContext'
 import { useFeedback } from '../../../../shared/feedback/feedbackContext'
 import { ItemWindow } from '../shared/ExpandableCard'
 import { MoreMenu } from '../shared/ItemActions'
+import { AppDialog } from '../../../../shared/ui/AppDialog'
 import sharedStyles from '../shared/section.module.css'
 import ui from '../shared/window.module.css'
 import AddParticipant from './AddParticipant'
@@ -217,35 +217,21 @@ export default function TeamWindow({ worldId, userRole, world, accent, onClose }
         )}
       </div>
 
-      <Dialog
+      <AppDialog
         open={!!leaveTarget}
         onClose={() => setLeaveTarget(null)}
-        maxWidth="xs"
-        slotProps={{
-          paper: { className: sharedStyles.dialogPaper, style: { '--accent': accent } },
-        }}
+        title="Покинути світ?"
+        confirmLabel={leaveWorldMutation.isPending ? 'Виходимо…' : 'Покинути'}
+        onConfirm={() => leaveTarget && leaveWorldMutation.mutate(leaveTarget.id)}
+        busy={leaveWorldMutation.isPending}
+        danger
+        accent={accent}
       >
-        <DialogTitle>Покинути світ?</DialogTitle>
-        <DialogContent>
-          <p className={styles.leaveText}>
-            Ви впевнені, що хочете покинути світ <strong>{world.name}</strong>? Ви втратите доступ
-            до нього.
-          </p>
-        </DialogContent>
-        <DialogActions className={sharedStyles.dialogActions}>
-          <Button onClick={() => setLeaveTarget(null)} className={sharedStyles.dialogBtnCancel}>
-            Скасувати
-          </Button>
-          <Button
-            onClick={() => leaveTarget && leaveWorldMutation.mutate(leaveTarget.id)}
-            disabled={leaveWorldMutation.isPending}
-            className={sharedStyles.dialogBtnSubmit}
-            sx={{ background: '#A63C39 !important' }}
-          >
-            {leaveWorldMutation.isPending ? 'Виходимо…' : 'Покинути'}
-          </Button>
-        </DialogActions>
-      </Dialog>
+        <p>
+          Ти втратиш доступ до світу <strong>{world.name}</strong>. Повернути його зможе лише
+          власник.
+        </p>
+      </AppDialog>
     </ItemWindow>
   )
 }

@@ -1,19 +1,12 @@
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
-import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Button,
-  LinearProgress,
-} from '@mui/material'
+import { LinearProgress } from '@mui/material'
 import api from '../../api'
 import { useAuth } from '../../authContext'
 import { queryKeys } from '../../shared/api/queryKeys'
 import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle'
-import { AppPage, EmptyNote, Section, controls, paletteVars } from '../../shared/ui'
+import { AppDialog, AppPage, EmptyNote, Section, controls, paletteVars } from '../../shared/ui'
 import ProfileHeader from './components/ProfileHeader'
 import ProfileWorlds from './components/ProfileWorlds'
 import ProfileFriends from './components/ProfileFriends'
@@ -168,26 +161,17 @@ export default function ProfilePage() {
       {/* useBlocker тут не працює: застосунок на BrowserRouter, а не data-роутері.
           Тому діалог підтвердження — лише для кнопки «Скасувати»;
           закриття вкладки ловить beforeunload вище. */}
-      <Dialog
+      <AppDialog
         open={showConfirm}
         onClose={cancelDiscard}
-        maxWidth="xs"
-        fullWidth
-        slotProps={{ paper: { className: styles.confirmPaper } }}
+        title="Є незбережені зміни"
+        cancelLabel="Залишитися"
+        confirmLabel="Вийти"
+        onConfirm={confirmDiscard}
+        danger
       >
-        <DialogTitle className={styles.confirmTitle}>Є незбережені зміни</DialogTitle>
-        <DialogContent>
-          <p className={styles.confirmText}>Вийти без збереження?</p>
-        </DialogContent>
-        <DialogActions className={styles.confirmActions}>
-          <Button onClick={cancelDiscard} className={styles.confirmCancelBtn}>
-            Залишитися
-          </Button>
-          <Button onClick={confirmDiscard} className={styles.confirmDiscardBtn}>
-            Вийти
-          </Button>
-        </DialogActions>
-      </Dialog>
+        <p>Вийти без збереження?</p>
+      </AppDialog>
     </AppPage>
   )
 }

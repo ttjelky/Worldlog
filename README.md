@@ -34,7 +34,7 @@ Big servers live for months, and a world's history gets lost in chats and screen
 - **To-dos and projects** with priorities, deadlines and progress
 - **Planner** for today / tomorrow
 - **History** — events with date, in-game day, coordinates and participants, grouped into **eras** and shown as a timeline
-- **Notes, bookmarks and ideas** with voting (open / accepted / rejected)
+- **Notes and ideas** with voting (open / accepted / rejected)
 - **Wiki** — pages for characters, factions, kingdoms, wars and items, with infoboxes and `[[links]]` between pages
 - **Relationship graph** — an interactive D3 graph of how everything in the world is connected
 - **Progress** — a summary of everything recorded so far
@@ -122,7 +122,7 @@ Auth: `Authorization: Bearer <access>`.
 | GET/POST | `/api/worlds/` | List / create worlds |
 | GET/PATCH/DELETE | `/api/worlds/:id/` | World details |
 | GET | `/api/worlds/search/` | Search public worlds |
-| CRUD | `/api/worlds/:id/{players,locations,todos,history,epochs,notes,projects,bookmarks,ideas,wiki,relationships}/` | World sections |
+| CRUD | `/api/worlds/:id/{players,locations,todos,history,epochs,notes,projects,ideas,wiki,relationships}/` | World sections |
 | POST | `/api/worlds/:id/locations/:loc/screenshots/` | Upload a location screenshot |
 | CRUD | `/api/worlds/:id/memberships/` · `/api/worlds/:id/access-requests/` | Members and access requests |
 | GET/POST | `/api/friends/` and `/api/friends/send/` | Friends |

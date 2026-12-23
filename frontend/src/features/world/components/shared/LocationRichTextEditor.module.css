@@ -20,7 +20,7 @@
 }
 
 .root.focused {
-  border-color: var(--accent, #7d7188);
+  border-color: var(--accent-ink, #7d7188);
   border-width: 2px;
   margin: -1px;
   box-shadow: none;
@@ -79,7 +79,7 @@
   top: -8px;
   transform: none;
   font-size: 12px;
-  color: var(--accent, #6f42c6);
+  color: var(--accent-ink, #6f42c6);
 }
 
 .root:hover .label {
@@ -87,7 +87,7 @@
 }
 
 .root.focused:hover .label {
-  color: var(--accent, #6f42c6);
+  color: var(--accent-ink, #6f42c6);
 }
 
 .required {
@@ -99,7 +99,7 @@
   align-items: center;
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent, #6f42c6) 14%, transparent);
-  color: var(--accent, #6f42c6);
+  color: var(--accent-ink, #6f42c6);
   font-weight: 500;
   padding: 1px 8px;
   margin: 0 2px;
@@ -171,7 +171,7 @@
 }
 
 .dark.focused {
-  border-color: var(--accent);
+  border-color: var(--accent-ink);
 }
 
 .dark .editable {

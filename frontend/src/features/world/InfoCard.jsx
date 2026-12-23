@@ -1,14 +1,6 @@
 import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  IconButton,
-  LinearProgress,
-} from '@mui/material'
+import { IconButton, LinearProgress } from '@mui/material'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined'
@@ -19,6 +11,7 @@ import { parseLocalDate } from '../../shared/utils/dates'
 import { getWorldCoverUrl } from '../../shared/stockImages'
 import { useFeedback } from '../../shared/feedback/feedbackContext'
 import TeamWindow from './components/ParticipantsSection/TeamWindow'
+import { AppDialog } from '../../shared/ui/AppDialog'
 import sharedStyles from './components/shared/section.module.css'
 import WorldAbout from './WorldAbout'
 import styles from './WorldDetail.module.css'
@@ -206,35 +199,18 @@ export default function InfoCard({ world, worldId, userRole, accent, onJumpToSec
         />
       )}
 
-      <Dialog
+      <AppDialog
         open={confirmDeleteCover}
-        onClose={() => !deleteCover.isPending && setConfirmDeleteCover(false)}
-        maxWidth="xs"
-        slotProps={{
-          paper: { className: sharedStyles.dialogPaper, style: { '--accent': accent } },
-        }}
+        onClose={() => setConfirmDeleteCover(false)}
+        title="Видалити обкладинку?"
+        confirmLabel={deleteCover.isPending ? 'Видаляємо…' : 'Видалити'}
+        onConfirm={() => deleteCover.mutate()}
+        busy={deleteCover.isPending}
+        danger
+        accent={accent}
       >
-        <DialogTitle>Видалити обкладинку?</DialogTitle>
-        <DialogContent>
-          <p style={{ margin: 0 }}>Обкладинку світу буде видалено без можливості відновлення.</p>
-        </DialogContent>
-        <DialogActions className={sharedStyles.dialogActions}>
-          <Button
-            onClick={() => setConfirmDeleteCover(false)}
-            className={sharedStyles.dialogBtnCancel}
-            disabled={deleteCover.isPending}
-          >
-            Скасувати
-          </Button>
-          <Button
-            onClick={() => deleteCover.mutate()}
-            className={sharedStyles.dialogBtnSubmit}
-            disabled={deleteCover.isPending}
-          >
-            {deleteCover.isPending ? 'Видалення…' : 'Видалити'}
-          </Button>
-        </DialogActions>
-      </Dialog>
+        <p>Повернути її не вийде, доведеться завантажити знову.</p>
+      </AppDialog>
     </div>
   )
 }

@@ -6,7 +6,7 @@ Full architecture documentation for AI assistants working on this codebase.
 
 ## Project Overview
 
-**WorldLog** is a collaborative Minecraft-inspired RPG world logging web app. Teams use it to document worlds: players, locations, todos, history (grouped by epochs), notes, projects, bookmarks, ideas, wiki pages, planner tasks, progress tracking, and relationships — all within themed, role-gated workspaces.
+**WorldLog** is a collaborative Minecraft-inspired RPG world logging web app. Teams use it to document worlds: players, locations, todos, history (grouped by epochs), notes, projects, ideas, wiki pages, planner tasks, progress tracking, and relationships — all within themed, role-gated workspaces.
 
 **Stack**: Django 6.1 + DRF backend, React 19 SPA frontend, MUI v6, TanStack React Query v5, Vite 8.2, SQLite (dev) / PostgreSQL (prod).
 
@@ -22,7 +22,7 @@ worldlog/
 │   │   ├── models/           # world.py, content.py, social.py
 │   │   ├── serializers/      # common.py, auth.py, world.py, content.py, social.py
 │   │   ├── views/            # mixins.py, auth.py, world.py, content.py, social.py
-│   │   ├── services/         # link_checker.py (SSRF-safe), wiki_graph.py
+│   │   ├── services/         # wiki_graph.py
 │   │   ├── tests/            # base.py, test_auth.py, test_worlds_permissions.py, test_content.py, test_relationships_wiki.py, test_social_notifications.py
 │   │   ├── signals.py        # post_delete cleanup of orphaned Relationships & media files
 │   │   ├── permissions.py    # Role-based permission classes
@@ -75,7 +75,6 @@ worldlog/
 | `Epoch` | world (FK World), name, description, start_date, end_date, created_at | `is_active` property (`end_date is None`). `POST /:id/close/` closes current epoch and creates next |
 | `HistoryEvent` | world (FK World), epoch (FK Epoch, nullable), title, description, date, event_type (TextChoices), game_day, is_important, coord_x, coord_y, coord_z, image, participants, created_at | `event_type`: battle/building/death/boss/discovery/achievement/other. Ordered by `['date', 'created_at']`. Indexed on `(world, date)` and `(world, epoch)` |
 | `Note` | world (FK World), title, content, tags, is_pinned, color, created_at | Tags is comma-separated CharField |
-| `Bookmark` | world (FK World), title, url, description, tags, is_pinned, created_at | URLField max_length=500. Link checker uses SSRF-safe redirect handler |
 | `Idea` | world (FK World), title, content, status (open/accepted/rejected), votes, created_at | `IdeaVote` tracks per-user votes. Atomic `POST /:id/convert/` converts to `Project` and transfers `Relationship`s |
 | `WikiPage` | world (FK World), title, page_type (TextChoices), emoji, infobox (JSONField), tags, world_date, world_date_order, content, created_at, updated_at | unique_together `(world, title)`. Supports `[[Title]]` and `[[Title\|Alias]]` links |
 | `Relationship` | world (FK World), source_type, source_id, target_type, target_id, label, created_at | unique_together `(world, source_type, source_id, target_type, target_id)`. Indexed on source & target pairs. Orphaned rows auto-cleaned via `post_delete` signal |
@@ -126,7 +125,7 @@ worldlog/
 - `GET/POST /api/worlds/`, `GET/PATCH/DELETE /api/worlds/:id/`, `GET /api/worlds/search/?q=`
 - `/players/`, `/locations/`, `/locations/:loc/screenshots/` (multi-photo gallery up to 8)
 - `/todos/` (+ `POST /todos/reorder/`), `/projects/`, `/history/`, `/epochs/` (+ `POST /epochs/:id/close/`)
-- `/notes/`, `/bookmarks/` (+ `POST /bookmarks/check/`), `/ideas/` (+ `vote/`, `unvote/`, `convert/`)
+- `/notes/`, `/ideas/` (+ `vote/`, `unvote/`, `convert/`)
 - `/wiki/` (+ `GET /wiki/graph/`), `/relationships/`, `/entities/`, `/memberships/`, `/participants/search/`
 
 **Friends, Access Requests & Notifications:**
@@ -168,7 +167,7 @@ worldlog/
 
 ### WorldDetail (`frontend/src/features/world/`)
 Decomposed into `WorldDetail.jsx`, `useWorldLayout.js`, `WorldTopBar.jsx`, `InfoCard.jsx`, `CoverImageCard.jsx`, `WorldEditDialog.jsx`, `ThemeDialog.jsx`:
-- 14 cards (`info`, `cover`, `players`, `locations`, `todos`, `history`, `notes`, `projects`, `planner`, `bookmarks`, `ideas`, `wiki`, `progress`, `relationships`).
+- 13 cards (`info`, `cover`, `players`, `locations`, `todos`, `history`, `notes`, `projects`, `planner`, `ideas`, `wiki`, `progress`, `relationships`).
 - 8 biome themes (`themes.js`): `sulfur_caves`, `amethyst`, `trial_palace`, `dappled_forest`, `cherry_grove`, `skies`, `desert`, `pale_garden`.
 - The header (`InfoCard`) stays minimal: name, description, world day, team, four plain counters. Seed, version, server, start date, owner and visibility live in the «Про світ» popover (`WorldAbout.jsx`); do not bring them back as chips.
 - Owner-only controls: «Світ», «Тема», cover image edit/delete (`userRole === 'owner'`).
@@ -216,6 +215,8 @@ Every section opens, adds and edits the same way. Reuse these parts instead of w
 - **Color & Biome Identity**: World pages use 8 curated biome color palettes (`themes.js`), while dedicated thematic surfaces (such as the full-bleed Wiki section at the bottom of `WorldDetail`) can use their own fixed Minecraft-inspired solid palette (e.g., Book & Quill parchment `#FFFAEE` + warm sepia ink `#7B583D`) independent of the world theme.
 - **Typography**: `Inter` is the main interface font. `'Minecraft Ten'` (`--font-display`) is used **only** for the world title in the `WorldDetail` header and for wiki headings (book cover, contents, page title, headings in page text). Nowhere else. `'Minecraft 1.1'` (`--font-accent`) is the accent: page headlines, profile names, world names on tiles, section, card and dialog headings, hero counters, and the wiki book text and controls. Never use it for buttons, fields, small labels or body text outside the wiki. Always reference the tokens, not the font names.
 - **Icons**: pixel icons (`shared/components/PixelIcon/icons.jsx`) are used **only** as the badge in a world card heading (`SectionHeading`). Everything else (buttons, menus, tabs, empty states of the shell) uses regular `@mui/icons-material` icons, Outlined where that variant exists. No text glyphs (`✕`, `✎`, `+`, `×`) instead of icons.
+- **Dialogs**: every small dialog (confirmations, short forms) is `shared/ui/AppDialog`. Do not style `Dialog` by hand. `danger` makes the main button red for deletion. Inside a world the colors come from `--dialog-*` on `body`; other pages pass `accent`.
+- **Contrast**: text at least 4.5:1, icons 3:1, in all 8 themes. The accent and red as *text or icon color* are `--accent-ink` / `--danger-ink` (lighter in dark themes); `--accent` is only for fills. Controls are at least 44px tall on phones.
 - **Buttons**: no borders or outlines (only the `:focus-visible` ring). A button is a pill, an icon button is a circle, and both always have a backing: the accent for the main action, a tonal tint for the rest, so two neighbouring buttons never differ in style. Icons grouped on one shared backing (`NavTools`, `RowActions`, graph controls) stay transparent inside it. Over a cover image all buttons use the dark glass `rgba(14, 18, 26, 0.5)`. Hover changes only the background, never the position.
 - **Cards**: content blocks lie on a surface (`--page-surface`, `--card-bg`), rows inside them on a tile (`--card-tile`).
 - **Few items**: a grid with little data must not leave empty columns. Tiles stretch over the row (`auto-fit`, `<WorldGrid fill>`), short sections stand side by side. Search results keep `auto-fill`, so tiles do not change size while typing.

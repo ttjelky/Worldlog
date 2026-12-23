@@ -34,7 +34,7 @@
 }
 
 .switch :global(.MuiSwitch-switchBase.Mui-checked) {
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .switch :global(.MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track) {

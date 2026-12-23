@@ -130,7 +130,7 @@
 }
 
 .navTab[aria-selected='true'] .navIcon {
-  color: var(--accent, #a63c39);
+  color: var(--accent-ink, #a63c39);
 }
 
 .navLabel {
@@ -220,7 +220,7 @@
 }
 
 .publicSwitch :global(.MuiSwitch-switchBase.Mui-checked) {
-  color: var(--accent, #a63c39) !important;
+  color: var(--accent-ink, #a63c39) !important;
 }
 
 .publicSwitch :global(.MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track) {
@@ -254,7 +254,7 @@
   margin: 0;
   font-size: 14px;
   font-weight: 700;
-  color: #b71c1c;
+  color: var(--danger-ink, #a31515);
 }
 
 .dangerHint {
@@ -271,7 +271,7 @@
   font-weight: 600 !important;
   font-size: 13.5px !important;
   padding: 8px 18px !important;
-  color: #b71c1c !important;
+  color: var(--danger-ink, #a31515) !important;
   border: none !important;
   background: color-mix(in srgb, #c62828 10%, transparent) !important;
   flex-shrink: 0;
@@ -279,22 +279,6 @@
 
 .dangerBtn:hover {
   background: color-mix(in srgb, #c62828 18%, transparent) !important;
-}
-
-.dangerBtnConfirm {
-  border-radius: 999px !important;
-  text-transform: none !important;
-  font-family: inherit !important;
-  font-weight: 600 !important;
-  font-size: 15px !important;
-  padding: 9px 22px !important;
-  background: #c62828 !important;
-  color: #ffffff !important;
-  box-shadow: none !important;
-}
-
-.dangerBtnConfirm:hover {
-  background: #a51f1f !important;
 }
 
 /* ---------- Cover Tab ---------- */
@@ -538,4 +522,11 @@
 .groupCard :is(input, textarea)::placeholder {
   color: var(--dialog-muted, #5f5847);
   opacity: 1;
+}
+
+/* Цілі під палець */
+@media (max-width: 768px) {
+  .navTab {
+    min-height: 44px;
+  }
 }

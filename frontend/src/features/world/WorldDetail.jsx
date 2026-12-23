@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, ButtonGroup, LinearProgress, Tooltip } from '@mui/material'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
@@ -13,7 +13,6 @@ import { useFeedback } from '../../shared/feedback/feedbackContext'
 import { useNotifications } from '../../shared/notifications/notificationContext'
 import { rememberLastWorld } from '../../shared/utils/lastWorld'
 import InfoCard from './InfoCard'
-import WorldEditDialog from './WorldEditDialog'
 import WorldTopBar from './WorldTopBar'
 import { CARD_META, LOCKED_CARDS, ROW_HEIGHT_PRESETS } from './worldLayoutConfig'
 import { useWorldLayout } from './useWorldLayout'
@@ -23,12 +22,15 @@ import TodosSection from './components/TodosSection/TodosSection'
 import HistorySection from './components/HistorySection/HistorySection'
 import NotesSection from './components/NotesSection/NotesSection'
 import ProjectsSection from './components/ProjectsSection/ProjectsSection'
-import WikiSection from './components/WikiSection/WikiSection'
 import ExpandableCard from './components/shared/ExpandableCard'
 import LocationViewerProvider from './components/shared/LocationViewer'
 import { getWorldTheme } from './themes'
 import useBiomeVars from './useBiomeVars'
 import styles from './WorldDetail.module.css'
+
+// Вікі лежить під дошкою, а налаштування відкривають зрідка: дошка не чекає на їхній код
+const WikiSection = lazy(() => import('./components/WikiSection/WikiSection'))
+const WorldEditDialog = lazy(() => import('./WorldEditDialog'))
 
 function buildCardContent({ world, worldId, accent, userRole, onJumpToSection }) {
   return {
@@ -153,6 +155,7 @@ export default function WorldDetail({ onBack }) {
 
   const [editMode, setEditMode] = useState(false)
   const [editDialogOpen, setEditDialogOpen] = useState(false)
+  const [settingsMounted, setSettingsMounted] = useState(false)
   const [previewTheme, setPreviewTheme] = useState(null)
   const [highlightedSlot, setHighlightedSlot] = useState(null)
   const highlightTimerRef = useRef(null)
@@ -381,7 +384,10 @@ export default function WorldDetail({ onBack }) {
           onBack={handleBack}
           onShare={handleShare}
           onResetLayout={resetLayout}
-          onOpenSettings={() => setEditDialogOpen(true)}
+          onOpenSettings={() => {
+            setSettingsMounted(true)
+            setEditDialogOpen(true)
+          }}
           onToggleEditMode={() => setEditMode((v) => !v)}
         />
 
@@ -464,24 +470,30 @@ export default function WorldDetail({ onBack }) {
           aria-label="Вікі світу"
           className={`${styles.wikiBookBleed} ${highlightedSlot === 'wiki' ? styles.slotHighlighted : ''}`}
         >
-          <WikiSection worldId={worldId} userRole={userRole} world={world} />
+          <Suspense fallback={<div className={styles.wikiPlaceholder} />}>
+            <WikiSection worldId={worldId} userRole={userRole} world={world} />
+          </Suspense>
         </section>
 
-        <WorldEditDialog
-          open={editDialogOpen}
-          onClose={() => {
-            setEditDialogOpen(false)
-            setPreviewTheme(null)
-          }}
-          world={world}
-          worldId={worldId}
-          layout={layout}
-          onToggleCard={onToggleCard}
-          editMode={editMode}
-          onToggleEditMode={() => setEditMode((v) => !v)}
-          onResetLayout={resetLayout}
-          onPreviewTheme={setPreviewTheme}
-        />
+        {settingsMounted && (
+          <Suspense fallback={null}>
+            <WorldEditDialog
+              open={editDialogOpen}
+              onClose={() => {
+                setEditDialogOpen(false)
+                setPreviewTheme(null)
+              }}
+              world={world}
+              worldId={worldId}
+              layout={layout}
+              onToggleCard={onToggleCard}
+              editMode={editMode}
+              onToggleEditMode={() => setEditMode((v) => !v)}
+              onResetLayout={resetLayout}
+              onPreviewTheme={setPreviewTheme}
+            />
+          </Suspense>
+        )}
       </div>
     </LocationViewerProvider>
   )

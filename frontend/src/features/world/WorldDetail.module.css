@@ -312,7 +312,6 @@
 .slotTypeHistory       { flex: 1; }
 .slotTypeNotes         { flex: 1; }
 .slotTypeProjects      { flex: 2; }
-.slotTypeBookmarks     { flex: 1; }
 .slotTypeIdeas         { flex: 1; }
 .slotTypeRelationships { flex: 1; }
 
@@ -323,6 +322,13 @@
   margin-left: calc(var(--page-px) * -1);
   margin-right: calc(var(--page-px) * -1);
   padding: 0;
+}
+
+/* Тримає місце книги, поки вантажиться її код, щоб сторінка не стрибала */
+.wikiPlaceholder {
+  min-height: 760px;
+  border-radius: 32px 32px 0 0;
+  background: #fffaee;
 }
 
 .resizing .slot {

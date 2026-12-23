@@ -2,7 +2,7 @@
 
 ## Загальний опис
 
-**WorldLog** — це веб-додаток для колективного ведення нотаток про Minecraft-світи (або будь-які RPG-світи). Команди гравців документують світи: гравців, локації, завдання, історію (поділену на розділи/епохи), нотатки, проєкти, закладки, ідеї, вікі-сторінки та зв'язки між елементами — все в тематичних, рольово-обмежених робочих просторах.
+**WorldLog** — це веб-додаток для колективного ведення нотаток про Minecraft-світи (або будь-які RPG-світи). Команди гравців документують світи: гравців, локації, завдання, історію (поділену на розділи/епохи), нотатки, проєкти, ідеї, вікі-сторінки та зв'язки між елементами — все в тематичних, рольово-обмежених робочих просторах.
 
 **Команда:** DiJital
 **Ліцензія:** MIT
@@ -47,7 +47,7 @@ Worldlog/
 │   │   ├── models/              # world.py, content.py, social.py
 │   │   ├── serializers/         # common.py, auth.py, world.py, content.py, social.py
 │   │   ├── views/               # mixins.py, auth.py, world.py, content.py, social.py
-│   │   ├── services/            # link_checker.py (SSRF-safe), wiki_graph.py
+│   │   ├── services/            # wiki_graph.py
 │   │   ├── tests/               # base.py, test_auth.py, test_worlds_permissions.py, test_content.py, test_relationships_wiki.py, test_social_notifications.py
 │   │   ├── signals.py           # post_delete очищення осиротілих Relationship і медіафайлів
 │   │   ├── permissions.py       # 4 класи дозволів + get_user_role
@@ -120,7 +120,6 @@ Worldlog/
 - **Epoch**: `world`, `name`, `description`, `start_date`, `end_date` (`is_active` = `end_date is None`).
 - **HistoryEvent**: `world`, `epoch` (nullable), `title`, `description`, `date`, `event_type` (`battle`/`building`/`death`/`boss`/`discovery`/`achievement`/`other`), `game_day`, `is_important`, `coord_x`/`coord_y`/`coord_z`, `image`, `participants`. Індекси: `(world, date)`, `(world, epoch)`.
 - **Note**: `world`, `title`, `content`, `tags`, `is_pinned`, `color`.
-- **Bookmark**: `world`, `title`, `url`, `description`, `tags`, `is_pinned`.
 - **Idea** + **IdeaVote**: `world`, `title`, `content`, `status` (`open`/`accepted`/`rejected`), `votes`. Атомарна конвертація `POST /ideas/:id/convert/` створює `Project` і переносить усі `Relationship`.
 - **WikiPage**: `world`, `title` (unique per world), `page_type` (9 типів), `emoji`, `infobox` (JSONField), `tags`, `world_date`, `world_date_order`, `content` (підтримує `[[Назва]]` та `[[Назва|Аліас]]`).
 - **Relationship**: `world`, `source_type`, `source_id`, `target_type`, `target_id`, `label`. Осиротілі зв'язки та медіафайли видаляються автоматично через `post_delete` сигнали (`backend/api/signals.py`).
@@ -155,7 +154,7 @@ Worldlog/
 
 ### WorldDetail (`frontend/src/features/world/`)
 Декомпозований на `WorldDetail.jsx`, `useWorldLayout.js`, `WorldTopBar.jsx`, `InfoCard.jsx`, `CoverImageCard.jsx`, `WorldEditDialog.jsx`, `ThemeDialog.jsx`.
-14 карток: `info` (включає список доступу `WorldAccessList`), `cover`, `players`, `locations`, `todos`, `history`, `notes`, `projects`, `planner`, `bookmarks`, `ideas`, `wiki`, `progress`, `relationships` (`WikiGraph`).
+13 карток: `info` (включає список доступу `WorldAccessList`), `cover`, `players`, `locations`, `todos`, `history`, `notes`, `projects`, `planner`, `ideas`, `wiki`, `progress`, `relationships` (`WikiGraph`).
 9 тем у `themes.js`: `sulfur_caves`, `amethyst`, `trial_palace`, `dappled_forest`, `cherry_grove`, `skies`, `desert`, `warm_ocean`, `pale_garden`.
 
 ---

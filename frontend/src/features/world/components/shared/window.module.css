@@ -334,7 +334,7 @@ button.chip:hover {
 
 .input:focus-within,
 .input:focus {
-  border-color: var(--accent);
+  border-color: var(--accent-ink);
 }
 
 .input[aria-invalid='true'] {
@@ -596,7 +596,7 @@ textarea.input {
 }
 
 .selectActive {
-  border-color: var(--accent);
+  border-color: var(--accent-ink);
   background-color: var(--card-tile-strong);
 }
 
@@ -863,4 +863,12 @@ textarea.input {
 
 .fold[aria-expanded='true'] svg {
   rotate: 90deg;
+}
+
+/* Цілі під палець */
+@media (max-width: 768px) {
+  .chip,
+  .chipMore {
+    min-height: 44px;
+  }
 }

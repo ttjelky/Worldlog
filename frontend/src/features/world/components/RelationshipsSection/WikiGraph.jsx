@@ -1,221 +1,360 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import AddIcon from '@mui/icons-material/Add'
+import FitScreenIcon from '@mui/icons-material/FitScreenOutlined'
+import RemoveIcon from '@mui/icons-material/Remove'
+import RestartAltIcon from '@mui/icons-material/RestartAltOutlined'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
-import WikiGraphControls from './WikiGraphControls'
-import { ZOOM_MAX, ZOOM_MIN } from './wikiGraphRender'
-import { useGraphPointer } from './useGraphPointer'
+import GraphCanvas from './GraphCanvas'
+import GraphPanel from './GraphPanel'
+import { openLabel, typeMeta } from './graphMeta'
+import {
+  buildModel,
+  computeLayout,
+  fitView,
+  nodeInDirection,
+  nodeRadius,
+  zoomAt,
+} from './graphModel'
+import { useGraphGestures } from './useGraphGestures'
+import { clearPositions, loadPositions, savePositions } from './wikiGraphLayout'
 import styles from './WikiGraph.module.css'
-import { loadPositions, clearPositions } from './wikiGraphLayout'
-import { make, buildGraph } from './wikiGraphRender'
 
-export default function WikiGraph({ worldId, onOpen, onOpenExternal, height, readOnly = false }) {
+const LINKED_ONLY = 'linked'
+// До цієї кількості підписи на лініях ще читаються всі разом
+const EDGE_LABELS_LIMIT = 14
+
+export default function WikiGraph({ worldId, onOpen }) {
   const svgRef = useRef(null)
-  const canvasRef = useRef(null)
-  const viewportRef = useRef(null)
-  const viewRef = useRef({ k: 1, tx: 0, ty: 0 })
-  const onOpenRef = useRef(onOpen)
-  const onOpenExternalRef = useRef(onOpenExternal)
-  const readOnlyRef = useRef(readOnly)
-  const fitRef = useRef(null)
-  const interactionsRef = useRef(null)
-  const lastSizeRef = useRef({ w: 0, h: 0 })
-  const [sizeKey, setSizeKey] = useState(0)
+  const [canvas, setCanvas] = useState(null)
+  const [size, setSize] = useState({ w: 0, h: 0 })
+  // null — граф сам вписується в полотно, доки його не посунули
+  const [view, setView] = useState(null)
+  const [smooth, setSmooth] = useState(false)
   const [layoutKey, setLayoutKey] = useState(0)
-  const [zoom, setZoom] = useState(1)
+  const [moved, setMoved] = useState(() => new Map())
+  const [selectedId, setSelectedId] = useState(null)
+  const [hoverId, setHoverId] = useState(null)
+  const [search, setSearch] = useState('')
+  const [filters, setFilters] = useState(() => new Set())
 
-  const commitView = useCallback((v) => {
-    viewRef.current = v
-    setZoom(v.k)
-  }, [])
-
-  const apply = useCallback(() => {
-    const { k, tx, ty } = viewRef.current
-    if (viewportRef.current) {
-      viewportRef.current.setAttribute('transform', `translate(${tx}, ${ty}) scale(${k})`)
-    }
-  }, [])
-
-  useEffect(() => {
-    onOpenRef.current = onOpen
-    onOpenExternalRef.current = onOpenExternal
-  })
-
-  useEffect(() => {
-    readOnlyRef.current = readOnly
-  }, [readOnly])
-
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: queryKeys.wikiGraph(worldId),
     queryFn: () => api.get(`/worlds/${worldId}/wiki/graph/`).then((r) => r.data),
   })
 
-  useEffect(() => {
-    const svg = svgRef.current
-    const canvas = canvasRef.current
-    if (!svg || !canvas || !data) return
+  const model = useMemo(() => buildModel(data), [data])
+  const tall = size.w > 0 && size.w < 560
+  const layout = useMemo(
+    // layoutKey перераховує розташування після скидання
+    () => computeLayout(model, layoutKey >= 0 ? loadPositions(worldId) : null, tall),
+    [model, worldId, layoutKey, tall],
+  )
+  const positions = useMemo(() => {
+    const merged = new Map(layout)
+    moved.forEach((point, id) => merged.has(id) && merged.set(id, point))
+    return merged
+  }, [layout, moved])
+  const [degrees, radii] = useMemo(() => {
+    const counts = new Map(model.nodes.map((n) => [n.id, model.links.get(n.id).length]))
+    return [counts, new Map([...counts].map(([id, count]) => [id, nodeRadius(count)]))]
+  }, [model])
 
-    const nodes = data.nodes || []
-    const nodeIdSet = new Set(nodes.map((nn) => nn.id))
-    const edges = (data.edges || []).filter(
-      (e) => nodeIdSet.has(e.source) && nodeIdSet.has(e.target),
+  const types = useMemo(() => {
+    const counts = new Map()
+    model.nodes.forEach((n) => counts.set(n.type, (counts.get(n.type) || 0) + 1))
+    return [...counts].sort((a, b) => b[1] - a[1])
+  }, [model])
+  const lonelyCount = model.nodes.filter((n) => degrees.get(n.id) === 0).length
+
+  const [nodes, edges] = useMemo(() => {
+    const wanted = [...filters].filter((f) => f !== LINKED_ONLY)
+    const shown = model.nodes.filter(
+      (n) =>
+        (wanted.length === 0 || wanted.includes(n.type)) &&
+        (!filters.has(LINKED_ONLY) || degrees.get(n.id) > 0),
     )
-    if (nodes.length === 0) return
+    const ids = new Set(shown.map((n) => n.id))
+    return [shown, model.edges.filter((e) => ids.has(e.source) && ids.has(e.target))]
+  }, [model, filters, degrees])
 
-    // viewBox збігається з реальним розміром контейнера: 1 юніт == 1 px,
-    // граф може виходити за межі і бути "зрізаним" (кліп по контейнеру).
-    const cw = canvas.clientWidth
-    const ch = canvas.clientHeight
-    svg.setAttribute('viewBox', `0 0 ${cw} ${ch}`)
-    viewportRef.current = svg.querySelector('[data-viewport]') || null
-    if (!viewportRef.current) {
-      viewportRef.current = make('g', { 'data-viewport': '' })
-      svg.appendChild(viewportRef.current)
-    }
-
-    const built = buildGraph(svg, canvas, viewportRef.current, nodes, edges, loadPositions(worldId))
-    interactionsRef.current = built.interactions
-    fitRef.current = () => {
-      built.fit(viewRef, apply)
-      setZoom(viewRef.current.k)
-    }
-    fitRef.current()
-
-    // Перебудова при зміні розміру полотна (ресайз вікна, модалка, висота)
-    const initialRect = canvas.getBoundingClientRect()
-    lastSizeRef.current = {
-      w: Math.round(initialRect.width),
-      h: Math.round(initialRect.height),
-    }
-    let resizeTimer = null
-    const ro = new ResizeObserver(() => {
-      if (resizeTimer) clearTimeout(resizeTimer)
-      resizeTimer = setTimeout(() => {
-        const el = canvasRef.current
-        if (!el) return
-        const r = el.getBoundingClientRect()
-        const w = Math.round(r.width)
-        const h = Math.round(r.height)
-        const last = lastSizeRef.current
-        if (w !== last.w || h !== last.h) {
-          lastSizeRef.current = { w, h }
-          setSizeKey((k) => k + 1)
-        }
-      }, 150)
-    })
-    ro.observe(canvas)
-    return () => {
-      ro.disconnect()
-      if (resizeTimer) clearTimeout(resizeTimer)
-    }
-  }, [data, apply, sizeKey, layoutKey, worldId])
-
-  // ——— Масштабування (колесо) ———
-  // data в залежностях: на холодному старті svg ще немає (empty-state),
-  // ефект має перезапуститись, коли дані прийдуть і полотно змонтується.
   useEffect(() => {
-    const svg = svgRef.current
-    if (!svg) return
-    const onWheel = (e) => {
-      // Масштаб лише з Ctrl/Cmd — інакше колесо гортає сторінку, а не граф
-      if (!e.ctrlKey && !e.metaKey) return
-      e.preventDefault()
-      const v = viewRef.current
-      const rect = svg.getBoundingClientRect()
-      const px = e.clientX - rect.left
-      const py = e.clientY - rect.top
-      const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12
-      const k = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, v.k * factor))
-      const s = k / v.k
-      const tx = px - (px - v.tx) * s
-      const ty = py - (py - v.ty) * s
-      commitView({ k, tx, ty })
-      apply()
+    if (!canvas) return undefined
+    const measure = () => {
+      setSize({ w: canvas.clientWidth, h: canvas.clientHeight })
+      // Полотно іншого розміру: старий зсув міг би винести граф за край
+      setView(null)
     }
-    svg.addEventListener('wheel', onWheel, { passive: false })
-    return () => svg.removeEventListener('wheel', onWheel)
-  }, [apply, commitView, data])
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(canvas)
+    return () => observer.disconnect()
+  }, [canvas])
 
-  useGraphPointer({
+  const autoView = useMemo(
+    () =>
+      fitView(
+        nodes.map((n) => positions.get(n.id)),
+        size,
+        // На вузькому полотні кнопки масштабу закрили б нижні вузли
+        tall ? 60 : 0,
+      ),
+    [nodes, positions, size, tall],
+  )
+  const currentView = view || autoView
+
+  const moveView = useCallback((next) => {
+    setSmooth(false)
+    setView(next)
+  }, [])
+
+  const selected = nodes.find((n) => n.id === selectedId) || null
+  const focusId = nodes.some((n) => n.id === hoverId) ? hoverId : (selected?.id ?? null)
+  const neighbours = useMemo(
+    () =>
+      focusId === null ? null : new Set([focusId, ...model.links.get(focusId).map((l) => l.id)]),
+    [focusId, model],
+  )
+  const query = search.trim().toLowerCase()
+  const matches = query ? nodes.filter((n) => n.title.toLowerCase().includes(query)) : null
+  const matchIds = matches && new Set(matches.map((n) => n.id))
+  const isDimmed = (id) => {
+    if (neighbours) return !neighbours.has(id)
+    return matchIds ? !matchIds.has(id) : false
+  }
+
+  /** Вибирає вузол і, якщо його не видно, плавно підводить до нього полотно. */
+  const reveal = (id) => {
+    setSelectedId(id)
+    if (id === null) return
+    const { x, y } = positions.get(id)
+    const px = x * currentView.k + currentView.tx
+    const py = y * currentView.k + currentView.ty
+    const inside = px > 50 && py > 50 && px < size.w - 50 && py < size.h - 70
+    if (inside && currentView.k >= 0.5) return
+    const k = Math.max(currentView.k, 0.9)
+    setSmooth(true)
+    setView({ k, tx: size.w / 2 - x * k, ty: size.h / 2 - y * k })
+  }
+
+  const selectFromPanel = (id) => {
+    // Сусіда могли сховати фільтром: тоді показуємо весь граф
+    if (id !== null && !nodes.some((n) => n.id === id)) setFilters(new Set())
+    reveal(id)
+  }
+
+  const open = (node) => openLabel(node) && onOpen(node)
+
+  const onPointerDown = useGraphGestures({
     svgRef,
-    canvasRef,
-    viewRef,
-    fitRef,
-    interactionsRef,
-    readOnlyRef,
-    onOpenRef,
-    onOpenExternalRef,
-    apply,
-    worldId,
-    data,
+    view: currentView,
+    positions,
+    ready: Boolean(canvas),
+    setView: moveView,
+    onSelect: setSelectedId,
+    onMove: (id, point) => {
+      // Без цього граф вписувався б у полотно наново просто під час перетягування
+      if (!view) moveView(currentView)
+      setMoved((prev) => new Map(prev).set(id, point))
+    },
+    onMoveEnd: (id, point) => savePositions(worldId, new Map(positions).set(id, point)),
   })
 
-  const zoomIn = () => {
-    const v = viewRef.current
-    const k = Math.min(ZOOM_MAX, v.k * 1.3)
-    const rect = svgRef.current.getBoundingClientRect()
-    const cx = rect.width / 2
-    const cy = rect.height / 2
-    const s = k / v.k
-    commitView({ k, tx: cx - (cx - v.tx) * s, ty: cy - (cy - v.ty) * s })
-    apply()
+  const zoom = (factor) => {
+    setSmooth(true)
+    setView(zoomAt(currentView, factor, size.w / 2, size.h / 2))
   }
-  const zoomOut = () => {
-    const v = viewRef.current
-    const k = Math.max(ZOOM_MIN, v.k / 1.3)
-    const rect = svgRef.current.getBoundingClientRect()
-    const cx = rect.width / 2
-    const cy = rect.height / 2
-    const s = k / v.k
-    commitView({ k, tx: cx - (cx - v.tx) * s, ty: cy - (cy - v.ty) * s })
-    apply()
-  }
-  const resetView = () => {
-    if (fitRef.current) fitRef.current()
+  const fit = () => {
+    setSmooth(true)
+    setView(null)
   }
   const resetLayout = () => {
-    if (readOnly) return
     clearPositions(worldId)
-    setLayoutKey((k) => k + 1)
+    setMoved(new Map())
+    setLayoutKey((key) => key + 1)
+    fit()
+  }
+  const toggleFilter = (key) => {
+    setFilters((prev) => {
+      const next = new Set(prev)
+      if (!next.delete(key)) next.add(key)
+      return next
+    })
+    fit()
   }
 
-  const nodeCount = data?.nodes?.length || 0
+  const nodeFrom = (e) => {
+    const key = e.target.closest?.('[data-node]')?.getAttribute('data-node')
+    return nodes.find((n) => String(n.id) === key)
+  }
+  const onKeyDown = (e) => {
+    const node = nodeFrom(e)
+    if (!node) return
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      if (node.id === selectedId && e.key === 'Enter') open(node)
+      else setSelectedId(node.id)
+    } else if (e.key === 'Escape' && selectedId !== null) {
+      e.stopPropagation()
+      setSelectedId(null)
+    } else {
+      const next = nodeInDirection(
+        nodes.map((n) => n.id),
+        positions,
+        node.id,
+        e.key,
+      )
+      if (next === null) return
+      e.preventDefault()
+      reveal(next)
+      svgRef.current.querySelector(`[data-node="${next}"]`)?.focus({ preventScroll: true })
+    }
+  }
 
-  return (
-    <div className={styles.graphWrap}>
-      {isError ? (
-        <p className={styles.empty}>
-          Не вдалося завантажити граф. Перевірте зʼєднання та спробуйте оновити сторінку.
-        </p>
-      ) : nodeCount === 0 ? (
-        <p className={styles.empty}>
+  if (isError) {
+    return (
+      <div className={styles.empty}>
+        <p>Не вдалося завантажити граф.</p>
+        <button type="button" className={styles.openBtn} onClick={() => refetch()}>
+          Спробувати ще
+        </button>
+      </div>
+    )
+  }
+  if (model.nodes.length === 0) {
+    return (
+      <div className={styles.empty}>
+        <p>
           {isLoading
             ? 'Завантаження графа…'
-            : 'Намалюй граф світу: додай сторінки й згадай одну в іншій через [[Назва]], або звʼяжи елементи світу (персонажі, локації, проєкти…) — звʼязки зʼявляться тут.'}
+            : 'Граф складеться сам: додай сторінки й згадай одну в іншій через [[Назва]].'}
         </p>
-      ) : (
-        <div className={styles.canvas} ref={canvasRef} style={height ? { height } : undefined}>
-          <WikiGraphControls
-            zoom={zoom}
-            readOnly={readOnly}
-            onFit={resetView}
-            onZoomIn={zoomIn}
-            onZoomOut={zoomOut}
-            onResetLayout={resetLayout}
-          />
-          <div className={styles.legend}>
-            <span className={styles.legendItem}>
-              <i className={styles.legendDotWiki} aria-hidden="true" />
-              Сторінка
-            </span>
-            <span className={styles.legendItem}>
-              <i className={styles.legendDotExt} aria-hidden="true" />
-              Елемент світу
-            </span>
-          </div>
-          <svg ref={svgRef} className={styles.svg} role="group" aria-label="Граф зв'язків світу" />
+      </div>
+    )
+  }
+
+  // Табом заходимо в граф один раз, далі ходимо стрілками
+  const tabId =
+    selected?.id ??
+    nodes.reduce((best, n) => (!best || degrees.get(n.id) > degrees.get(best.id) ? n : best), null)
+      ?.id
+
+  return (
+    <div className={styles.graph}>
+      <div className={styles.toolbar}>
+        <input
+          type="search"
+          className={styles.search}
+          placeholder="Знайти в графі…"
+          aria-label="Знайти в графі"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && matches?.length) reveal(matches[0].id)
+          }}
+        />
+        <div className={styles.filters} role="group" aria-label="Показати типи">
+          {types.map(([type, count]) => {
+            const { Icon, label, color } = typeMeta(type)
+            return (
+              <button
+                key={type}
+                type="button"
+                className={styles.filterChip}
+                aria-pressed={filters.has(type)}
+                style={{ '--node': color }}
+                onClick={() => toggleFilter(type)}
+              >
+                <Icon aria-hidden="true" />
+                {label}
+                <span className={styles.filterCount}>{count}</span>
+              </button>
+            )
+          })}
+          {lonelyCount > 0 && lonelyCount < model.nodes.length && (
+            <button
+              type="button"
+              className={styles.filterChip}
+              aria-pressed={filters.has(LINKED_ONLY)}
+              onClick={() => toggleFilter(LINKED_ONLY)}
+            >
+              Лише зі звʼязками
+            </button>
+          )}
         </div>
-      )}
+      </div>
+
+      <div className={styles.stage}>
+        <div className={styles.canvas} ref={setCanvas}>
+          <GraphCanvas
+            svgRef={svgRef}
+            nodes={nodes}
+            edges={edges}
+            positions={positions}
+            radii={radii}
+            degrees={degrees}
+            view={currentView}
+            smooth={smooth}
+            focusId={focusId}
+            selectedId={selected?.id ?? null}
+            tabId={tabId}
+            isDimmed={isDimmed}
+            showEdgeLabels={
+              focusId === null && edges.filter((e) => e.label).length <= EDGE_LABELS_LIMIT
+            }
+            onHover={setHoverId}
+            onPointerDown={onPointerDown}
+            onKeyDown={onKeyDown}
+            onDoubleClick={(e) => {
+              const node = nodeFrom(e)
+              if (node) open(node)
+            }}
+          />
+          {(nodes.length === 0 || matches?.length === 0) && (
+            <p className={styles.canvasNote} role="status">
+              Нічого не знайдено
+            </p>
+          )}
+          <div className={styles.controls}>
+            <button
+              type="button"
+              className={styles.iconBtn}
+              aria-label="Збільшити"
+              onClick={() => zoom(1.3)}
+            >
+              <AddIcon fontSize="small" />
+            </button>
+            <button
+              type="button"
+              className={styles.iconBtn}
+              aria-label="Зменшити"
+              onClick={() => zoom(1 / 1.3)}
+            >
+              <RemoveIcon fontSize="small" />
+            </button>
+            <button
+              type="button"
+              className={styles.iconBtn}
+              aria-label="Вписати у вікно"
+              title="Вписати у вікно"
+              onClick={fit}
+            >
+              <FitScreenIcon fontSize="small" />
+            </button>
+            <button
+              type="button"
+              className={styles.iconBtn}
+              aria-label="Скинути розташування"
+              title="Скинути розташування"
+              onClick={resetLayout}
+            >
+              <RestartAltIcon fontSize="small" />
+            </button>
+          </div>
+        </div>
+        <GraphPanel model={model} selected={selected} onSelect={selectFromPanel} onOpen={open} />
+      </div>
     </div>
   )
 }

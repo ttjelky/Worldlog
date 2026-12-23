@@ -8,16 +8,16 @@
 .bookSection {
   --book-ink: #7b583d;
   --book-ink-strong: #5f422b;
-  --book-ink-muted: #98785c;
-  --book-ink-subtle: #b49a7d;
-  --book-page-num: #d4c3a1;
+  --book-ink-muted: #7b5f45;
+  --book-ink-subtle: #84664a;
+  --book-page-num: #84664a;
   --book-parchment: #fffaee;
 
   /* Локальне перевизначення токенів для MarkdownText, RelationshipList, WikiGraph */
   --card-bg: #fffaee;
   --card-ink: #7b583d;
-  --card-muted: #8f6e52;
-  --card-subtle: #ad9276;
+  --card-muted: #7b5f45;
+  --card-subtle: #84664a;
   --card-tile: rgba(123, 88, 61, 0.08);
   --card-tile-hover: rgba(123, 88, 61, 0.15);
   --card-tile-strong: rgba(123, 88, 61, 0.14);
@@ -25,8 +25,10 @@
   --card-border: rgba(123, 88, 61, 0.22);
   --card-border-strong: rgba(123, 88, 61, 0.4);
   --dialog-ink: #7b583d;
-  --dialog-muted: #8f6e52;
+  --dialog-muted: #7b5f45;
   --accent: #7b583d;
+  --accent-ink: #7b583d;
+  --danger-ink: #a31515;
 
   color-scheme: light;
   font-family: var(--font-accent);
@@ -121,11 +123,12 @@
   padding: 1px 6px;
   border-radius: 999px;
   background: rgba(123, 88, 61, 0.14);
-  color: inherit;
+  color: var(--book-ink-strong);
 }
 
 .bookTabActive .bookTabCount {
-  background: rgba(255, 250, 238, 0.2);
+  color: inherit;
+  background: rgba(255, 250, 238, 0.12);
 }
 
 /* ---------- Розворот із двох колонок ---------- */
@@ -1105,5 +1108,25 @@ select.infoInput option {
 
   .editorHint {
     display: none;
+  }
+}
+
+/* Три вкладки в один рядок на телефоні, кожна під палець */
+@media (max-width: 480px) {
+  .bookTabs {
+    gap: 6px;
+  }
+
+  .bookTab {
+    min-height: 44px;
+    padding: 9px 13px;
+    letter-spacing: 0;
+  }
+}
+
+/* Цілі під палець */
+@media (max-width: 768px) {
+  .tocEntryBtn {
+    min-height: 44px;
   }
 }

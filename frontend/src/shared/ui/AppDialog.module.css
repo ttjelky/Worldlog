@@ -1,0 +1,229 @@
+/* Єдиний стиль діалогів WorldLog: компактний заголовок (Minecraft 1.1),
+   скруглення 32px, плаваючі кнопки без футера */
+.paper {
+  position: relative !important;
+  background: var(--dialog-bg, #f6f7f3) !important;
+  color: var(--dialog-ink, #24211d) !important;
+  border-radius: 32px !important;
+  box-shadow:
+    0 12px 44px rgba(15, 14, 20, 0.24),
+    0 2px 8px rgba(15, 14, 20, 0.12) !important;
+  overflow: hidden !important;
+  max-height: calc(100vh - 48px) !important;
+  max-height: calc(100dvh - 48px) !important;
+  margin: 24px !important;
+  display: flex;
+  flex-direction: column;
+}
+
+:global([data-theme='dark']) .paper {
+  color-scheme: dark;
+}
+
+.paper :global(.MuiDialogTitle-root) {
+  font-family: var(--font-accent) !important;
+  font-size: clamp(20px, 2.4vw, 26px) !important;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+  padding: 22px 26px 18px !important;
+  line-height: 1.2 !important;
+  color: var(--dialog-ink, #24211d) !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--dialog-ink, #24211d) 10%, transparent);
+  overflow-wrap: break-word;
+  flex-shrink: 0;
+}
+
+.paper :global(.MuiDialogContent-root) {
+  padding: 20px 26px 86px !important;
+  margin-top: 0;
+  overflow-y: auto !important;
+  overflow-x: hidden;
+  flex: 1;
+  min-height: 0;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(100% - 48px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(100% - 48px),
+    transparent 100%
+  );
+}
+
+.paper :global(.MuiDialogContent-root) > p {
+  margin: 0;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+
+.paper :global(.MuiDialogContent-root::-webkit-scrollbar) {
+  display: none;
+}
+
+/* Форма всередині папера — flex-колонка, що стискається */
+.paper form {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  max-height: 100%;
+  overflow: hidden;
+}
+
+.actions {
+  position: absolute !important;
+  right: 24px;
+  bottom: 20px;
+  left: 24px;
+  z-index: 10;
+  padding: 0 !important;
+  margin: 0 !important;
+  justify-content: flex-end !important;
+  gap: 8px !important;
+  pointer-events: none;
+}
+
+.actions > * {
+  pointer-events: auto;
+}
+
+/* Плитка теми: на темному тлі скло зливалося з діалогом */
+.cancel {
+  color: var(--dialog-ink, #24211d) !important;
+  background: var(--dialog-tile, #ffffff) !important;
+  font-family: inherit !important;
+  font-weight: 600 !important;
+  font-size: 14px !important;
+  letter-spacing: 0 !important;
+  border-radius: 999px !important;
+  padding: 9px 18px !important;
+  text-transform: none !important;
+  box-shadow: 0 4px 16px rgba(15, 14, 20, 0.14) !important;
+  transition: background 150ms ease !important;
+}
+
+.cancel:hover {
+  background: color-mix(in srgb, var(--dialog-ink, #24211d) 10%, var(--dialog-tile, #ffffff)) !important;
+}
+
+/* Floating filled primary button */
+.confirm {
+  background: var(--accent, #47652b) !important;
+  color: #ffffff !important;
+  font-family: inherit !important;
+  font-weight: 600 !important;
+  font-size: 14px !important;
+  letter-spacing: 0 !important;
+  border-radius: 999px !important;
+  padding: 9px 22px !important;
+  text-transform: none !important;
+  box-shadow: 0 4px 18px rgba(15, 14, 20, 0.22) !important;
+  transition: filter 150ms ease !important;
+}
+
+.confirm:hover {
+  filter: brightness(0.92);
+}
+
+.confirm:disabled {
+  opacity: 0.45 !important;
+}
+
+/* Стрілка й хрестик поля вибору беруть чорнило теми, а не сірий MUI */
+.paper :global(.MuiAutocomplete-endAdornment .MuiIconButton-root) {
+  color: inherit;
+}
+
+/* Небезпечна дія червона в усіх темах; на ній білий текст має контраст 5.6:1 */
+.confirm.danger {
+  background: #c62828 !important;
+}
+
+/* ---------- Планшет і мобільний ---------- */
+
+@media (max-width: 860px) {
+  .paper {
+    border-radius: 28px !important;
+  }
+  .paper :global(.MuiDialogTitle-root) {
+    padding: 20px 22px 16px !important;
+  }
+  .paper :global(.MuiDialogContent-root) {
+    padding: 18px 22px 84px !important;
+  }
+  .actions {
+    right: 20px;
+    left: 20px;
+    bottom: 18px;
+  }
+}
+
+@media (max-width: 600px) {
+  .paper {
+    border-radius: 24px !important;
+  }
+  .paper :global(.MuiDialogTitle-root) {
+    padding: 18px 18px 14px !important;
+  }
+  .paper :global(.MuiDialogContent-root) {
+    padding: 16px 18px 82px !important;
+  }
+  .actions {
+    right: 16px;
+    left: 16px;
+    bottom: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .paper {
+    margin: 12px !important;
+    max-height: calc(100vh - 24px) !important;
+    max-height: calc(100dvh - 24px) !important;
+    border-radius: 24px !important;
+  }
+  .paper :global(.MuiDialogContent-root) {
+    padding: 16px 18px calc(84px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .actions {
+    right: 16px;
+    left: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+  .cancel,
+  .confirm {
+    min-height: 44px !important;
+  }
+}
+
+@media (max-width: 360px) {
+  .paper {
+    margin: 8px !important;
+    max-height: calc(100vh - 16px) !important;
+    max-height: calc(100dvh - 16px) !important;
+    border-radius: 20px !important;
+  }
+  .paper :global(.MuiDialogTitle-root) {
+    padding: 16px 16px 12px !important;
+  }
+  .paper :global(.MuiDialogContent-root) {
+    padding: 14px 16px calc(80px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
+/* MUI fullScreen (якщо споживач додасть fullScreen через useMediaQuery):
+   знімаємо наші margin/border-radius, інакше !important зламає full-screen. */
+.paper:global(.MuiDialog-paperFullScreen) {
+  margin: 0 !important;
+  max-height: 100vh !important;
+  max-height: 100dvh !important;
+  height: 100% !important;
+  border-radius: 0 !important;
+}

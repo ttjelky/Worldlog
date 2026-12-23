@@ -175,7 +175,7 @@
 }
 
 .photoZoneDragging {
-  border-color: var(--accent);
+  border-color: var(--accent-ink);
   background: var(--card-accent-soft);
 }
 
