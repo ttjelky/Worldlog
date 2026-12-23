@@ -12,7 +12,7 @@ from ..serializers import (
     UserPublicSerializer,
     WorldSerializer,
 )
-from .mixins import annotate_user_counts, world_list_queryset
+from .mixins import annotate_user_counts, public_name, world_list_queryset
 
 
 class FriendshipViewSet(viewsets.ViewSet):
@@ -53,7 +53,7 @@ class FriendshipViewSet(viewsets.ViewSet):
 
         if user.id not in (friendship.user_a_id, friendship.user_b_id):
             return Response(
-                {'detail': 'Це не ваша дружба.'},
+                {'detail': 'Це не твоя дружба.'},
                 status=status.HTTP_403_FORBIDDEN,
             )
 
@@ -122,7 +122,7 @@ class SendFriendRequestView(APIView):
                         user_id=sender_id,
                         notification_type=Notification.Type.FRIEND_ACCEPTED,
                         from_user=user,
-                        message=f'{user.username} прийняв ваш запит у друзі',
+                        message=f'{public_name(user)} приймає твій запит у друзі',
                     )
                     serializer = FriendshipSerializer(
                         existing, context={'request': user, 'request_obj': request}
@@ -146,7 +146,7 @@ class SendFriendRequestView(APIView):
                 user=target,
                 notification_type=Notification.Type.FRIEND_REQUEST,
                 from_user=user,
-                message=f'{user.username} хоче додати вас у друзі',
+                message=f'{public_name(user)} хоче додати тебе в друзі',
             )
 
         serializer = FriendshipSerializer(
@@ -171,7 +171,7 @@ class AcceptFriendRequestView(APIView):
 
             if user.id not in (friendship.user_a_id, friendship.user_b_id):
                 return Response(
-                    {'detail': 'Це не ваша дружба.'},
+                    {'detail': 'Це не твоя дружба.'},
                     status=status.HTTP_403_FORBIDDEN,
                 )
 
@@ -195,7 +195,7 @@ class AcceptFriendRequestView(APIView):
                 user_id=(friendship.sender_id or friendship.user_a_id),
                 notification_type=Notification.Type.FRIEND_ACCEPTED,
                 from_user=user,
-                message=f'{user.username} прийняв ваш запит у друзі',
+                message=f'{public_name(user)} приймає твій запит у друзі',
             )
 
         serializer = FriendshipSerializer(
@@ -220,7 +220,7 @@ class RejectFriendRequestView(APIView):
 
             if user.id not in (friendship.user_a_id, friendship.user_b_id):
                 return Response(
-                    {'detail': 'Це не ваша дружба.'},
+                    {'detail': 'Це не твоя дружба.'},
                     status=status.HTTP_403_FORBIDDEN,
                 )
 
@@ -257,7 +257,7 @@ class CancelFriendRequestView(APIView):
 
             if user.id not in (friendship.user_a_id, friendship.user_b_id):
                 return Response(
-                    {'detail': 'Це не ваша дружба.'},
+                    {'detail': 'Це не твоя дружба.'},
                     status=status.HTTP_403_FORBIDDEN,
                 )
 

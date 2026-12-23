@@ -24,7 +24,7 @@
 .requests li {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
   padding: 10px 0;
 }
 
@@ -71,5 +71,11 @@
 
   .person {
     flex-basis: 100%;
+  }
+}
+
+@media (max-width: 768px) {
+  .person {
+    min-height: 44px;
   }
 }

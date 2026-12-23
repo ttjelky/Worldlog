@@ -130,7 +130,7 @@ export default function ProfileAccount({ username, email }) {
             required
             fullWidth
             htmlInput={{ minLength: 8 }}
-            helperText="Мінімум 8 символів"
+            helperText="Щонайменше 8 символів"
           />
           <PasswordField
             label="Повтори новий пароль"
@@ -150,12 +150,13 @@ export default function ProfileAccount({ username, email }) {
         onSubmit={submitDel}
         busy={deleteAccount.isPending}
         danger
+        accent={paletteAccent('ocean')}
         mobileFullScreen
       >
         <div className={styles.fields}>
           <p className={styles.warning}>
             Це безповоротно видалить акаунт, дружби та всі створені світи. Для підтвердження введи
-            пароль і своє імʼя ({username}).
+            пароль і свій нікнейм ({username}).
           </p>
           {delError && (
             <p className={styles.error} role="alert">
@@ -171,7 +172,7 @@ export default function ProfileAccount({ username, email }) {
             autoFocus
           />
           <TextField
-            label="Імʼя користувача"
+            label="Нікнейм"
             value={delConfirm}
             onChange={(e) => setDelConfirm(e.target.value)}
             required

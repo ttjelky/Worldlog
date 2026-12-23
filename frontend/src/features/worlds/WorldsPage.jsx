@@ -136,6 +136,7 @@ export default function WorldsPage() {
 
       {formOpen && (
         <WorldForm
+          accent={vars['--page-accent']}
           onClose={() => setFormOpen(false)}
           submitting={createWorld.isPending}
           onSubmit={createWorld.mutate}

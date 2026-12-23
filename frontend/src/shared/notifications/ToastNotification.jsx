@@ -1,20 +1,15 @@
 import UserAvatar from '../components/UserAvatar/UserAvatar'
 import CloseIcon from '@mui/icons-material/Close'
 import { useNotifications } from './notificationContext'
+import { notificationText } from './notificationText'
 import styles from './ToastNotification.module.css'
 
-const TYPE_LABELS = {
-  friend_request: {
-    title: 'Новий запит у друзі',
-    text: (name) => `${name} хоче додати вас у друзі`,
-  },
-  friend_accepted: {
-    title: 'Друг прийняв запит',
-    text: (name) => `${name} прийняв ваш запит у друзі`,
-  },
-  world_access_request: { title: 'Запит доступу до світу', text: (msg) => msg },
-  world_access_accepted: { title: 'Доступ надано', text: (msg) => msg },
-  world_access_rejected: { title: 'Доступ відхилено', text: (msg) => msg },
+const TITLES = {
+  friend_request: 'Новий запит у друзі',
+  friend_accepted: 'Запит у друзі прийнято',
+  world_access_request: 'Запит доступу до світу',
+  world_access_accepted: 'Доступ надано',
+  world_access_rejected: 'Доступ відхилено',
 }
 
 export default function ToastNotification() {
@@ -38,8 +33,7 @@ export default function ToastNotification() {
 
 function ToastItem({ toast, onDismiss, onClick }) {
   const { notification } = toast
-  const fromName = notification.from_user_username || 'Користувач'
-  const typeMeta = TYPE_LABELS[notification.notification_type] || TYPE_LABELS.friend_request
+  const text = notificationText(notification)
 
   const handleClick = () => {
     onClick(notification)
@@ -53,29 +47,28 @@ function ToastItem({ toast, onDismiss, onClick }) {
 
   return (
     <div
-      className={styles.toast}
+      className={`${styles.toast} ${toast.visible ? '' : styles.leaving}`}
       onClick={handleClick}
       role="button"
       tabIndex={0}
       onKeyDown={(e) => {
+        // Клавіша на кнопці «Закрити» не має відкривати сповіщення
+        if (e.target !== e.currentTarget) return
         if (e.key === 'Enter' || e.key === ' ') handleClick()
       }}
-      aria-label={`${notification.message}. Натисніть, щоб перейти.`}
+      aria-label={`${text}. Натисни, щоб перейти.`}
     >
       <div className={styles.iconWrap}>
         <UserAvatar
           username={notification.from_user_username}
+          displayName={notification.from_user_display_name}
           avatarUrl={notification.from_user_avatar_url}
           size="sm"
         />
       </div>
       <div className={styles.content}>
-        <p className={styles.title}>{typeMeta.title}</p>
-        <p className={styles.message}>
-          {notification.notification_type?.startsWith('world_access')
-            ? notification.message || fromName
-            : typeMeta.text(fromName)}
-        </p>
+        <p className={styles.title}>{TITLES[notification.notification_type] || 'Сповіщення'}</p>
+        <p className={styles.message}>{text}</p>
       </div>
       <button
         className={styles.closeBtn}

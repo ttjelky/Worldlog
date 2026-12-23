@@ -990,3 +990,27 @@
     transition: none !important;
   }
 }
+
+/* Цілі під палець */
+@media (max-width: 768px) {
+  .topBackBtn,
+  .topIconBtn {
+    height: 44px !important;
+  }
+
+  .topIconBtn {
+    width: 44px !important;
+  }
+
+  .heroBtn,
+  .heroBadge,
+  .aboutList button {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 480px) {
+  .topBackBtn {
+    width: 44px !important;
+  }
+}

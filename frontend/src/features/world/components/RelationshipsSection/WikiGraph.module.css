@@ -15,25 +15,10 @@
   gap: 10px 14px;
 }
 
-.search {
+.search.search {
   flex: 0 1 260px;
-  min-width: 0;
-  min-height: 44px;
-  padding: 0 18px;
-  border: none;
-  border-radius: 999px;
-  background: var(--card-tile);
-  color: var(--card-ink);
-  font: inherit;
-  font-size: 15px;
 }
 
-.search::placeholder {
-  color: var(--card-muted);
-  opacity: 1;
-}
-
-.search:focus-visible,
 .filterChip:focus-visible,
 .link:focus-visible,
 .openBtn:focus-visible,
@@ -484,7 +469,7 @@
 }
 
 @media (max-width: 600px) {
-  .search {
+  .search.search {
     flex: 1 1 100%;
   }
 

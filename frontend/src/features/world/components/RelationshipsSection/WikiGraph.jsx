@@ -19,6 +19,7 @@ import {
 } from './graphModel'
 import { useGraphGestures } from './useGraphGestures'
 import { clearPositions, loadPositions, savePositions } from './wikiGraphLayout'
+import SearchInput from '../shared/SearchInput'
 import styles from './WikiGraph.module.css'
 
 const LINKED_ONLY = 'linked'
@@ -243,13 +244,11 @@ export default function WikiGraph({ worldId, onOpen }) {
   return (
     <div className={styles.graph}>
       <div className={styles.toolbar}>
-        <input
-          type="search"
+        <SearchInput
           className={styles.search}
-          placeholder="Знайти в графі…"
-          aria-label="Знайти в графі"
+          placeholder="Знайти в графі"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={setSearch}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && matches?.length) reveal(matches[0].id)
           }}

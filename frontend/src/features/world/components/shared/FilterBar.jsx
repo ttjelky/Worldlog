@@ -1,7 +1,7 @@
 import { Children, useState } from 'react'
 import { Collapse } from '@mui/material'
 import TuneIcon from '@mui/icons-material/Tune'
-import SearchIcon from '@mui/icons-material/Search'
+import SearchInput from './SearchInput'
 import styles from './window.module.css'
 
 // Пошук завжди на виду. Один фільтр стоїть поруч, кілька сховані за кнопкою;
@@ -11,17 +11,7 @@ export default function FilterBar({ search, onSearch, placeholder, active = 0, c
   const collapsible = Children.toArray(children).length > 1
   return (
     <div className={styles.filters} role="search">
-      <div className={styles.search}>
-        <SearchIcon fontSize="small" aria-hidden="true" />
-        <input
-          type="search"
-          className={styles.input}
-          placeholder={placeholder}
-          aria-label={placeholder}
-          value={search}
-          onChange={(e) => onSearch(e.target.value)}
-        />
-      </div>
+      <SearchInput value={search} onChange={onSearch} placeholder={placeholder} />
       {collapsible ? (
         <>
           <button

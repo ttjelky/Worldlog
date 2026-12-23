@@ -5,6 +5,7 @@ import NotificationsOutlinedIcon from '@mui/icons-material/NotificationsOutlined
 import SearchIcon from '@mui/icons-material/Search'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../authContext'
+import { useExit } from '../../hooks/useExit'
 import { useNotifications } from '../../notifications/notificationContext'
 import UserAvatar from '../UserAvatar/UserAvatar'
 import NotificationsPanel from '../NotificationsPanel/NotificationsPanel'
@@ -16,6 +17,7 @@ export default function NavTools({ overCover = false }) {
   const [anchorEl, setAnchorEl] = useState(null)
   const [panelOpen, setPanelOpen] = useState(false)
   const [cmdOpen, setCmdOpen] = useState(false)
+  const panel = useExit(panelOpen)
   const { user, logout } = useAuth()
   const { unreadCount } = useNotifications()
   const navigate = useNavigate()
@@ -94,7 +96,9 @@ export default function NavTools({ overCover = false }) {
 
       {createPortal(
         <>
-          {panelOpen && <NotificationsPanel onClose={() => setPanelOpen(false)} />}
+          {panel.mounted && (
+            <NotificationsPanel closing={panel.closing} onClose={() => setPanelOpen(false)} />
+          )}
           <CommandSearch open={cmdOpen} onClose={() => setCmdOpen(false)} />
         </>,
         document.body,

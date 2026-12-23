@@ -353,7 +353,12 @@ export default function TodosSection({ worldId, accent, userRole }) {
           detail={editor(panel.reset)}
         />
       ) : (
-        <div ref={listRef} className={`${sharedStyles.body} ${styles.todoList}`}>
+        // Свій key на кожен вигляд: рядки списку не мають догоряти поверх календаря
+        <div
+          key={section.modal ? viewMode : 'board'}
+          ref={listRef}
+          className={`${sharedStyles.body} ${styles.todoList}`}
+        >
           {section.modal && viewMode === 'calendar' && (
             <TodoCalendar
               allTodos={allTodos}

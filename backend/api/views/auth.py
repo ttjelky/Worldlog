@@ -102,7 +102,7 @@ class ChangePasswordView(APIView):
         new_password = request.data.get('new_password', '')
         if not request.user.check_password(current):
             return Response(
-                {'current_password': ['Невірний поточний пароль.']},
+                {'current_password': ['Неправильний поточний пароль.']},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         try:
@@ -134,12 +134,12 @@ class DeleteAccountView(APIView):
         confirm = (request.data.get('confirm') or '').strip().lower()
         if not request.user.check_password(current):
             return Response(
-                {'current_password': ['Невірний поточний пароль.']},
+                {'current_password': ['Неправильний поточний пароль.']},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         if confirm != request.user.username.lower():
             return Response(
-                {'confirm': ['Введіть своє імʼя користувача для підтвердження.']},
+                {'confirm': ['Введи свій нікнейм для підтвердження.']},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         username = request.user.username

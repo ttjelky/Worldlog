@@ -41,7 +41,6 @@
   background: var(--accent);
   color: #ffffff;
   cursor: pointer;
-  box-shadow: 0 1px 4px rgba(13, 13, 15, 0.28);
 }
 
 .closeBtn:hover {

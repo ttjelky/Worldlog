@@ -36,7 +36,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 40px;
+  height: 44px;
   padding: 0 16px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.92);
@@ -124,6 +124,15 @@
   flex: 1 1 300px;
   min-width: 0;
   padding-top: 16px;
+  animation: appear 0.24s var(--ease-out);
+}
+
+/* Перегляд і редагування міняються місцями без різкого стрибка */
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }
 
 .name {
@@ -139,6 +148,7 @@
 }
 
 .facts {
+  margin-top: 8px;
   color: var(--page-muted);
   font-size: 15px;
 }
@@ -163,8 +173,9 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
   padding-top: 24px;
+  animation: appear 0.24s var(--ease-out);
 }
 
 .form {
@@ -178,6 +189,7 @@
   max-width: 560px;
   min-width: 0;
   padding-top: 24px;
+  animation: appear 0.24s var(--ease-out);
 }
 
 .form :global(.MuiOutlinedInput-root) {
@@ -194,7 +206,7 @@
 
 .formActions {
   display: flex;
-  gap: 6px;
+  gap: 8px;
 }
 
 .error {

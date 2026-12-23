@@ -235,7 +235,7 @@ class HistoryEventSerializer(serializers.ModelSerializer):
             non_null = [v for v in vals.values() if v is not None]
             if 0 < len(non_null) < 3:
                 raise serializers.ValidationError(
-                    'Вкажіть усі три координати (X, Y, Z) або жодної.'
+                    'Вкажи всі три координати (X, Y, Z) або жодної.'
                 )
             for f, v in vals.items():
                 if v is not None and abs(v) > 30_000_000:

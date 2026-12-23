@@ -7,10 +7,8 @@ import ui from '../../world/components/shared/window.module.css'
 import styles from './WorldForm.module.css'
 import { emptyWorld, isWorldFormDirty, toWorldFormData } from './worldFormState'
 
-const ACCENT = '#3f6a58'
-
 // Новий світ: потрібна лише назва, решту можна додати тут або згодом у налаштуваннях
-export default function WorldForm({ onClose, onSubmit, submitting = false }) {
+export default function WorldForm({ onClose, onSubmit, submitting = false, accent = '#3f6a58' }) {
   const { form, setForm, clear } = useFormState(emptyWorld)
   const { notify } = useFeedback()
   const set = (patch) => setForm((f) => ({ ...f, ...patch }))
@@ -120,10 +118,10 @@ export default function WorldForm({ onClose, onSubmit, submitting = false }) {
   ]
 
   return (
-    <ItemWindow ariaLabel="Новий світ" onClose={onClose}>
+    <ItemWindow ariaLabel="Новий світ" accent={accent} onClose={onClose}>
       {({ close }) => (
         <EditorForm
-          accent={ACCENT}
+          accent={accent}
           heading="Новий світ"
           isNew
           title={

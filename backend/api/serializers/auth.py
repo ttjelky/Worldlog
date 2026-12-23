@@ -27,7 +27,7 @@ class CustomTokenObtainSerializer(TokenObtainPairSerializer):
         # у старих інсталяцій, дублікат не має давати 500.
         user = User.objects.filter(email__iexact=email).order_by('id').first()
         if user is None:
-            raise AuthenticationFailed('Невірна електронна пошта або пароль')
+            raise AuthenticationFailed('Неправильна пошта або пароль')
         attrs['username'] = user.username
         return super().validate(attrs)
 
@@ -94,7 +94,7 @@ class UserUpdateSerializer(serializers.ModelSerializer):
 
     def validate_current_password(self, value):
         if not self.instance.check_password(value):
-            raise serializers.ValidationError('Невірний поточний пароль')
+            raise serializers.ValidationError('Неправильний поточний пароль')
         return value
 
     def validate_new_password(self, value):
@@ -157,7 +157,7 @@ class ProfileUpdateSerializer(serializers.Serializer):
             raise serializers.ValidationError('Мінімальна довжина — 3 символи')
         user = self.context['request'].user
         if User.objects.filter(username__iexact=value).exclude(pk=user.pk).exists():
-            raise serializers.ValidationError("Це ім'я користувача вже зайняте")
+            raise serializers.ValidationError("Цей нікнейм уже зайнятий")
         return value
 
     def update(self, instance, validated_data):

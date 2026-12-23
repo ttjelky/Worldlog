@@ -287,9 +287,14 @@ export default function LocationDetails({
           На мапі
         </button>
         {canAddPhoto && (shots.length === 0 || isUploading) && (
-          <button type="button" className={ui.quiet} disabled={isUploading} onClick={pickPhoto}>
+          <button
+            type="button"
+            className={`${ui.quiet} ${ui.compact}`}
+            disabled={isUploading}
+            onClick={pickPhoto}
+          >
             <AddPhotoIcon fontSize="small" />
-            {isUploading ? 'Завантаження…' : 'Додати фото'}
+            <span>{isUploading ? 'Завантаження…' : 'Додати фото'}</span>
           </button>
         )}
       </ItemFooter>

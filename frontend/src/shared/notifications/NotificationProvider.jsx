@@ -27,21 +27,30 @@ export function NotificationProvider({ children }) {
     refetchOnWindowFocus: true,
   })
 
-  const addToast = useCallback((notification) => {
-    const id = `toast-${notification.id}-${Date.now()}`
-    setToasts((prev) => [
-      ...prev,
-      {
-        id,
-        notification,
-        visible: true,
-      },
-    ])
-
+  // Спершу картка від'їжджає, і лише потім зникає зі списку
+  const dismissToast = useCallback((toastId) => {
+    setToasts((prev) => prev.map((t) => (t.id === toastId ? { ...t, visible: false } : t)))
     setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id))
-    }, 4500)
+      setToasts((prev) => prev.filter((t) => t.id !== toastId))
+    }, 200)
   }, [])
+
+  const addToast = useCallback(
+    (notification) => {
+      const id = `toast-${notification.id}-${Date.now()}`
+      setToasts((prev) => [
+        ...prev,
+        {
+          id,
+          notification,
+          visible: true,
+        },
+      ])
+
+      setTimeout(() => dismissToast(id), 4500)
+    },
+    [dismissToast],
+  )
 
   // При зміні користувача скидаємо стан переглянутих сповіщень і активні тости.
   useEffect(() => {
@@ -64,10 +73,6 @@ export function NotificationProvider({ children }) {
     notifications.forEach((n) => seenIdsRef.current.add(n.id))
     newOnes.forEach((n) => addToast(n))
   }, [notifications, isSuccess, addToast])
-
-  const dismissToast = useCallback((toastId) => {
-    setToasts((prev) => prev.filter((t) => t.id !== toastId))
-  }, [])
 
   const markAsRead = useCallback(
     async (notificationId) => {

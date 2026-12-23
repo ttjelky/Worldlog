@@ -12,6 +12,7 @@ import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle'
 import { useFeedback } from '../../shared/feedback/feedbackContext'
 import { useNotifications } from '../../shared/notifications/notificationContext'
 import { rememberLastWorld } from '../../shared/utils/lastWorld'
+import { scrollBehavior } from '../../shared/utils/motion'
 import InfoCard from './InfoCard'
 import WorldTopBar from './WorldTopBar'
 import { CARD_META, LOCKED_CARDS, ROW_HEIGHT_PRESETS } from './worldLayoutConfig'
@@ -193,7 +194,7 @@ export default function WorldDetail({ onBack }) {
       const scrollAndHighlight = () => {
         const target = document.getElementById(`slot-${sectionId}`)
         if (!target) return
-        target.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        target.scrollIntoView({ behavior: scrollBehavior(), block: 'center' })
         setHighlightedSlot(sectionId)
         if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current)
         highlightTimerRef.current = setTimeout(() => {

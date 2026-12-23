@@ -18,7 +18,8 @@
   min-height: 310px;
   overflow: hidden;
   border-radius: 28px;
-  background: var(--biome);
+  /* Лише низ: під обкладинкою колір просвічував тонкою смужкою по заокругленню */
+  background: linear-gradient(to top, var(--biome) 40%, transparent 40%);
   color: #ffffff;
 }
 
@@ -102,14 +103,14 @@
   z-index: 1;
   display: flex;
   align-items: center;
-  min-height: 40px;
+  min-height: 44px;
   margin-top: 14px;
   font-size: 14px;
   font-weight: 600;
 }
 
 .action button {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 18px;
   border-radius: 999px;
   background: #ffffff;

@@ -22,10 +22,12 @@ import AddParticipant from './AddParticipant'
 import { ROLE_LABELS, ROLE_OPTIONS } from './participantMeta'
 import styles from './ParticipantsSection.module.css'
 
+const nameOf = (person) => person.display_name || person.username
+
 function Person({ username, name, avatarUrl, note, children }) {
   return (
     <li className={styles.row}>
-      <UserAvatar username={username} avatarUrl={avatarUrl} size="sm" />
+      <UserAvatar username={username} displayName={name} avatarUrl={avatarUrl} size="sm" />
       <Link to={`/app/profile/${username}`} className={styles.name}>
         {name || username}
       </Link>
@@ -53,7 +55,7 @@ export default function TeamWindow({ worldId, userRole, world, accent, onClose }
     onSuccess: () => {
       setLeaveTarget(null)
       qc.invalidateQueries({ queryKey: queryKeys.worlds() })
-      notify('Ви покинули світ')
+      notify('Ти більше не в команді цього світу')
       navigate('/app', { replace: true })
     },
     onError: () => notify('Не вдалося покинути світ'),
@@ -77,7 +79,7 @@ export default function TeamWindow({ worldId, userRole, world, accent, onClose }
       id: participant.id,
       url: `/worlds/${worldId}/memberships/${participant.id}/`,
       queryKeys: [queryKeys.memberships(worldId)],
-      message: `Учасника «${participant.username}» видалено`,
+      message: `Учасника «${nameOf(participant)}» видалено`,
       nouns: ['учасник', 'учасники', 'учасників'],
     })
   }
@@ -142,9 +144,11 @@ export default function TeamWindow({ worldId, userRole, world, accent, onClose }
         </div>
 
         {adding ? (
-          <AddParticipant worldId={worldId} isOwner={isOwner} ownerId={world.owner} />
+          <div key="add" className={styles.view}>
+            <AddParticipant worldId={worldId} isOwner={isOwner} ownerId={world.owner} />
+          </div>
         ) : (
-          <>
+          <div key="team" className={styles.view}>
             {isOwner && pendingRequests.length > 0 && (
               <div>
                 <h4 className={ui.label}>Просять доступ</h4>
@@ -159,7 +163,7 @@ export default function TeamWindow({ worldId, userRole, world, accent, onClose }
                       <button
                         type="button"
                         className={`${ui.primary} ${ui.iconBtn}`}
-                        aria-label={`Прийняти ${r.username}`}
+                        aria-label={`Прийняти ${nameOf(r)}`}
                         disabled={reviewBusy}
                         onClick={() => acceptAccessReq.mutate(r.id)}
                       >
@@ -168,7 +172,7 @@ export default function TeamWindow({ worldId, userRole, world, accent, onClose }
                       <button
                         type="button"
                         className={`${ui.quiet} ${ui.iconBtn}`}
-                        aria-label={`Відхилити ${r.username}`}
+                        aria-label={`Відхилити ${nameOf(r)}`}
                         disabled={reviewBusy}
                         onClick={() => rejectAccessReq.mutate(r.id)}
                       >
@@ -182,6 +186,7 @@ export default function TeamWindow({ worldId, userRole, world, accent, onClose }
             <ul className={styles.list}>
               <Person
                 username={world.owner_username}
+                name={world.owner_display_name}
                 avatarUrl={world.owner_avatar_url}
                 note={ROLE_LABELS.owner}
               />
@@ -193,12 +198,12 @@ export default function TeamWindow({ worldId, userRole, world, accent, onClose }
                   avatarUrl={p.avatar_url}
                   note={ROLE_LABELS[p.role] || p.role}
                 >
-                  <MoreMenu actions={memberActions(p)} label={`Дії: ${p.username}`} />
+                  <MoreMenu actions={memberActions(p)} label={`Дії: ${nameOf(p)}`} />
                 </Person>
               ))}
             </ul>
             {isLoading && <p className={ui.hint}>Завантаження…</p>}
-          </>
+          </div>
         )}
 
         {isEditor && (

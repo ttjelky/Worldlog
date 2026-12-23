@@ -13,6 +13,7 @@ import { plural } from '../../../../shared/utils/plural'
 import { fmtHistoryDate, typeLabels } from '../HistorySection/historyMeta'
 import { locationCover } from '../LocationsSection/locationMeta'
 import { dimensionLabel } from '../shared/locationData'
+import SearchInput from '../shared/SearchInput'
 import ui from '../shared/window.module.css'
 import { categoryMeta, shapeColor, shapeColors } from './mapMeta'
 import {
@@ -153,13 +154,12 @@ function Browse({
 
   return (
     <>
-      <input
-        type="search"
-        className={ui.input}
+      <SearchInput
+        className={styles.search}
         placeholder="Назва або координати"
-        aria-label="Знайти на мапі"
+        label="Знайти на мапі"
         value={search}
-        onChange={(e) => setSearch(e.target.value)}
+        onChange={setSearch}
         onKeyDown={(e) => e.key === 'Enter' && go()}
       />
       {coords && (

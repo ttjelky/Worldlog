@@ -16,8 +16,9 @@ import Note from '@mui/icons-material/StickyNote2Outlined'
 import Person from '@mui/icons-material/PersonOutlined'
 import Place from '@mui/icons-material/PlaceOutlined'
 import Add from '@mui/icons-material/Add'
-import Star from '@mui/icons-material/Star'
+import TravelExplore from '@mui/icons-material/TravelExploreOutlined'
 import { getWorldTheme } from '../../../features/world/themes'
+import { useExit } from '../../hooks/useExit'
 import UserAvatar from '../UserAvatar/UserAvatar'
 import styles from './CommandSearch.module.css'
 
@@ -45,7 +46,7 @@ const QUICK_ROUTES = [
     label: 'Публічні світи',
     hint: 'Світи інших гравців',
     path: '/app/search',
-    icon: Star,
+    icon: TravelExplore,
   },
   {
     id: 'friends',
@@ -69,6 +70,7 @@ export default function CommandSearch({ open, onClose }) {
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
   const inputRef = useRef(null)
+  const { mounted, closing } = useExit(open)
 
   const { data: worlds = [] } = useQuery({
     queryKey: queryKeys.worlds(),
@@ -142,7 +144,7 @@ export default function CommandSearch({ open, onClose }) {
         group: 'Друзі',
         title: f.display_name || f.username,
         subtitle: `@${f.username}`,
-        avatar: { username: f.username, avatarUrl: f.avatar_url },
+        avatar: { username: f.username, displayName: f.display_name, avatarUrl: f.avatar_url },
         onSelect: () => navigate(`/app/profile/${f.username}`),
       })
     }
@@ -182,7 +184,7 @@ export default function CommandSearch({ open, onClose }) {
     setActiveIndex(0)
   }, [trimmed])
 
-  if (!open) return null
+  if (!mounted) return null
 
   const runItem = (item) => {
     if (!item) return
@@ -214,7 +216,7 @@ export default function CommandSearch({ open, onClose }) {
   let lastGroup = null
 
   return (
-    <div className={styles.backdrop} onClick={onClose}>
+    <div className={`${styles.backdrop} ${closing ? styles.closing : ''}`} onClick={onClose}>
       <div
         className={styles.dialog}
         role="dialog"
@@ -271,16 +273,10 @@ export default function CommandSearch({ open, onClose }) {
                         aria-hidden="true"
                       />
                     )}
-                    {item.avatar && (
-                      <UserAvatar
-                        username={item.avatar.username}
-                        avatarUrl={item.avatar.avatarUrl}
-                        size="xs"
-                      />
-                    )}
+                    {item.avatar && <UserAvatar {...item.avatar} size="xs" />}
                     {IconComp && (
                       <span className={styles.itemIcon} aria-hidden="true">
-                        <IconComp size={15} />
+                        <IconComp />
                       </span>
                     )}
                     <span className={styles.itemText}>

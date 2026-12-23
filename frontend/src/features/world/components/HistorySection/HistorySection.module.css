@@ -197,3 +197,11 @@
   color: #ffffff;
   cursor: pointer;
 }
+
+/* Ціль під палець */
+@media (max-width: 768px) {
+  .epochMenu {
+    width: 44px;
+    height: 44px;
+  }
+}

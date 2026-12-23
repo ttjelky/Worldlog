@@ -19,6 +19,13 @@ const prefersReducedMotion = () =>
   typeof window.matchMedia === 'function' &&
   window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
+// Поза світом на body немає кольорів теми: тло вікна й × беруть тон від акценту сторінки
+const accentVars = (accent) =>
+  accent && {
+    '--biome-accent': accent,
+    '--biome-card': `color-mix(in srgb, ${accent} 11%, #ffffff)`,
+  }
+
 /**
  * Картка, що відкривається у вікні. Розмірів рівно два:
  * - size="section" — весь розділ, одразу великим вікном;
@@ -43,6 +50,7 @@ export default function ExpandableCard({
   instant = false,
   ariaLabel = 'Розгорнута картка світу',
   onClose = null,
+  accent,
 }) {
   const cardRef = useRef(null)
   const modalRef = useRef(null)
@@ -262,6 +270,7 @@ export default function ExpandableCard({
             <div
               className={`${styles.backdrop} ${closing ? styles.backdropClosing : ''}`}
               data-theme={portalTheme}
+              style={accentVars(accent)}
               onPointerDown={(e) => {
                 backdropPressedRef.current = e.target === e.currentTarget
               }}
@@ -342,9 +351,11 @@ export function AutoOpen() {
 
 // Вікно без картки на дошці: форма нового запису чи редагування.
 // Існує, поки його рендерять; onClose має прибрати його зі стану.
-export function ItemWindow({ children, onClose, ariaLabel }) {
+// accent потрібен поза світом, де на body немає кольорів теми.
+export function ItemWindow({ children, onClose, ariaLabel, accent }) {
   return (
     <ExpandableCard
+      accent={accent}
       className={styles.windowAnchor}
       showExpandBtn={false}
       ariaLabel={ariaLabel}

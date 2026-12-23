@@ -1,3 +1,22 @@
+/* Список команди й пошук людей міняються місцями плавно */
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+  animation: view-in 0.2s var(--ease-out);
+}
+
+@keyframes view-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.search.search {
+  flex: none;
+}
+
 .list {
   display: flex;
   flex-direction: column;

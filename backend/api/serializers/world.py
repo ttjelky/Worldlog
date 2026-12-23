@@ -6,6 +6,9 @@ from .common import validate_image_file
 
 class WorldSerializer(serializers.ModelSerializer):
     owner_username = serializers.CharField(source='owner.username', read_only=True)
+    owner_display_name = serializers.CharField(
+        source='owner.profile.display_name', read_only=True, default=''
+    )
     owner_avatar_url = serializers.SerializerMethodField()
     players_count = serializers.IntegerField(read_only=True)
     locations_count = serializers.IntegerField(read_only=True)
@@ -26,6 +29,7 @@ class WorldSerializer(serializers.ModelSerializer):
             'id',
             'owner',
             'owner_username',
+            'owner_display_name',
             'owner_avatar_url',
             'name',
             'description',
@@ -115,12 +119,25 @@ class WorldSerializer(serializers.ModelSerializer):
 
 class MembershipSerializer(serializers.ModelSerializer):
     username = serializers.CharField(source='user.username', read_only=True)
+    display_name = serializers.CharField(
+        source='user.profile.display_name', read_only=True, default=''
+    )
     world_name = serializers.CharField(source='world.name', read_only=True)
     avatar_url = serializers.SerializerMethodField()
 
     class Meta:
         model = Membership
-        fields = ('id', 'world', 'world_name', 'user', 'username', 'role', 'status', 'avatar_url')
+        fields = (
+            'id',
+            'world',
+            'world_name',
+            'user',
+            'username',
+            'display_name',
+            'role',
+            'status',
+            'avatar_url',
+        )
         read_only_fields = ('world', 'status')
 
     def validate_role(self, value):
@@ -152,6 +169,9 @@ class WorldAccessRequestSerializer(serializers.ModelSerializer):
     world_stock_cover = serializers.CharField(source='world.stock_cover', read_only=True)
     world_is_public = serializers.BooleanField(source='world.is_public', read_only=True)
     world_owner_username = serializers.CharField(source='world.owner.username', read_only=True)
+    world_owner_display_name = serializers.CharField(
+        source='world.owner.profile.display_name', read_only=True, default=''
+    )
     status_display = serializers.CharField(source='get_status_display', read_only=True)
 
     class Meta:
@@ -164,6 +184,7 @@ class WorldAccessRequestSerializer(serializers.ModelSerializer):
             'world_stock_cover',
             'world_is_public',
             'world_owner_username',
+            'world_owner_display_name',
             'requester',
             'username',
             'display_name',

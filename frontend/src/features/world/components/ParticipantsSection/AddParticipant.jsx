@@ -6,6 +6,7 @@ import { useDebouncedValue } from '../../../../shared/hooks/useDebouncedValue'
 import UserAvatar from '../../../../shared/components/UserAvatar/UserAvatar'
 import { useFeedback } from '../../../../shared/feedback/feedbackContext'
 import { ChoiceChips } from '../shared/EditorForm'
+import SearchInput from '../shared/SearchInput'
 import ui from '../shared/window.module.css'
 import { ROLE_OPTIONS } from './participantMeta'
 import styles from './ParticipantsSection.module.css'
@@ -61,14 +62,12 @@ export default function AddParticipant({ worldId, isOwner, ownerId }) {
 
   return (
     <>
-      <input
-        type="search"
+      <SearchInput
         autoFocus
-        className={ui.input}
-        aria-label="Знайти за нікнеймом"
+        className={styles.search}
         placeholder="Знайти за нікнеймом"
         value={search}
-        onChange={(e) => setSearch(e.target.value)}
+        onChange={setSearch}
       />
       {isOwner && (
         <ChoiceChips
@@ -82,14 +81,19 @@ export default function AddParticipant({ worldId, isOwner, ownerId }) {
         <ul className={styles.list}>
           {people.map((u) => (
             <li key={u.id} className={styles.row}>
-              <UserAvatar username={u.username} avatarUrl={u.avatar_url} size="sm" />
+              <UserAvatar
+                username={u.username}
+                displayName={u.display_name}
+                avatarUrl={u.avatar_url}
+                size="sm"
+              />
               <span className={styles.name}>{u.display_name || u.username}</span>
               <button
                 type="button"
                 className={ui.quiet}
                 disabled={inviteMutation.isPending}
                 onClick={() => inviteMutation.mutate(u)}
-                aria-label={`Додати ${u.username}`}
+                aria-label={`Додати ${u.display_name || u.username}`}
               >
                 Додати
               </button>

@@ -4,6 +4,7 @@ import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import { useUndo } from '../../../../shared/undo/undoContext'
 import { useFeedback } from '../../../../shared/feedback/feedbackContext'
+import { scrollBehavior } from '../../../../shared/utils/motion'
 import { OPEN_WIKI_PAGE_EVENT } from '../RelationshipsSection/wikiPageEvents'
 import { buildWikiPayload, findNestedChildren, isFormDirty } from './wikiForm'
 import { TOC_PAGE_SIZE, useWikiFilters } from './useWikiFilters'
@@ -249,7 +250,7 @@ export default function WikiSection({ worldId, userRole, world = null }) {
       if (page) {
         if (typeof e.detail === 'object' && e.detail) e.detail.handled = true
         openPage(page)
-        sectionRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+        sectionRef.current?.scrollIntoView?.({ behavior: scrollBehavior(), block: 'start' })
       }
     }
     window.addEventListener(OPEN_WIKI_PAGE_EVENT, handler)

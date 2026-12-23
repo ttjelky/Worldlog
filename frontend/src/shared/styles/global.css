@@ -135,7 +135,12 @@ ol {
 }
 
 .MuiFormControl-root .MuiInputLabel-root.Mui-focused {
-  color: var(--accent, var(--md-focus, var(--md-primary, #7c83f5))) !important;
+  color: var(--accent-ink, var(--accent, var(--wl-primary))) !important;
+}
+
+/* Обовʼязкові поля зірочкою не позначаємо: форма сама не дасть зберегти порожнє */
+.MuiFormLabel-asterisk {
+  display: none;
 }
 
 .MuiFormControl-root .MuiInputLabel-root.Mui-error {
@@ -161,7 +166,7 @@ ol {
 }
 
 .MuiOutlinedInput-root.Mui-focused {
-  border-color: var(--accent, var(--md-focus, var(--md-primary, #7c83f5))) !important;
+  border-color: var(--accent-ink, var(--accent, var(--wl-primary))) !important;
   background: rgba(18, 16, 24, 0.05) !important;
   margin: 0 !important;
 }
@@ -220,6 +225,23 @@ ol {
 
 .MuiOutlinedInput-adornedEnd .MuiOutlinedInput-input {
   padding-right: 4px !important;
+}
+
+/* Телефон: цілі під палець, а 16px не дає iPhone наближати сторінку до поля */
+@media (max-width: 768px) {
+  .MuiOutlinedInput-root {
+    min-height: 44px;
+  }
+
+  .MuiOutlinedInput-input {
+    font-size: 16px !important;
+  }
+
+  .MuiInputAdornment-root .MuiIconButton-root {
+    width: 44px;
+    height: 44px;
+    margin-block: -6px;
+  }
 }
 
 /* MUI розріджує літери в підказках, тож відступ прибираємо всюди */

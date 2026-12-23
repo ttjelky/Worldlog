@@ -70,7 +70,7 @@ export default function RelationshipList({
   const openLinkedEntity = (rel) => {
     if (rel.type === 'wiki_page') {
       const handled = openWikiPage(rel.idOfOther)
-      if (!handled) notify('Увімкніть картку «World Wiki», щоб відкрити сторінку')
+      if (!handled) notify('Увімкни картку «World Wiki», щоб відкрити сторінку')
     } else if (rel.type === 'location') {
       const found = locations.find((l) => l.id === rel.idOfOther)
       if (found) openLocation(found)

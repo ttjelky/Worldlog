@@ -74,6 +74,13 @@ const examples = [
     `.btn { border: none; } .btn:focus-visible { outline: 2px solid red; }`,
   ],
   [
+    'кнопки без тіней',
+    CSS,
+    `.saveBtn { box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2); }`,
+    `.saveBtn { box-shadow: none; } .panel { box-shadow: 0 4px 16px red; }`,
+  ],
+  ['пошук із лупою', JSX, `<input type="search" />`, `<SearchInput placeholder="Знайти" />`],
+  [
     'кнопки без variant="outlined"',
     JSX,
     `<Button size="small" variant="outlined">`,

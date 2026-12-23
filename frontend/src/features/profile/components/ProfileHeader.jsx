@@ -95,7 +95,7 @@ function AvatarEditor({ profile, preview, removed, hasAvatar, onSelect, onRemove
 }
 
 const FIELDS = [
-  { key: 'username', label: "Ім'я користувача" },
+  { key: 'username', label: 'Нікнейм' },
   { key: 'display_name', label: "Відображуване ім'я", placeholder: 'Як тебе називати?' },
   { key: 'bio', label: 'Про себе', placeholder: 'Кілька слів про себе', multiline: true },
 ]

@@ -15,7 +15,7 @@ export const cleanLocationName = (value) =>
 export function validateCoordValue(raw) {
   if (raw === '' || raw === null || raw === undefined) return { valid: true, num: 0 }
   const str = String(raw).trim()
-  if (str === '' || str === '-' || str === '+') return { valid: false, error: 'Введіть число' }
+  if (str === '' || str === '-' || str === '+') return { valid: false, error: 'Введи число' }
   const num = Number(str)
   if (!Number.isFinite(num)) return { valid: false, error: 'Некоректне число' }
   if (Math.abs(num) > MAX_COORD) {

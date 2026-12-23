@@ -63,3 +63,16 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* Цілі під палець */
+@media (max-width: 768px) {
+  .primary,
+  .quiet,
+  .icon {
+    min-height: 44px;
+  }
+
+  .icon {
+    width: 44px;
+  }
+}

@@ -28,9 +28,7 @@ export function Login() {
       await login(email, password)
       navigate(returnPath(location.state), { replace: true })
     } catch (err) {
-      setError(
-        commonError(err) || err.response.data?.detail || 'Невірна електронна пошта або пароль',
-      )
+      setError(commonError(err) || err.response.data?.detail || 'Неправильна пошта або пароль')
       setLoading(false)
     }
   }

@@ -88,6 +88,18 @@ const buttonBorders = eachDeclaration(({ prop, value }, rule) => {
   return /^(none|0|0px)\b|\btransparent\b/.test(value) ? null : 'кнопки без рамок і контурів'
 })
 
+// Кільце навколо вибраного (0 0 0 2px) тінню не вважаємо
+const buttonShadows = eachDeclaration(({ prop, value }, rule) => {
+  if (prop !== 'box-shadow' || !/btn|button/i.test(rule.selector)) return null
+  return /^(none|inset|0 0 0 )/.test(value) ? null : 'кнопки без тіней'
+})
+
+const searchWithoutIcon = eachMatch(/type="search"/g, (_, path) =>
+  path.endsWith('/SearchInput.jsx')
+    ? null
+    : 'поле пошуку без лупи, потрібен SearchInput (у світі) або SearchField',
+)
+
 const outlinedButtons = eachMatch(
   /<(?:Icon)?Button\b[^>]*?variant="outlined"/g,
   () => 'кнопки без рамок і контурів, variant="outlined" не використовуємо',
@@ -146,6 +158,8 @@ export const designRules = {
   'Minecraft Ten у компонентах': displayFontJs,
   'Minecraft 1.1 не на кнопках': accentFontOnButtons,
   'кнопки без рамок': buttonBorders,
+  'кнопки без тіней': buttonShadows,
+  'пошук із лупою': searchWithoutIcon,
   'кнопки без variant="outlined"': outlinedButtons,
   'наведення без руху': hoverMoves,
   'кольори з теми світу': hardcodedThemeColors,

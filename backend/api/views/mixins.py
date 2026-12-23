@@ -21,6 +21,12 @@ from ..models import (
 from ..permissions import IsOwnerOrMember, IsWorldEditorOrAbove
 
 
+def public_name(user):
+    """Імʼя для сповіщень: відображуване, а без нього нікнейм, як і в інтерфейсі."""
+    profile = getattr(user, 'profile', None)
+    return (profile.display_name if profile else '') or user.username
+
+
 def _world_count_subquery(model, **extra_filters):
     qs = model.objects.filter(world=OuterRef('pk'), **extra_filters)
     return Coalesce(

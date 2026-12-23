@@ -6,7 +6,7 @@ import styles from './WorldCard.module.css'
 
 // Чужий світ: лише чий він. Свій: скільки зроблено і чи бачать його інші
 function describe(world, showOwner) {
-  if (showOwner) return world.owner_username
+  if (showOwner) return world.owner_display_name || world.owner_username
   return [
     world.todos_count > 0 &&
       `${world.todos_done} з ${world.todos_count} ${plural(world.todos_count, ['задачі', 'задач', 'задач'])}`,

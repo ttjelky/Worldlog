@@ -45,7 +45,8 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 12px 32px;
+  align-items: center;
+  gap: 4px 32px;
   padding: 12px var(--land-px) 40px;
   background: #12172f;
   color: #c3c9e6;
@@ -53,6 +54,9 @@
 }
 
 .footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: #ffffff;
   font-weight: 600;
   text-decoration: underline;

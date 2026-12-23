@@ -21,7 +21,7 @@ export default function WorldAbout({ world }) {
     ['Сервер', world.server_address, 'Адресу сервера скопійовано'],
     ['Версія', world.game_version],
     ['Початок', world.start_date && formatLocalDate(world.start_date)],
-    ['Власник', world.owner_username],
+    ['Власник', world.owner_display_name || world.owner_username],
     ['Доступ', world.is_public ? 'Публічний' : 'Приватний'],
   ].filter(([, value]) => value)
 

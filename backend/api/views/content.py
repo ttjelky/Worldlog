@@ -144,7 +144,7 @@ class TodoViewSet(RelatedViewSetMixin, viewsets.ModelViewSet):
         elif project_id != '__unset__':
             qs = qs.filter(project_id=project_id)
         else:
-            raise ValidationError('Вкажіть project або ids.')
+            raise ValidationError('Вкажи project або ids.')
         updated = qs.update(is_done=is_done)
         self._touch_world(world_id)
         return Response({'ok': True, 'updated': updated, 'is_done': is_done})
@@ -351,7 +351,7 @@ class IdeaViewSet(RelatedViewSetMixin, viewsets.ModelViewSet):
             vote_obj, created = IdeaVote.objects.get_or_create(idea=idea, user=request.user)
             if not created:
                 return Response(
-                    {'detail': 'Ви вже голосували за цю ідею.'},
+                    {'detail': 'Твій голос за цю ідею вже враховано.'},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             idea.votes = IdeaVote.objects.filter(idea=idea).count()
@@ -367,7 +367,7 @@ class IdeaViewSet(RelatedViewSetMixin, viewsets.ModelViewSet):
             deleted, _ = IdeaVote.objects.filter(idea=idea, user=request.user).delete()
             if not deleted:
                 return Response(
-                    {'detail': 'Ви не голосували за цю ідею.'},
+                    {'detail': 'Твого голосу за цю ідею немає.'},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             idea.votes = IdeaVote.objects.filter(idea=idea).count()

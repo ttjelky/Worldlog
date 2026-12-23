@@ -8,6 +8,7 @@ import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import { useFeedback } from '../../../../shared/feedback/feedbackContext'
 import { useUndo } from '../../../../shared/undo/undoContext'
+import SearchInput from '../shared/SearchInput'
 import sharedStyles from '../shared/section.module.css'
 import { useLocationViewer } from '../shared/locationViewerContext'
 import { entitySections, entityTypeIcons, entityTypeLabels } from '../shared/relationshipMeta'
@@ -109,13 +110,11 @@ export default function RelationshipsSection({ worldId, userRole, view, onOpenWi
 
   return (
     <div className={styles.list}>
-      <input
-        type="search"
+      <SearchInput
         className={styles.search}
-        placeholder="Пошук зв'язків…"
+        placeholder="Знайти зв'язок"
         value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        aria-label="Пошук зв'язків"
+        onChange={setSearch}
       />
       {message ? (
         <p className={sharedStyles.emptyMsg}>{message}</p>

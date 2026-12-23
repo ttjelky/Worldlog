@@ -1,5 +1,5 @@
 /* Єдиний стиль діалогів WorldLog: компактний заголовок (Minecraft 1.1),
-   скруглення 32px, плаваючі кнопки без футера */
+   скруглення 32px, плаваючі кнопки без футера й без тіней */
 .paper {
   position: relative !important;
   background: var(--dialog-bg, #f6f7f3) !important;
@@ -94,23 +94,27 @@
   pointer-events: auto;
 }
 
-/* Плитка теми: на темному тлі скло зливалося з діалогом */
+/* Той самий тон, що в «Скасувати» у вікнах світу */
 .cancel {
+  --cancel-tone: var(--accent, #47652b);
   color: var(--dialog-ink, #24211d) !important;
-  background: var(--dialog-tile, #ffffff) !important;
+  background: color-mix(in srgb, var(--cancel-tone) 16%, var(--dialog-bg, #f6f7f3)) !important;
   font-family: inherit !important;
   font-weight: 600 !important;
   font-size: 14px !important;
   letter-spacing: 0 !important;
   border-radius: 999px !important;
-  padding: 9px 18px !important;
+  padding: 9px 20px !important;
   text-transform: none !important;
-  box-shadow: 0 4px 16px rgba(15, 14, 20, 0.14) !important;
   transition: background 150ms ease !important;
 }
 
 .cancel:hover {
-  background: color-mix(in srgb, var(--dialog-ink, #24211d) 10%, var(--dialog-tile, #ffffff)) !important;
+  background: color-mix(in srgb, var(--cancel-tone) 26%, var(--dialog-bg, #f6f7f3)) !important;
+}
+
+:global([data-theme='dark']) .cancel {
+  --cancel-tone: #ffffff;
 }
 
 /* Floating filled primary button */
@@ -122,9 +126,8 @@
   font-size: 14px !important;
   letter-spacing: 0 !important;
   border-radius: 999px !important;
-  padding: 9px 22px !important;
+  padding: 9px 20px !important;
   text-transform: none !important;
-  box-shadow: 0 4px 18px rgba(15, 14, 20, 0.22) !important;
   transition: filter 150ms ease !important;
 }
 

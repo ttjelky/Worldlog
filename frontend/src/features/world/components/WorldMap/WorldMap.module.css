@@ -213,7 +213,7 @@
 
 .residentText {
   fill: var(--card-bg);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   text-anchor: middle;
 }
@@ -630,6 +630,10 @@
 
 .panel > * {
   flex-shrink: 0;
+}
+
+.search.search {
+  flex: none;
 }
 
 .panelHead {

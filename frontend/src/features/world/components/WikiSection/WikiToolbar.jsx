@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Collapse } from '@mui/material'
 import ClearIcon from '@mui/icons-material/Close'
 import SearchIcon from '@mui/icons-material/Search'
 import { PAGE_TYPES, SORT_OPTIONS } from './wikiSchemas'
@@ -14,8 +15,7 @@ export default function WikiToolbar({
   hasActiveFilters,
   onResetFilters,
 }) {
-  const [filtersOpen, setFiltersOpen] = useState(false)
-  const showChips = filtersOpen || activeTypes.length > 0
+  const [filtersOpen, setFiltersOpen] = useState(activeTypes.length > 0)
 
   return (
     <div className={styles.toolbar}>
@@ -25,8 +25,8 @@ export default function WikiToolbar({
           <input
             type="text"
             className={styles.searchField}
-            placeholder="Пошук у книзі…"
-            aria-label="Пошук у вікі"
+            placeholder="Знайти у вікі"
+            aria-label="Знайти у вікі"
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
           />
@@ -37,22 +37,24 @@ export default function WikiToolbar({
               aria-label="Очистити пошук"
               onClick={() => onSearchChange('')}
             >
-              <ClearIcon sx={{ fontSize: 15 }} />
+              <ClearIcon sx={{ fontSize: 18 }} />
             </button>
           )}
         </label>
 
         <button
           type="button"
-          className={`${styles.filterToggleBtn} ${showChips ? styles.filterToggleBtnActive : ''}`}
-          aria-expanded={showChips}
+          className={`${styles.filterToggleBtn} ${
+            filtersOpen || activeTypes.length > 0 ? styles.filterToggleBtnActive : ''
+          }`}
+          aria-expanded={filtersOpen}
           onClick={() => setFiltersOpen((v) => !v)}
         >
           Фільтри{activeTypes.length > 0 ? ` (${activeTypes.length})` : ''}
         </button>
       </div>
 
-      {showChips && (
+      <Collapse in={filtersOpen} unmountOnExit className={styles.filterCollapse}>
         <div className={styles.filterChips} role="group" aria-label="Сортування й типи сторінок">
           <select
             className={styles.sortSelect}
@@ -86,7 +88,7 @@ export default function WikiToolbar({
             </button>
           )}
         </div>
-      )}
+      </Collapse>
     </div>
   )
 }

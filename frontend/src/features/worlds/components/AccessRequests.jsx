@@ -36,7 +36,7 @@ export function AccessRequests() {
               <span className={styles.text}>
                 <span className={styles.name}>{r.world_name}</span>
                 <span className={styles.note}>
-                  Чекає на відповідь {r.world_owner_username}
+                  Чекає на відповідь {r.world_owner_display_name || r.world_owner_username}
                   {r.created_at &&
                     ` з ${formatLocalDate(r.created_at, { day: 'numeric', month: 'long' })}`}
                 </span>

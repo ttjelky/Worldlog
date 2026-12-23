@@ -26,6 +26,11 @@
   transition: background 0.18s ease;
 }
 
+.leaving {
+  pointer-events: none;
+  animation: toastOut 0.2s ease-in forwards;
+}
+
 .toast:hover {
   background: #383838;
 }
@@ -57,7 +62,7 @@
 .message {
   font-size: 13px;
   font-weight: 400;
-  color: rgba(255, 255, 255, 0.6);
+  color: rgba(255, 255, 255, 0.82);
   margin: 0;
   line-height: 1.4;
 }
@@ -115,6 +120,11 @@
   .toast {
     min-width: 0;
     max-width: none;
+  }
+
+  .closeBtn {
+    width: 44px;
+    height: 44px;
   }
 }
 

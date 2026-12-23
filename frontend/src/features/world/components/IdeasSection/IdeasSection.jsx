@@ -14,7 +14,7 @@ import FilterBar, { FilterSelect } from '../shared/FilterBar'
 import ItemsView from '../shared/ItemsView'
 import { ListRow } from '../shared/SplitView'
 import { useItemPanel } from '../shared/useItemPanel'
-import { emptyIdea, ideaStatus, toForm } from './ideaMeta'
+import { emptyIdea, ideaListMeta, ideaStatus, toForm } from './ideaMeta'
 import IdeaDetails from './IdeaDetails'
 import IdeaEditor from './IdeaEditor'
 import IdeaRow from './IdeaRow'
@@ -245,12 +245,7 @@ export default function IdeasSection({
           />
         )}
         renderListRow={(t, row) => (
-          <ListRow
-            key={t.id}
-            title={t.title}
-            meta={`${ideaStatus[t.status || 'open'][1]} · голосів: ${t.votes ?? 0}`}
-            {...row}
-          />
+          <ListRow key={t.id} title={t.title} meta={ideaListMeta(t)} {...row} />
         )}
         renderDetails={(t, { onEdit, close }) => (
           <IdeaDetails

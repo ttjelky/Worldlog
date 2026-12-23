@@ -46,6 +46,9 @@
   top: 24px;
   left: clamp(20px, 2.5vw, 36px);
   z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 
 .panel {
@@ -113,6 +116,21 @@
   color: #8c251d;
   font-size: 14.5px;
   line-height: 1.45;
+  overflow: hidden;
+  animation: error-in 0.24s ease;
+}
+
+@keyframes error-in {
+  from {
+    max-height: 0;
+    margin-bottom: -16px;
+    padding-block: 0;
+    opacity: 0;
+  }
+
+  to {
+    max-height: 120px;
+  }
 }
 
 @media (max-width: 600px) {

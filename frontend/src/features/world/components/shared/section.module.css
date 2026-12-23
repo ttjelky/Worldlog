@@ -593,3 +593,27 @@
     display: none;
   }
 }
+
+@media (max-width: 768px) {
+  .addBtn,
+  .sectionTabs > button,
+  :global(.wl-section-window) .sectionHeader {
+    min-height: 44px;
+  }
+
+  :global(.wl-window-head) .sectionHeader,
+  :global(.wl-window-head) .sectionActions > button {
+    height: 44px;
+    min-height: 44px;
+  }
+
+  :global(.wl-window-head) .sectionActions > button[aria-haspopup='menu'] {
+    width: 44px;
+  }
+}
+
+@media (max-width: 560px) {
+  .addBtn {
+    width: 44px;
+  }
+}

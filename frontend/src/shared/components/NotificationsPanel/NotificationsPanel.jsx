@@ -7,6 +7,7 @@ import api from '../../../api'
 import { useAuth } from '../../../authContext'
 import { queryKeys } from '../../api/queryKeys'
 import { useNotifications } from '../../notifications/notificationContext'
+import { notificationText } from '../../notifications/notificationText'
 import { useFeedback } from '../../feedback/feedbackContext'
 import { useFriendActions } from '../../hooks/useFriendActions'
 import { hasMuiModalOpen, isTopModal, popModal, pushModal } from '../../utils/modalStack'
@@ -14,7 +15,7 @@ import { formatRelativeTime } from '../../utils/dates'
 import UserAvatar from '../UserAvatar/UserAvatar'
 import styles from './NotificationsPanel.module.css'
 
-export default function NotificationsPanel({ onClose }) {
+export default function NotificationsPanel({ onClose, closing = false }) {
   const navigate = useNavigate()
   const qc = useQueryClient()
   const {
@@ -113,7 +114,7 @@ export default function NotificationsPanel({ onClose }) {
   }
 
   return (
-    <div className={styles.backdrop} onClick={onClose}>
+    <div className={`${styles.backdrop} ${closing ? styles.closing : ''}`} onClick={onClose}>
       <aside
         className={styles.panel}
         role="dialog"
@@ -183,11 +184,12 @@ export default function NotificationsPanel({ onClose }) {
               >
                 <UserAvatar
                   username={n.from_user_username || ''}
+                  displayName={n.from_user_display_name}
                   avatarUrl={n.from_user_avatar_url}
                   size="sm"
                 />
                 <div className={styles.itemContent}>
-                  <span className={styles.itemMessage}>{n.message}</span>
+                  <span className={styles.itemMessage}>{notificationText(n)}</span>
                   <span className={styles.itemTime}>{formatRelativeTime(n.created_at)}</span>
                 </div>
                 {canReview && (

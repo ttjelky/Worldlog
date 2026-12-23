@@ -95,6 +95,9 @@ class NotificationSerializer(serializers.ModelSerializer):
     from_user_username = serializers.CharField(
         source='from_user.username', read_only=True, default=''
     )
+    from_user_display_name = serializers.CharField(
+        source='from_user.profile.display_name', read_only=True, default=''
+    )
     from_user_avatar_url = serializers.SerializerMethodField()
     world_id = serializers.IntegerField(
         source='access_request.world_id', read_only=True, default=None
@@ -110,6 +113,7 @@ class NotificationSerializer(serializers.ModelSerializer):
             'notification_type',
             'from_user',
             'from_user_username',
+            'from_user_display_name',
             'from_user_avatar_url',
             'access_request',
             'world_id',

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Fade } from '@mui/material'
 import AddPhotoIcon from '@mui/icons-material/AddPhotoAlternateOutlined'
 import DeleteIcon from '@mui/icons-material/DeleteOutlined'
 import LayersIcon from '@mui/icons-material/LayersOutlined'
@@ -56,7 +57,7 @@ export default function MapLayers({
         <LayersIcon fontSize="small" />
         Шари
       </button>
-      {open && (
+      <Fade in={open} timeout={{ enter: 180, exit: 130 }} unmountOnExit>
         <div className={styles.layersMenu}>
           {layerOptions
             .filter(([id]) => (id !== 'portal' || hasPortal) && (id !== 'image' || hasImage))
@@ -128,7 +129,7 @@ export default function MapLayers({
             }}
           />
         </div>
-      )}
+      </Fade>
     </div>
   )
 }

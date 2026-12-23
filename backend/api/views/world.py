@@ -16,7 +16,12 @@ from ..serializers import (
     WorldAccessRequestSerializer,
     WorldSerializer,
 )
-from .mixins import RelatedViewSetMixin, annotate_user_counts, world_list_queryset
+from .mixins import (
+    RelatedViewSetMixin,
+    annotate_user_counts,
+    public_name,
+    world_list_queryset,
+)
 
 
 class WorldViewSet(viewsets.ModelViewSet):
@@ -100,7 +105,7 @@ class MembershipViewSet(RelatedViewSetMixin, viewsets.ModelViewSet):
             user=user,
             notification_type=Notification.Type.WORLD_ACCESS_ACCEPTED,
             from_user=self.request.user,
-            message=f'«{self.request.user.username}» додав вас до світу «{world.name}» ({role_label})',
+            message=f'{public_name(self.request.user)} додає тебе до світу «{world.name}» ({role_label})',
         )
         serializer.instance = membership
 
@@ -225,7 +230,7 @@ class WorldAccessRequestViewSet(viewsets.ModelViewSet):
         if world is None or world.owner_id != self.request.user.id:
             return WorldAccessRequest.objects.none()
         return WorldAccessRequest.objects.filter(world_id=world_id).select_related(
-            'requester', 'requester__profile', 'world'
+            'requester', 'requester__profile', 'world', 'world__owner', 'world__owner__profile'
         )
 
     def perform_create(self, serializer):
@@ -235,11 +240,11 @@ class WorldAccessRequestViewSet(viewsets.ModelViewSet):
             raise NotFound('Світ не знайдено.')
         user = self.request.user
         if world.owner_id == user.id:
-            raise ValidationError('Ви вже є власником цього світу.')
+            raise ValidationError('Це твій світ.')
         if Membership.objects.filter(
             world=world, user=user, status=Membership.Status.ACTIVE
         ).exists():
-            raise ValidationError('Ви вже маєте доступ до цього світу.')
+            raise ValidationError('Ти вже маєш доступ до цього світу.')
         if WorldAccessRequest.objects.filter(
             world=world, requester=user, status=WorldAccessRequest.Status.PENDING
         ).exists():
@@ -265,7 +270,7 @@ class WorldAccessRequestViewSet(viewsets.ModelViewSet):
             user=world.owner,
             notification_type=Notification.Type.WORLD_ACCESS_REQUEST,
             from_user=user,
-            message=f'«{user.username}» просить доступ до світу «{world.name}»',
+            message=f'{public_name(user)} просить доступ до світу «{world.name}»',
             access_request=instance,
         )
 
@@ -280,7 +285,9 @@ class MyAccessRequestsView(APIView):
             WorldAccessRequest.objects.filter(
                 requester=request.user, status=WorldAccessRequest.Status.PENDING
             )
-            .select_related('world', 'world__owner', 'requester', 'requester__profile')
+            .select_related(
+                'world', 'world__owner', 'world__owner__profile', 'requester', 'requester__profile'
+            )
             .order_by('-created_at')
         )
         serializer = WorldAccessRequestSerializer(qs, many=True, context={'request': request})
@@ -333,7 +340,7 @@ class AcceptWorldAccessRequestView(APIView):
                 user=access_request.requester,
                 notification_type=Notification.Type.WORLD_ACCESS_ACCEPTED,
                 from_user=request.user,
-                message=f'Ваш запит на доступ до світу "{world.name}" прийнято',
+                message=f'Твій запит на доступ до світу «{world.name}» прийнято',
                 access_request=access_request,
             )
 
@@ -379,7 +386,7 @@ class RejectWorldAccessRequestView(APIView):
                 user=access_request.requester,
                 notification_type=Notification.Type.WORLD_ACCESS_REJECTED,
                 from_user=request.user,
-                message=f'Ваш запит на доступ до світу "{world.name}" відхилено',
+                message=f'Твій запит на доступ до світу «{world.name}» відхилено',
                 access_request=access_request,
             )
 

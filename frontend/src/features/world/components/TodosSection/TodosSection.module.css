@@ -400,10 +400,18 @@
 }
 
 .calendar {
+  animation: calendar-in 0.22s var(--ease-out);
   background: var(--card-tile);
   border-radius: 18px;
   padding: 12px;
   margin-bottom: 12px;
+}
+
+@keyframes calendar-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
 }
 
 .calHeader {
@@ -431,10 +439,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 4px 10px;
+  min-height: 40px;
+  padding: 0 16px;
   font-family: inherit;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
+  transition: background 0.15s ease;
+}
+
+.calNavBtn:hover,
+.calTodayBtn:hover {
+  background: var(--card-tile-hover);
 }
 
 .calNavBtn {
@@ -514,7 +529,13 @@
   .inlinePickerBtn,
   .inlineSubmitBtn,
   .popoverOption,
-  .popoverDateInput {
+  .popoverDateInput,
+  .calTodayBtn {
     min-height: 44px;
+  }
+
+  .calNavBtn {
+    width: 44px;
+    height: 44px;
   }
 }

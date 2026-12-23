@@ -21,7 +21,7 @@ export function WikiBookCoverPage({
   onResetFilters,
 }) {
   const worldName = world?.name || 'Вікі світу'
-  const ownerName = world?.owner_username
+  const ownerName = world?.owner_display_name || world?.owner_username
 
   return (
     <div className={styles.coverPage}>

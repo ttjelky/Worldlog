@@ -167,3 +167,16 @@
 .optMenu :is(:global(.MuiAutocomplete-noOptions), :global(.MuiAutocomplete-loading)) {
   color: var(--dialog-muted, #5f5847);
 }
+
+/* Цілі під палець */
+@media (max-width: 768px) {
+  .relOpen,
+  .addBtn {
+    min-height: 44px;
+  }
+
+  .relDelete {
+    width: 44px;
+    height: 44px;
+  }
+}
