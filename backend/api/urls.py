@@ -15,6 +15,8 @@ from .views import (
     LocationScreenshotViewSet,
     LocationViewSet,
     LogoutView,
+    MapImageViewSet,
+    MapShapeViewSet,
     MembershipViewSet,
     MyAccessRequestsView,
     NoteViewSet,
@@ -59,6 +61,12 @@ router.register(
     r'worlds/(?P<world_id>\d+)/locations/(?P<location_id>\d+)/screenshots',
     LocationScreenshotViewSet,
     basename='location-screenshot',
+)
+router.register(
+    r'worlds/(?P<world_id>\d+)/map-shapes', MapShapeViewSet, basename='world-map-shape'
+)
+router.register(
+    r'worlds/(?P<world_id>\d+)/map-images', MapImageViewSet, basename='world-map-image'
 )
 router.register(
     r'worlds/(?P<world_id>\d+)/todos', TodoViewSet, basename='world-todo'

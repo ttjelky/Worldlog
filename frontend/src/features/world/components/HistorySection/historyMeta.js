@@ -99,6 +99,7 @@ export function emptyEventForm(presetEpochId = '') {
     coord_x: '',
     coord_y: '',
     coord_z: '',
+    dimension: 'overworld',
     participants: [],
   }
 }
@@ -114,6 +115,7 @@ export const toForm = (h) => ({
   coord_x: h.coordinates?.x ?? '',
   coord_y: h.coordinates?.y ?? '',
   coord_z: h.coordinates?.z ?? '',
+  dimension: h.dimension || 'overworld',
   participants: h.participants_list || [],
 })
 

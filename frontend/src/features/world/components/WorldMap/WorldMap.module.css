@@ -1,0 +1,932 @@
+/* Мапа займає все вікно розділу «Локації», а шапка, панель і кнопки плавають над нею.
+   Позначки мають свої кольори (--tone), решта береться з теми світу. */
+
+.map {
+  --map-sea: color-mix(in srgb, var(--card-ink) 9%, var(--card-bg));
+  --map-float: 0 2px 6px rgba(13, 13, 15, 0.1), 0 6px 20px rgba(13, 13, 15, 0.12);
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: var(--map-sea);
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* Під плаваючою шапкою мапа тане у фон: інакше назва розділу губиться на картинці */
+.canvas::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--head-h, 72px) + 20px);
+  background: linear-gradient(var(--map-sea) 45%, transparent);
+  pointer-events: none;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.svg:active {
+  cursor: grabbing;
+}
+
+.svgTool,
+.svgTool .marker,
+.svgTool .shape {
+  cursor: crosshair;
+}
+
+.svg:focus {
+  outline: none;
+}
+
+.svg:focus-visible {
+  outline: 3px solid var(--card-ink);
+  outline-offset: -5px;
+}
+
+/* ---------- Земля й сітка ---------- */
+
+.shore {
+  fill: color-mix(in srgb, var(--card-ink) 20%, var(--card-bg));
+}
+
+.land {
+  fill: color-mix(in srgb, var(--tone) 36%, var(--card-tile-solid));
+}
+
+.specks {
+  fill: var(--card-ink);
+  fill-opacity: 0.045;
+}
+
+:global([data-theme='dark']) .shore {
+  fill: color-mix(in srgb, #ffffff 16%, var(--card-bg));
+}
+
+:global([data-theme='dark']) .land {
+  fill: color-mix(in srgb, var(--tone) 42%, var(--card-tile));
+}
+
+:global([data-theme='dark']) .areaLabel {
+  fill: color-mix(in srgb, var(--tone) 30%, var(--card-ink));
+}
+
+:global([data-theme='dark']) .cluster {
+  fill: color-mix(in srgb, #ffffff 14%, var(--card-bg));
+}
+
+.grid {
+  pointer-events: none;
+}
+
+.gridLine,
+.axis,
+.chunkLine {
+  stroke: var(--card-ink);
+  stroke-opacity: 0.1;
+  shape-rendering: crispEdges;
+}
+
+.axis {
+  stroke-opacity: 0.34;
+}
+
+.chunkLine {
+  stroke-opacity: 0.05;
+}
+
+.gridText,
+.zeroText {
+  fill: var(--card-muted);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  paint-order: stroke;
+  stroke: var(--card-bg);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.zero {
+  stroke: var(--card-ink);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.image {
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+
+.handle .image {
+  pointer-events: auto;
+}
+
+/* ---------- Позначки ---------- */
+
+.marker,
+.shape,
+.ghost {
+  cursor: pointer;
+  outline: none;
+}
+
+.touch {
+  fill: transparent;
+}
+
+.pin,
+.eventShape {
+  fill: var(--tone);
+  stroke: #ffffff;
+  stroke-width: 2.5;
+  transition: filter 0.15s ease;
+}
+
+.eventShape {
+  rotate: 45deg;
+}
+
+.marker:hover :is(.pin, .eventShape, .cluster) {
+  filter: brightness(0.88);
+}
+
+.halo {
+  fill: var(--tone);
+  fill-opacity: 0;
+}
+
+.markerSelected .halo {
+  fill-opacity: 0.32;
+}
+
+.markerSelected :is(.pin, .eventShape) {
+  stroke: var(--card-ink);
+}
+
+.pinIcon,
+.eventIcon {
+  color: #ffffff;
+  pointer-events: none;
+}
+
+.label {
+  fill: var(--card-ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-anchor: middle;
+  pointer-events: none;
+  paint-order: stroke;
+  stroke: var(--card-tile-solid);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.areaLabel {
+  fill: color-mix(in srgb, var(--tone) 60%, var(--card-ink));
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-anchor: middle;
+  pointer-events: none;
+  paint-order: stroke;
+  stroke: var(--card-bg);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.resident {
+  fill: var(--card-ink);
+  stroke: #ffffff;
+  stroke-width: 1.5;
+}
+
+.residentText {
+  fill: var(--card-bg);
+  font-size: 11px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.eventDot {
+  fill: #e6b44d;
+  stroke: #ffffff;
+  stroke-width: 1.5;
+}
+
+.cluster {
+  fill: var(--card-tile-solid);
+}
+
+.clusterRing {
+  fill: none;
+  stroke-width: 5;
+  rotate: -90deg;
+}
+
+.clusterText {
+  fill: var(--card-ink);
+  font-size: 14px;
+  font-weight: 700;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.ghost {
+  opacity: 0.75;
+}
+
+.ghost:hover {
+  opacity: 1;
+}
+
+.ghostShape {
+  fill: var(--card-tile-solid);
+  stroke: var(--tone);
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+.ghostIcon {
+  color: var(--card-ink);
+}
+
+/* ---------- Дороги, землі, малювання ---------- */
+
+.road,
+.roadCasing,
+.roadHit,
+.drawLine {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.roadHit {
+  stroke: transparent;
+  stroke-width: 22;
+}
+
+.roadCasing {
+  stroke: #ffffff;
+  stroke-width: 8;
+}
+
+.road {
+  stroke: var(--tone);
+  stroke-width: 4.5;
+}
+
+.shape:hover .road,
+.shapeSelected .road {
+  stroke-width: 6.5;
+}
+
+.shapeSelected .roadCasing {
+  stroke: var(--card-ink);
+  stroke-width: 11;
+}
+
+.area,
+.drawArea {
+  fill: var(--tone);
+  fill-opacity: 0.2;
+  stroke: var(--tone);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.shape:hover .area,
+.shapeSelected .area {
+  fill-opacity: 0.34;
+}
+
+.shapeSelected .area {
+  stroke-width: 4;
+}
+
+.drawLine {
+  stroke: var(--card-ink);
+  stroke-width: 3;
+  stroke-dasharray: 2 7;
+  pointer-events: none;
+}
+
+.drawArea {
+  stroke-dasharray: 2 7;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.point {
+  fill: #ffffff;
+  stroke: var(--card-ink);
+  stroke-width: 3;
+}
+
+:global([data-theme='dark']) .point {
+  fill: var(--card-bg);
+}
+
+.middle {
+  fill: var(--card-ink);
+  fill-opacity: 0.6;
+}
+
+.handle {
+  cursor: move;
+}
+
+.imageFrame {
+  fill: none;
+  stroke: var(--card-ink);
+  stroke-width: 2;
+  stroke-dasharray: 8 6;
+  pointer-events: none;
+}
+
+.resizeHandle {
+  cursor: nwse-resize;
+}
+
+.spot {
+  pointer-events: none;
+}
+
+.spotDot {
+  fill: var(--card-ink);
+}
+
+.spotRing {
+  fill: none;
+  stroke: var(--card-ink);
+  stroke-width: 2.5;
+}
+
+/* ---------- Кнопки над мапою ---------- */
+
+.topbar {
+  position: absolute;
+  top: calc(var(--head-h, 72px) - 4px);
+  left: 20px;
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+}
+
+.segments,
+.dock {
+  display: flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--card-tile-solid);
+  box-shadow: var(--map-float);
+}
+
+.segmentBtn,
+.layersBtn,
+.toolBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--card-ink);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    scale 0.16s ease;
+}
+
+:is(.segmentBtn, .layersBtn, .toolBtn):hover:not(:disabled) {
+  background: var(--card-tile-strong);
+}
+
+:is(.segmentBtn, .layersBtn, .toolBtn):active:not(:disabled) {
+  scale: 0.96;
+}
+
+:is(.segmentBtn, .toolBtn)[aria-pressed='true'],
+:is(.segmentBtn, .toolBtn)[aria-pressed='true']:hover:not(:disabled) {
+  background: var(--accent);
+  color: var(--card-on-accent);
+}
+
+:is(.layersBtn, .toolBtn):disabled {
+  color: var(--card-subtle);
+  cursor: default;
+}
+
+.map :is(button, input):focus-visible {
+  outline: 2px solid var(--card-ink);
+  outline-offset: 2px;
+}
+
+.layers {
+  position: relative;
+}
+
+.layersBtn {
+  min-height: 44px;
+  background: var(--card-tile-solid);
+  box-shadow: var(--map-float);
+}
+
+.layersMenu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 5;
+  width: 300px;
+  max-width: calc(100vw - 32px);
+  padding: 10px;
+  border-radius: 22px;
+  background: var(--card-tile-solid);
+  box-shadow: 0 16px 40px -12px rgba(13, 13, 15, 0.4);
+}
+
+.layerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 44px;
+  padding: 4px 8px;
+  font-size: 14.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.layerRow small {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--card-muted);
+}
+
+.layerRow input[type='range'] {
+  width: 110px;
+  accent-color: var(--accent-ink);
+}
+
+.switch {
+  appearance: none;
+  position: relative;
+  flex-shrink: 0;
+  width: 42px;
+  height: 26px;
+  margin: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--card-ink) 45%, transparent);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff; /* design-ok: бігунок білий в обох станах і всіх темах */
+  transition: translate 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.switch:checked {
+  background: var(--accent);
+}
+
+.switch:checked::after {
+  translate: 16px 0;
+}
+
+.layerActions {
+  display: flex;
+  flex-direction: column;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--card-border);
+}
+
+.menuBtn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--card-ink);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menuBtn:hover {
+  background: var(--card-tile-strong);
+}
+
+.layerActions .hint {
+  padding: 0 8px 6px;
+}
+
+.dock {
+  position: absolute;
+  bottom: 28px;
+  left: calc((100% - 340px) / 2);
+  z-index: 2;
+  translate: -50% 0;
+}
+
+.dockGap {
+  width: 1px;
+  margin: 8px 4px;
+  background: var(--card-border);
+}
+
+.hud {
+  position: absolute;
+  bottom: 34px;
+  left: 20px;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.scale {
+  height: 7px;
+  border: solid var(--card-ink);
+  border-width: 0 2px 2px;
+}
+
+.scaleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.note {
+  position: absolute;
+  top: 50%;
+  left: calc((100% - 340px) / 2);
+  z-index: 1;
+  max-width: 320px;
+  margin: 0;
+  padding: 14px 22px;
+  translate: -50% -50%;
+  border-radius: 22px;
+  background: var(--card-tile-solid);
+  font-size: 14.5px;
+  line-height: 1.45;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* ---------- Панель ---------- */
+
+.panel {
+  position: absolute;
+  top: calc(var(--head-h, 72px) - 4px);
+  right: 18px;
+  bottom: 18px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 320px;
+  box-sizing: border-box;
+  padding: 16px;
+  border-radius: 28px;
+  background: var(--card-bg);
+  box-shadow: var(--map-float);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.panel > * {
+  flex-shrink: 0;
+}
+
+.panelHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.panelHead p {
+  margin-bottom: 2px;
+}
+
+.panelTitle {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.closeBtn {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 50%;
+  background: var(--card-tile);
+  color: var(--card-ink);
+  cursor: pointer;
+}
+
+.closeBtn:hover {
+  background: var(--card-tile-strong);
+}
+
+.cover {
+  width: 100%;
+  height: 150px;
+  border-radius: 18px;
+  object-fit: cover;
+}
+
+.text,
+.hint {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.hint {
+  font-size: 13px;
+  color: var(--card-muted);
+}
+
+.form,
+.actions,
+.rows,
+.block {
+  display: flex;
+  flex-direction: column;
+}
+
+.form {
+  gap: 14px;
+}
+
+.actions {
+  gap: 8px;
+}
+
+.rows,
+.block {
+  gap: 4px;
+}
+
+.blockTitle {
+  margin: 4px 0 2px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--card-muted);
+}
+
+.rowBtn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 16px;
+  background: var(--card-tile);
+  color: var(--card-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.rowBtn:hover {
+  background: var(--card-tile-hover);
+}
+
+.rowIcon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: var(--tone);
+  color: #ffffff;
+}
+
+.rowBody {
+  min-width: 0;
+}
+
+.rowTitle {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.rowBody small {
+  font-size: 12.5px;
+  color: var(--card-muted);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.legendChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 11px;
+  border: none;
+  border-radius: 999px;
+  background: var(--card-tile);
+  color: var(--card-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.legendChip[aria-pressed='true'] {
+  background: var(--tone);
+  color: #ffffff;
+}
+
+.facts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--card-tile);
+  font-size: 14px;
+  grid-template-columns: 1fr auto;
+}
+
+.facts > div {
+  display: contents;
+}
+
+.facts dt {
+  color: var(--card-muted);
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.swatches {
+  display: flex;
+  gap: 4px;
+}
+
+/* Коло 32px у цілі 44px */
+.swatchBtn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 14px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.swatchBtn::after {
+  content: '';
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+
+.swatchBtn[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--card-ink) 24%, transparent);
+}
+
+/* На телефоні панель стоїть під мапою, а не поверх неї */
+@media (max-width: 768px) {
+  .map {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .canvas {
+    position: relative;
+    inset: auto;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .panel {
+    position: static;
+    flex: 0 0 42%;
+    width: 100%;
+    border-radius: 24px 24px 0 0;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+
+  .topbar {
+    z-index: 4;
+    right: 12px;
+    left: 12px;
+    justify-content: space-between;
+  }
+
+  .segmentBtn {
+    min-height: 44px;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+
+  .layersBtn {
+    width: 50px;
+    min-height: 50px;
+    padding: 0;
+    font-size: 0;
+  }
+
+  .layersMenu {
+    right: 0;
+    left: auto;
+    max-height: 60vh;
+    overflow-y: auto;
+  }
+
+  .dock {
+    right: 12px;
+    bottom: 24px;
+    left: auto;
+    translate: none;
+  }
+
+  .toolBtn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+
+  .toolBtn span {
+    display: none;
+  }
+
+  /* Масштаб на телефоні видно з чисел сітки, а лінійка налазила б на позначки */
+  .hud {
+    display: none;
+  }
+
+  .note {
+    left: 50%;
+    width: 240px;
+  }
+
+  .legendChip {
+    min-height: 44px;
+  }
+}

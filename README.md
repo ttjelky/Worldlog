@@ -31,6 +31,7 @@ Big servers live for months, and a world's history gets lost in chats and screen
 
 - **Players** with roles and status (alive / dead / missing)
 - **Locations** with X/Y/Z coordinates, categories and screenshots
+- **World map** of every dimension: markers and clusters, roads and territories, a ruler with travel times, Nether portal links and your own background picture
 - **To-dos and projects** with priorities, deadlines and progress
 - **Planner** for today / tomorrow
 - **History** — events with date, in-game day, coordinates and participants, grouped into **eras** and shown as a timeline
@@ -122,7 +123,7 @@ Auth: `Authorization: Bearer <access>`.
 | GET/POST | `/api/worlds/` | List / create worlds |
 | GET/PATCH/DELETE | `/api/worlds/:id/` | World details |
 | GET | `/api/worlds/search/` | Search public worlds |
-| CRUD | `/api/worlds/:id/{players,locations,todos,history,epochs,notes,projects,ideas,wiki,relationships}/` | World sections |
+| CRUD | `/api/worlds/:id/{players,locations,todos,history,epochs,notes,projects,ideas,wiki,relationships,map-shapes,map-images}/` | World sections |
 | POST | `/api/worlds/:id/locations/:loc/screenshots/` | Upload a location screenshot |
 | CRUD | `/api/worlds/:id/memberships/` · `/api/worlds/:id/access-requests/` | Members and access requests |
 | GET/POST | `/api/friends/` and `/api/friends/send/` | Friends |

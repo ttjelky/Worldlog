@@ -209,6 +209,11 @@ class HistoryEvent(models.Model):
     coord_x = models.IntegerField(null=True, blank=True)
     coord_y = models.IntegerField(null=True, blank=True)
     coord_z = models.IntegerField(null=True, blank=True)
+    dimension = models.CharField(
+        max_length=16,
+        choices=Location.Dimension.choices,
+        default=Location.Dimension.OVERWORLD,
+    )
     image = models.ImageField(upload_to='history_events/', blank=True, null=True)
     participants = models.CharField(max_length=500, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)

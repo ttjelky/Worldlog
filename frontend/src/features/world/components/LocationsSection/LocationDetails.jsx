@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import AddPhotoIcon from '@mui/icons-material/AddPhotoAlternateOutlined'
+import MapIcon from '@mui/icons-material/MapOutlined'
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft'
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import { useFeedback } from '../../../../shared/feedback/feedbackContext'
@@ -26,6 +27,7 @@ export default function LocationDetails({
   locations,
   accent,
   onEdit,
+  onShowOnMap,
   onDelete,
   onUpload,
   onDeleteShot,
@@ -280,6 +282,10 @@ export default function LocationDetails({
             : []),
         ]}
       >
+        <button type="button" className={ui.quiet} onClick={onShowOnMap}>
+          <MapIcon fontSize="small" />
+          На мапі
+        </button>
         {canAddPhoto && (shots.length === 0 || isUploading) && (
           <button type="button" className={ui.quiet} disabled={isUploading} onClick={pickPhoto}>
             <AddPhotoIcon fontSize="small" />

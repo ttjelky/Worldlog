@@ -48,7 +48,7 @@ Worldlog/
 │   │   ├── serializers/         # common.py, auth.py, world.py, content.py, social.py
 │   │   ├── views/               # mixins.py, auth.py, world.py, content.py, social.py
 │   │   ├── services/            # wiki_graph.py
-│   │   ├── tests/               # base.py, test_auth.py, test_worlds_permissions.py, test_content.py, test_relationships_wiki.py, test_social_notifications.py
+│   │   ├── tests/               # base.py, test_auth.py, test_worlds_permissions.py, test_content.py, test_relationships_wiki.py, test_social_notifications.py, test_map.py
 │   │   ├── signals.py           # post_delete очищення осиротілих Relationship і медіафайлів
 │   │   ├── permissions.py       # 4 класи дозволів + get_user_role
 │   │   ├── urls.py              # Router + path-URL
@@ -113,12 +113,14 @@ Worldlog/
 
 ### Контентні моделі (`content.py`)
 - **Player**: `world`, `nickname`, `role_note`, `status` (`alive`/`dead`/`missing`), `avatar`
-- **Location**: `world`, `name`, `description`, `x`, `y`, `z`, `category` (9 категорій)
+- **Location**: `world`, `name`, `description`, `x`, `y`, `z`, `category` (9 категорій), `dimension` (`overworld`/`nether`/`end`)
 - **LocationScreenshot**: `location`, `image`, `created_at` (`ordering = ['-created_at', '-id']`). До **8 скріншотів** на локацію (міні-галерея).
+- **MapShape**: `world`, `kind` (`road`/`area`), `name`, `dimension`, `color`, `points` (JSON `[[x, z], …]`) — дороги й землі на мапі світу.
+- **MapImage**: `world`, `dimension`, `image`, `x`, `z`, `width` — картинка під мапою, одна на вимір.
 - **Project**: `world`, `title`, `description`, `due_date`, `created_at`. Поле `status` видалено в міграції `0026` — статус обчислюється динамічно (`draft`/`planning`/`in_progress`/`completed`) за `todos_count` / `todos_done`.
 - **TodoItem**: `world`, `project` (nullable), `title`, `description`, `is_done`, `priority` (`low`/`medium`/`high`/`urgent`), `due_date`, `order`. Індекси: `(world, project, order)`, `(world, due_date)`.
 - **Epoch**: `world`, `name`, `description`, `start_date`, `end_date` (`is_active` = `end_date is None`).
-- **HistoryEvent**: `world`, `epoch` (nullable), `title`, `description`, `date`, `event_type` (`battle`/`building`/`death`/`boss`/`discovery`/`achievement`/`other`), `game_day`, `is_important`, `coord_x`/`coord_y`/`coord_z`, `image`, `participants`. Індекси: `(world, date)`, `(world, epoch)`.
+- **HistoryEvent**: `world`, `epoch` (nullable), `title`, `description`, `date`, `event_type` (`battle`/`building`/`death`/`boss`/`discovery`/`achievement`/`other`), `game_day`, `is_important`, `coord_x`/`coord_y`/`coord_z`, `dimension`, `image`, `participants`. Індекси: `(world, date)`, `(world, epoch)`.
 - **Note**: `world`, `title`, `content`, `tags`, `is_pinned`, `color`.
 - **Idea** + **IdeaVote**: `world`, `title`, `content`, `status` (`open`/`accepted`/`rejected`), `votes`. Атомарна конвертація `POST /ideas/:id/convert/` створює `Project` і переносить усі `Relationship`.
 - **WikiPage**: `world`, `title` (unique per world), `page_type` (9 типів), `emoji`, `infobox` (JSONField), `tags`, `world_date`, `world_date_order`, `content` (підтримує `[[Назва]]` та `[[Назва|Аліас]]`).

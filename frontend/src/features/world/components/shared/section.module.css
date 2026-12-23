@@ -507,3 +507,10 @@
     height: 44px !important;
   }
 }
+
+/* Поруч із перемикачем вигляду й діями лічильнику на телефоні бракує місця */
+@media (max-width: 768px) {
+  :global(.wl-window-head) .sectionHeader:has([role='group']) .sectionCount {
+    display: none;
+  }
+}

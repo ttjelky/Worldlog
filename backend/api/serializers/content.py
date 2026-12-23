@@ -199,6 +199,7 @@ class HistoryEventSerializer(serializers.ModelSerializer):
             'coord_x',
             'coord_y',
             'coord_z',
+            'dimension',
             'coordinates',
             'image',
             'image_url',

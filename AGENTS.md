@@ -23,7 +23,7 @@ worldlog/
 │   │   ├── serializers/      # common.py, auth.py, world.py, content.py, social.py
 │   │   ├── views/            # mixins.py, auth.py, world.py, content.py, social.py
 │   │   ├── services/         # wiki_graph.py
-│   │   ├── tests/            # base.py, test_auth.py, test_worlds_permissions.py, test_content.py, test_relationships_wiki.py, test_social_notifications.py
+│   │   ├── tests/            # base.py, test_auth.py, test_worlds_permissions.py, test_content.py, test_relationships_wiki.py, test_social_notifications.py, test_map.py
 │   │   ├── signals.py        # post_delete cleanup of orphaned Relationships & media files
 │   │   ├── permissions.py    # Role-based permission classes
 │   │   ├── admin.py          # Registered ModelAdmins
@@ -68,12 +68,14 @@ worldlog/
 |-------|--------|-------|
 | `World` | owner (FK User), name, description, seed, start_date, game_version, server_address, cover_image, is_public, theme (TextChoices), created_at, updated_at | Ordering: `-created_at`. 8 Theme choices: `sulfur_caves`, `amethyst`, `trial_palace`, `dappled_forest`, `cherry_grove`, `skies`, `desert`, `pale_garden` |
 | `Player` | world (FK World), nickname, role_note, status (alive/dead/missing), avatar, created_at | Ordering: `nickname` |
-| `Location` | world (FK World), name, description, x, y, z, category (TextChoices), created_at | Category: farm/mine/town/base/structure/biome/build/poi/other |
+| `Location` | world (FK World), name, description, x, y, z, dimension (overworld/nether/end), category (TextChoices), created_at | Category: farm/mine/town/base/structure/biome/build/poi/other |
 | `LocationScreenshot` | location (FK Location), image, created_at | Ordering: `['-created_at', '-id']`. Up to 8 screenshots per location (gallery) |
+| `MapShape` | world (FK World), kind (road/area), name, dimension, color, points (JSON `[[x, z], …]`), created_at | Roads and territories drawn on the world map |
+| `MapImage` | world (FK World), dimension, image, x, z, width | Picture under the map; one per `(world, dimension)`. `x`/`z` is its north-west corner, `width` is in blocks |
 | `Project` | world (FK World), title, description, due_date, created_at | No `status` DB column (removed in migration `0026`) — status is derived dynamically (`draft`/`planning`/`in_progress`/`completed`) from `todos_count` / `todos_done`. Has `progress` property |
 | `TodoItem` | world (FK World), project (FK Project, nullable), title, description, is_done, priority (TextChoices), due_date, order, created_at | Priority: low/medium/high/urgent. Indexed on `(world, project, order)` and `(world, due_date)` |
 | `Epoch` | world (FK World), name, description, start_date, end_date, created_at | `is_active` property (`end_date is None`). `POST /:id/close/` closes current epoch and creates next |
-| `HistoryEvent` | world (FK World), epoch (FK Epoch, nullable), title, description, date, event_type (TextChoices), game_day, is_important, coord_x, coord_y, coord_z, image, participants, created_at | `event_type`: battle/building/death/boss/discovery/achievement/other. Ordered by `['date', 'created_at']`. Indexed on `(world, date)` and `(world, epoch)` |
+| `HistoryEvent` | world (FK World), epoch (FK Epoch, nullable), title, description, date, event_type (TextChoices), game_day, is_important, coord_x, coord_y, coord_z, dimension, image, participants, created_at | `event_type`: battle/building/death/boss/discovery/achievement/other. Ordered by `['date', 'created_at']`. Indexed on `(world, date)` and `(world, epoch)` |
 | `Note` | world (FK World), title, content, tags, is_pinned, color, created_at | Tags is comma-separated CharField |
 | `Idea` | world (FK World), title, content, status (open/accepted/rejected), votes, created_at | `IdeaVote` tracks per-user votes. Atomic `POST /:id/convert/` converts to `Project` and transfers `Relationship`s |
 | `WikiPage` | world (FK World), title, page_type (TextChoices), emoji, infobox (JSONField), tags, world_date, world_date_order, content, created_at, updated_at | unique_together `(world, title)`. Supports `[[Title]]` and `[[Title\|Alias]]` links |
@@ -124,6 +126,7 @@ worldlog/
 **Worlds & Content (nested under `/api/worlds/:world_id/`):**
 - `GET/POST /api/worlds/`, `GET/PATCH/DELETE /api/worlds/:id/`, `GET /api/worlds/search/?q=`
 - `/players/`, `/locations/`, `/locations/:loc/screenshots/` (multi-photo gallery up to 8)
+- `/map-shapes/`, `/map-images/` (roads, territories and background pictures of the world map)
 - `/todos/` (+ `POST /todos/reorder/`), `/projects/`, `/history/`, `/epochs/` (+ `POST /epochs/:id/close/`)
 - `/notes/`, `/ideas/` (+ `vote/`, `unvote/`, `convert/`)
 - `/wiki/` (+ `GET /wiki/graph/`), `/relationships/`, `/entities/`, `/memberships/`, `/participants/search/`
@@ -189,6 +192,7 @@ Every section opens, adds and edits the same way. Reuse these parts instead of w
 - Shared styles live in `window.module.css` (imported as `ui`) and `section.module.css`; use `--card-*` variables so all 8 themes stay readable (text contrast at least 4.5).
 
 ### File conventions (keep Fast Refresh working)
+- The world map lives in `features/world/components/WorldMap/` and opens from the Locations window (`section.open({ map: { focusId } })`). Pure maths is in `mapModel.js` (tested), gestures in `useMapGestures.js` (elements are found by `data-hit`), layers and colours in `mapMeta.js`.
 - A `.jsx` file exports **only components**. Constants, helpers and form defaults live next to it in `*Meta.js` / `*Form.js` (e.g. `playerMeta.js`, `noteMeta.js`, `todoMeta.js`, `locationMeta.js`, `wikiSchemas.js`).
 - Contexts and their hooks live in `*Context.js`: `authContext.js`, `undoContext.js`, `feedbackContext.js`, `notificationContext.js`, `expandableCardContext.js`, `locationViewerContext.js`. Providers stay in the matching `.jsx`.
 - A `XSection.jsx` holds data fetching and state; rows, editors, details, filters and dialogs are separate files in the same folder, stateful logic goes to `use*.js` hooks (e.g. `useTodoComposer.js`, `usePendingPhotos.js`, `useHistoryMutations.js`).

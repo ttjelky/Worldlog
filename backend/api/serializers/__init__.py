@@ -25,6 +25,7 @@ from .content import (
     TodoItemSerializer,
     WikiPageSerializer,
 )
+from .map import MapImageSerializer, MapShapeSerializer
 from .social import (
     FriendshipSerializer,
     NotificationSerializer,
@@ -49,6 +50,8 @@ __all__ = [
     'IdeaSerializer',
     'LocationScreenshotSerializer',
     'LocationSerializer',
+    'MapImageSerializer',
+    'MapShapeSerializer',
     'MembershipSerializer',
     'NoteSerializer',
     'NotificationSerializer',

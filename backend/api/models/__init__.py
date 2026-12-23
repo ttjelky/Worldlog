@@ -12,6 +12,7 @@ from .content import (
     TodoItem,
     WikiPage,
 )
+from .map import MapImage, MapShape
 from .social import (
     Friendship,
     Notification,
@@ -29,6 +30,8 @@ __all__ = [
     'IdeaVote',
     'Location',
     'LocationScreenshot',
+    'MapImage',
+    'MapShape',
     'Membership',
     'Note',
     'Notification',

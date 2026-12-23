@@ -8,6 +8,8 @@ from .models import (
     IdeaVote,
     Location,
     LocationScreenshot,
+    MapImage,
+    MapShape,
     Membership,
     Note,
     Notification,
@@ -65,6 +67,8 @@ class IdeaVoteAdmin(admin.ModelAdmin):
 admin.site.register(Player)
 admin.site.register(Location)
 admin.site.register(LocationScreenshot)
+admin.site.register(MapShape)
+admin.site.register(MapImage)
 admin.site.register(TodoItem)
 admin.site.register(HistoryEvent)
 admin.site.register(Epoch)

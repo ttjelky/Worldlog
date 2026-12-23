@@ -10,6 +10,7 @@ from .models import (
     Idea,
     Location,
     LocationScreenshot,
+    MapImage,
     Note,
     Player,
     Project,
@@ -101,6 +102,11 @@ def _delete_wiki_media(sender, instance, **kwargs):
 
 @receiver(post_delete, sender=LocationScreenshot)
 def _delete_location_screenshot_media(sender, instance, **kwargs):
+    _delete_file_safe(instance.image)
+
+
+@receiver(post_delete, sender=MapImage)
+def _delete_map_image_media(sender, instance, **kwargs):
     _delete_file_safe(instance.image)
 
 

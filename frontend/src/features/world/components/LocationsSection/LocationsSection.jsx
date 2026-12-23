@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react'
+import { Suspense, lazy, useMemo, useRef, useState } from 'react'
+import { IconButton, Tooltip } from '@mui/material'
+import MapIcon from '@mui/icons-material/MapOutlined'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { PlaceOutlined as PlaceOutlinedIcon } from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
@@ -21,6 +23,9 @@ import LocationTile from './LocationTile'
 import { empty, locationCover, toForm } from './locationMeta'
 import styles from './LocationsSection.module.css'
 
+// Мапу відкривають не щоразу, тож її код вантажиться окремо
+const WorldMap = lazy(() => import('../WorldMap/WorldMap'))
+
 const noFilters = { search: '', category: null, dimension: null, sort: 'name' }
 
 export default function LocationsSection({ worldId, accent, userRole }) {
@@ -29,6 +34,10 @@ export default function LocationsSection({ worldId, accent, userRole }) {
   const panel = useItemPanel({ empty, toForm })
   const [filters, setFilters] = useState(noFilters)
   const canEdit = userRole && userRole !== 'viewer'
+  // null — список, інакше мапа з локацією, на якій її відкрити
+  const [map, setMap] = useState(section.payload?.map ?? null)
+  // Форму нової локації відкрили з мапи: після неї туди й повертаємось
+  const fromMap = useRef(false)
   const undo = useUndo()
   const { notify } = useFeedback()
 
@@ -122,6 +131,24 @@ export default function LocationsSection({ worldId, accent, userRole }) {
     onError: () => notify('Не вдалося видалити фото'),
   })
 
+  const showMap = (focusId) => {
+    if (section.modal) {
+      panel.reset()
+      setMap({ focusId })
+    } else section.open({ map: { focusId } })
+  }
+  const createAt = (point) => {
+    fromMap.current = true
+    setMap(null)
+    panel.create(point)
+  }
+  /** Закриває форму: на мапу, якщо відкривали звідти, інакше як завжди. */
+  const leaveEditor = (usual, focusId) => {
+    if (!fromMap.current) return usual()
+    fromMap.current = false
+    return showMap(focusId ?? null)
+  }
+
   const saving = mutation.isPending || uploadPhotos.isPending
   const save = async (id, payload, files, onDone) => {
     if (saving) return
@@ -152,75 +179,137 @@ export default function LocationsSection({ worldId, accent, userRole }) {
             count={locations.length}
           />
           <div className={sharedStyles.sectionActions}>
-            {canEdit && <SectionAddButton label="Нова локація" onClick={() => panel.create()} />}
+            {section.modal ? (
+              <div className={styles.viewSwitch} role="group" aria-label="Вигляд">
+                {[
+                  ['Список', false],
+                  ['Мапа', true],
+                ].map(([label, isMap]) => (
+                  <button
+                    key={label}
+                    type="button"
+                    className={styles.viewBtn}
+                    aria-pressed={Boolean(map) === isMap}
+                    onClick={() => section.guard(() => (isMap ? showMap(null) : setMap(null)))}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <Tooltip title="Мапа світу">
+                <IconButton
+                  className={sharedStyles.expandIconBtn}
+                  aria-label="Мапа світу"
+                  onClick={() => showMap(null)}
+                >
+                  <MapIcon fontSize="small" />
+                </IconButton>
+              </Tooltip>
+            )}
+            {canEdit && (
+              <SectionAddButton
+                label="Нова локація"
+                onClick={() =>
+                  section.guard(() => {
+                    setMap(null)
+                    panel.create()
+                  })
+                }
+              />
+            )}
             <SectionExpandButton />
           </div>
         </div>
 
-        {section.modal && <LocationFilters filters={filters} onChange={setFilters} />}
+        {section.modal && !map && <LocationFilters filters={filters} onChange={setFilters} />}
       </WindowHead>
 
-      <ItemsView
-        panel={panel}
-        items={visibleLocations}
-        windowLabel="Локація"
-        listClassName={styles.locGrid}
-        emptyText={
-          locations.length === 0
-            ? 'Світ ще не досліджений. Додай першу локацію.'
-            : 'Нічого не знайдено.'
-        }
-        renderRow={(l, { open, edit }) => (
-          <LocationTile
-            key={l.id}
-            location={l}
-            canEdit={canEdit}
-            onOpen={open}
-            onEdit={edit}
-            onDelete={() => deleteLocation(l)}
-            onCopyCoords={() => copyCoords(l)}
-          />
-        )}
-        renderListRow={(l, row) => (
-          <ListRow
-            key={l.id}
-            media={<img src={locationCover(l)} alt="" loading="lazy" />}
-            title={l.name}
-            meta={`${categoryLabel(l.category)} · ${l.x} ${l.y} ${l.z}`}
-            {...row}
-          />
-        )}
-        renderDetails={(l, { onEdit, close }) => (
-          <LocationDetails
+      {map ? (
+        <Suspense fallback={<p className={sharedStyles.emptyMsg}>Розгортаємо мапу…</p>}>
+          <WorldMap
             worldId={worldId}
-            location={l}
-            locations={locations}
-            accent={accent}
             canEdit={canEdit}
-            onEdit={onEdit}
-            onDelete={() => {
-              deleteLocation(l)
-              close()
+            focusId={map.focusId}
+            onOpenLocation={(id) => {
+              setMap(null)
+              panel.view(id)
             }}
-            onUpload={(file) => uploadPhotos.mutateAsync({ locationId: l.id, files: [file] })}
-            onDeleteShot={(shot) => deleteScreenshot.mutate({ location: l, shot })}
+            onCreate={createAt}
           />
-        )}
-        renderEditor={(l, { key, onDone, ...editor }) => (
-          <LocationEditor
-            key={key}
-            worldId={worldId}
-            locations={locations}
-            accent={accent}
-            saving={saving}
-            editingId={editor.isNew ? null : l.id}
-            existingPhotos={editor.isNew ? undefined : l.screenshots}
-            onDeleteExistingPhoto={(shot) => deleteScreenshot.mutate({ location: l, shot })}
-            onSave={(payload, files) => save(editor.isNew ? null : l.id, payload, files, onDone)}
-            {...editor}
-          />
-        )}
-      />
+        </Suspense>
+      ) : (
+        <ItemsView
+          panel={panel}
+          items={visibleLocations}
+          windowLabel="Локація"
+          listClassName={styles.locGrid}
+          emptyText={
+            locations.length === 0
+              ? 'Світ ще не досліджений. Додай першу локацію.'
+              : 'Нічого не знайдено.'
+          }
+          renderRow={(l, { open, edit }) => (
+            <LocationTile
+              key={l.id}
+              location={l}
+              canEdit={canEdit}
+              onOpen={open}
+              onEdit={edit}
+              onDelete={() => deleteLocation(l)}
+              onCopyCoords={() => copyCoords(l)}
+            />
+          )}
+          renderListRow={(l, row) => (
+            <ListRow
+              key={l.id}
+              media={<img src={locationCover(l)} alt="" loading="lazy" />}
+              title={l.name}
+              meta={`${categoryLabel(l.category)} · ${l.x} ${l.y} ${l.z}`}
+              {...row}
+            />
+          )}
+          renderDetails={(l, { onEdit, close }) => (
+            <LocationDetails
+              worldId={worldId}
+              location={l}
+              locations={locations}
+              accent={accent}
+              canEdit={canEdit}
+              onEdit={onEdit}
+              onShowOnMap={() => {
+                if (!section.modal) close()
+                showMap(l.id)
+              }}
+              onDelete={() => {
+                deleteLocation(l)
+                close()
+              }}
+              onUpload={(file) => uploadPhotos.mutateAsync({ locationId: l.id, files: [file] })}
+              onDeleteShot={(shot) => deleteScreenshot.mutate({ location: l, shot })}
+            />
+          )}
+          renderEditor={(l, { key, onDone, onCancel, ...editor }) => (
+            <LocationEditor
+              key={key}
+              worldId={worldId}
+              locations={locations}
+              accent={accent}
+              saving={saving}
+              editingId={editor.isNew ? null : l.id}
+              existingPhotos={editor.isNew ? undefined : l.screenshots}
+              onDeleteExistingPhoto={(shot) => deleteScreenshot.mutate({ location: l, shot })}
+              onCancel={() => leaveEditor(onCancel)}
+              onSave={(payload, files) =>
+                save(editor.isNew ? null : l.id, payload, files, (id) =>
+                  leaveEditor(() => onDone(id), id),
+                )
+              }
+              {...editor}
+            />
+          )}
+        />
+      )}
     </div>
   )
 }

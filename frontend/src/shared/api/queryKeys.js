@@ -17,6 +17,8 @@ export const queryKeys = {
 
   players: (worldId) => ['players', idStr(worldId)],
   locations: (worldId) => ['locations', idStr(worldId)],
+  mapShapes: (worldId) => ['map-shapes', idStr(worldId)],
+  mapImages: (worldId) => ['map-images', idStr(worldId)],
   todos: (worldId) => ['todos', idStr(worldId)],
   history: (worldId) => ['history', idStr(worldId)],
   epochs: (worldId) => ['epochs', idStr(worldId)],

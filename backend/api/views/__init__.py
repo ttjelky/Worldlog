@@ -26,6 +26,7 @@ from .content import (
     WorldEntitiesView,
 )
 from .mixins import RelatedViewSetMixin, annotate_user_counts, world_list_queryset
+from .map import MapImageViewSet, MapShapeViewSet
 from .social import (
     AcceptFriendRequestView,
     CancelFriendRequestView,
@@ -67,6 +68,8 @@ __all__ = [
     'LocationScreenshotViewSet',
     'LocationViewSet',
     'LogoutView',
+    'MapImageViewSet',
+    'MapShapeViewSet',
     'MembershipViewSet',
     'MyAccessRequestsView',
     'NoteViewSet',

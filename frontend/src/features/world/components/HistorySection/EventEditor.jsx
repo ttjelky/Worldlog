@@ -6,6 +6,7 @@ import StarBorderIcon from '@mui/icons-material/StarBorder'
 import { parseMinecraftCoords } from '../../../../shared/utils/minecraft'
 import { todayLocal } from '../../../../shared/utils/dates'
 import EditorForm, { ChoiceChips, RichField, TitleInput } from '../shared/EditorForm'
+import { locationDimensions } from '../shared/locationData'
 import ui from '../shared/window.module.css'
 import { TITLE_MAX, eventCoords, eventTypes, typeColors } from './historyMeta'
 import styles from './HistorySection.module.css'
@@ -64,6 +65,7 @@ export default function EventEditor({
       coord_x: x,
       coord_y: y,
       coord_z: z,
+      dimension: form.dimension,
     }
     if (removePhoto && !photo) payload.image = null
     onSave(payload, photo?.file || null)
@@ -202,12 +204,19 @@ export default function EventEditor({
                       coord_x: parsed.x,
                       coord_y: parsed.y,
                       coord_z: parsed.z,
+                      dimension: parsed.dimension || f.dimension,
                     }))
                   }}
                 />
               </label>
             ))}
           </div>
+          <ChoiceChips
+            label="Вимір"
+            value={form.dimension}
+            onChange={set('dimension')}
+            options={locationDimensions}
+          />
           {!coords && (
             <p className={ui.error} role="alert">
               Заповни всі три координати цілими числами або очисти їх.

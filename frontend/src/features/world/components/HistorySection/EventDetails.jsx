@@ -6,6 +6,7 @@ import cardStyles from '../shared/section.module.css'
 import ui from '../shared/window.module.css'
 import { ItemFooter } from '../shared/ItemActions'
 import RelationshipList from '../shared/RelationshipList'
+import { dimensionLabel } from '../shared/locationData'
 import LocationBadgeText from '../shared/LocationBadgeText'
 import { ImportantMark } from './EventRow'
 import { fmtHistoryDate, typeLabels } from './historyMeta'
@@ -57,6 +58,9 @@ export default function EventDetails({
             {h.coordinates.x} {h.coordinates.y} {h.coordinates.z}
             <ContentCopyIcon sx={{ fontSize: 14 }} />
           </button>
+          {h.dimension && h.dimension !== 'overworld' && (
+            <span className={ui.chip}>{dimensionLabel(h.dimension)}</span>
+          )}
         </div>
       )}
 
