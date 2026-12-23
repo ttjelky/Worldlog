@@ -1,9 +1,9 @@
-import { useState } from 'react'
 import EditorForm, { RichField, TitleInput } from '../shared/EditorForm'
+import { useFormState } from '../shared/useFormState'
 import { cleanIdeaTitle } from './ideaMeta'
 
 export default function IdeaEditor({ worldId, accent, initial, saving, isNew, onSave, onCancel }) {
-  const [form, setForm] = useState(initial)
+  const { form, setForm, clear } = useFormState(initial)
   const title = cleanIdeaTitle(form.title)
 
   return (
@@ -29,6 +29,7 @@ export default function IdeaEditor({ worldId, accent, initial, saving, isNew, on
           id: 'content',
           label: 'Опис',
           filled: Boolean(form.content),
+          clear: clear({ content: '' }),
           render: () => (
             <RichField
               worldId={worldId}

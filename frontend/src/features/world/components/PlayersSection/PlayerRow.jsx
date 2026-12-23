@@ -19,7 +19,7 @@ export function StatusBadge({ status }) {
 
 export default function PlayerRow({ player: p, canEdit, onOpen, onEdit, onDelete }) {
   return (
-    <BoardRow label={p.nickname} onOpen={onOpen}>
+    <BoardRow data-motion-id={p.id} label={p.nickname} onOpen={onOpen}>
       <PlayerAvatar src={getPlayerAvatarSrc(p)} name={p.nickname} dead={p.status === 'dead'} />
       <div className={ui.boardBody}>
         <div className={ui.boardTitle}>{p.nickname}</div>

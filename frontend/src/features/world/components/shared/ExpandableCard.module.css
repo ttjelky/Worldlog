@@ -44,7 +44,6 @@
   cursor: pointer;
   z-index: 5;
   opacity: 0;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
   transition: opacity 0.18s ease-out;
 }
 
@@ -68,8 +67,9 @@
 .backdrop {
   --win-ink: var(--biome-ink, #1d1a22);
   --win-bg: var(--biome-card, #ffffff);
-  --win-float: var(--biome-tile, #ffffff);
-  --win-float-hover: color-mix(in srgb, var(--win-ink) 10%, var(--win-float));
+  /* Той самий тон, що --card-float у кнопок поруч */
+  --win-float: color-mix(in srgb, var(--biome-accent, var(--win-ink)) 16%, var(--win-bg));
+  --win-float-hover: color-mix(in srgb, var(--biome-accent, var(--win-ink)) 26%, var(--win-bg));
   position: fixed;
   inset: 0;
   z-index: 1000;
@@ -84,7 +84,8 @@
 }
 
 .backdrop[data-theme='dark'] {
-  --win-float: color-mix(in srgb, #ffffff 9%, var(--biome-tile, #344142));
+  --win-float: color-mix(in srgb, #ffffff 16%, var(--win-bg));
+  --win-float-hover: color-mix(in srgb, #ffffff 24%, var(--win-bg));
   color-scheme: dark;
 }
 
@@ -130,7 +131,6 @@
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
-  scrollbar-width: thin;
 }
 
 /* Кути й тінь дає вікно, а не картка всередині */
@@ -149,7 +149,6 @@
   border: none;
   border-radius: 50%;
   background: var(--win-float);
-  box-shadow: 0 2px 6px rgba(13, 13, 15, 0.1), 0 6px 20px rgba(13, 13, 15, 0.12);
   color: var(--win-ink);
   display: flex;
   align-items: center;

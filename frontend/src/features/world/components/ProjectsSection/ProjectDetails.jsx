@@ -5,7 +5,7 @@ import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
-import { useFlipList } from '../../../../shared/hooks/useFlipList'
+import { useListMotion } from '../../../../shared/hooks/useListMotion'
 import { formatLocalDate, isOverdueDate } from '../../../../shared/utils/dates'
 import { useUndo } from '../../../../shared/undo/undoContext'
 import { useFeedback } from '../../../../shared/feedback/feedbackContext'
@@ -13,6 +13,7 @@ import cardStyles from '../shared/section.module.css'
 import ui from '../shared/window.module.css'
 import FilterBar from '../shared/FilterBar'
 import { ItemFooter } from '../shared/ItemActions'
+import { useSettling } from '../shared/useSettling'
 import RelationshipList from '../shared/RelationshipList'
 import LocationBadgeText from '../shared/LocationBadgeText'
 import { calcStatus, statusLabels } from './projectMeta'
@@ -63,12 +64,13 @@ export default function ProjectDetails({
   const visibleTodos = q
     ? sortedTodos.filter((t) => (t.title || '').toLowerCase().includes(q))
     : sortedTodos
-  const openTodos = visibleTodos.filter((t) => !t.is_done)
-  const doneTodos = visibleTodos.filter((t) => t.is_done)
+  const { isDone, settle } = useSettling()
+  const openTodos = visibleTodos.filter((t) => !isDone(t))
+  const doneTodos = visibleTodos.filter(isDone)
   // Пошук шукає і серед виконаних
   const doneShown = showDone || q !== ''
   const dndEnabled = canEdit && !q
-  const snapshotTodoRects = useFlipList(listRef, [todos])
+  useListMotion(listRef)
 
   const addTodo = useMutation({
     mutationFn: ({ title, priority, due_date }) =>
@@ -210,7 +212,6 @@ export default function ProjectDetails({
     const sourceId = drag.id
     setDrag(null)
     if (sourceId === targetId) return
-    snapshotTodoRects()
     moveTodo(sourceId, targetId)
   }
 
@@ -219,7 +220,6 @@ export default function ProjectDetails({
     if (!drag || !dndEnabled) return
     const sourceId = drag.id
     setDrag(null)
-    snapshotTodoRects()
     moveTodo(sourceId, null)
   }
 
@@ -275,7 +275,10 @@ export default function ProjectDetails({
         locations={locations}
         canEdit={canEdit}
         dnd={dnd}
-        onToggle={() => toggleTodo.mutate({ id: t.id, is_done: t.is_done })}
+        onToggle={() => {
+          settle(t.id, !t.is_done)
+          toggleTodo.mutate({ id: t.id, is_done: t.is_done })
+        }}
         onEdit={() => startTodoEdit(t)}
         onDelete={() => deleteTodo(t.id)}
       />
@@ -349,6 +352,7 @@ export default function ProjectDetails({
           {openTodos.map(renderTodo)}
           {doneTodos.length > 0 && (
             <button
+              data-motion-id="done-bar"
               type="button"
               className={`${ui.fold} ${styles.doneFold}`}
               aria-expanded={doneShown}

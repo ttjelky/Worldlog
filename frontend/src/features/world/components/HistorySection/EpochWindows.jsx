@@ -31,6 +31,10 @@ function EpochForm({ epoch, accent, saving, onSave, onCancel }) {
           id: 'description',
           label: 'Опис',
           filled: Boolean(description),
+          clear: () => {
+            setDescription('')
+            return () => setDescription(description)
+          },
           render: () => (
             <textarea
               className={ui.input}

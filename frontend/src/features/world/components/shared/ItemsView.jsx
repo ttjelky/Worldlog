@@ -1,4 +1,5 @@
 import { Fragment, useRef } from 'react'
+import { useListMotion } from '../../../../shared/hooks/useListMotion'
 import { ItemWindow } from './ExpandableCard'
 import SplitView from './SplitView'
 import { useExpandableCard } from './expandableCardContext'
@@ -35,6 +36,8 @@ export default function ItemsView({
   const lastViewedRef = useRef(null)
   const viewed = items.find((item) => item.id === viewId) || null
   if (viewed) lastViewedRef.current = viewed
+  const boardRef = useRef(null)
+  useListMotion(boardRef)
 
   const editorFor = (item, callbacks) =>
     renderEditor(item, {
@@ -55,6 +58,7 @@ export default function ItemsView({
         renderDetails(shown, { onEdit: () => panel.edit(shown), close: () => panel.view(null) })
     const listRow = (item) =>
       renderListRow(item, {
+        motionId: item.id,
         selected: editor ? editor.id === item.id : shown?.id === item.id,
         onSelect: () => panel.view(item.id),
       })
@@ -86,7 +90,7 @@ export default function ItemsView({
 
   return (
     <>
-      <div className={`${cardStyles.body} ${styles.boardList} ${listClassName}`}>
+      <div ref={boardRef} className={`${cardStyles.body} ${styles.boardList} ${listClassName}`}>
         {items.map((it) =>
           renderRow(it, {
             open: () => panel.view(it.id),

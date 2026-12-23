@@ -54,6 +54,25 @@
   gap: 8px;
 }
 
+.todoOptions {
+  flex: 1 1 100%;
+  margin-top: -8px;
+}
+
+.todoOptionsRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .todoOptions.todoOptions {
+    transition: none !important;
+  }
+}
+
 .quickInput,
 .quickDue,
 .priorityCycle {
@@ -115,6 +134,7 @@
 }
 
 .todoList {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 6px;

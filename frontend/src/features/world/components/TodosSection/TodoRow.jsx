@@ -26,6 +26,7 @@ export default function TodoRow({
   return (
     <div
       data-row=""
+      data-motion-id={t.id}
       className={`${styles.todoItem} ${t.is_done ? styles.todoItemDone : ''}`}
       onClick={canEdit ? () => onToggle(t) : undefined}
       onKeyDown={

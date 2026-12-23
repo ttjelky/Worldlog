@@ -44,6 +44,7 @@
 }
 
 .chips {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -121,21 +122,25 @@ button.chip:hover {
   pointer-events: none;
 }
 
-/* Кнопки висять прямо над вмістом, тож самі непрозорі й з тінню */
+/* Кнопки висять прямо над вмістом, тож самі непрозорі. Тіней не мають: на
+   насиченому й на світлому тлі вони виглядали б по-різному. */
 .foot,
 :global(.wl-window-head) {
-  --float-shadow: 0 2px 6px rgba(13, 13, 15, 0.1), 0 6px 20px rgba(13, 13, 15, 0.12);
   --card-tile: var(--card-tile-solid);
   --card-tile-hover: var(--card-tile-solid);
-  --card-tile-strong: color-mix(in srgb, var(--accent) 16%, var(--card-tile-solid));
+  --card-tile-strong: var(--card-float-hover);
 }
 
 .foot > * {
   pointer-events: auto;
 }
 
-.foot > button {
-  box-shadow: var(--float-shadow);
+:is(.foot, :global(.wl-window-head)) :is(.quiet, .filterToggle) {
+  background: var(--card-float);
+}
+
+:is(.foot, :global(.wl-window-head)) :is(.quiet, .filterToggle):hover:not(:disabled) {
+  background: var(--card-float-hover);
 }
 
 /* ---------- Плаваюча шапка вікна розділу ---------- */
@@ -155,12 +160,6 @@ button.chip:hover {
 
 :global(.wl-window-head) > :first-child {
   margin-bottom: 12px;
-}
-
-:global(.wl-window-head) .search,
-:global(.wl-window-head) .filterToggle,
-:global(.wl-window-head) .select {
-  box-shadow: var(--float-shadow);
 }
 
 :global(.wl-window-head) .search {
@@ -294,6 +293,52 @@ button.chip:hover {
   min-width: 0;
 }
 
+/* Відступ усередині поля, а не між ними: так він згортається разом із ним */
+.fields {
+  display: flex;
+  flex-direction: column;
+  margin-top: -20px;
+}
+
+.fields .field {
+  padding-top: 20px;
+  scroll-margin-bottom: 90px;
+}
+
+.fieldHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 32px;
+}
+
+.fieldRemove {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--card-tile);
+  color: var(--card-muted);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.fieldRemove:hover {
+  background: var(--card-tile-strong);
+  color: var(--card-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collapse.collapse {
+    transition: none !important;
+  }
+}
+
 .label {
   font-size: 13.5px;
   font-weight: 600;
@@ -388,6 +433,7 @@ textarea.input {
 }
 
 .list {
+  position: relative;
   min-height: 0;
   overflow-y: auto;
   padding: var(--head-h, 12px) 12px 20px;
@@ -398,7 +444,6 @@ textarea.input {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  scrollbar-width: thin;
 }
 
 .pane {
@@ -409,7 +454,6 @@ textarea.input {
   min-height: 0;
   overflow-y: auto;
   background: var(--card-pane);
-  scrollbar-width: thin;
 }
 
 /* Елемент займає всю висоту, тож його кнопки завжди біля низу вікна */
@@ -544,11 +588,18 @@ textarea.input {
   line-height: 20px;
 }
 
+/* Згорнута панель лишається в ряду, тож поглинає його проміжок */
+.filterCollapse {
+  flex: 1 1 100%;
+  min-width: 0;
+  margin-top: -8px;
+}
+
 .filterPanel {
   display: flex;
-  flex: 1 1 100%;
   flex-wrap: wrap;
   gap: 8px;
+  padding-top: 8px;
 }
 
 .search {
@@ -603,6 +654,7 @@ textarea.input {
 /* ---------- Рядки на дошці ---------- */
 
 .boardList {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -672,8 +724,10 @@ textarea.input {
 /* Іконки лягають поверх рядка, тож не забирають місця в тексту */
 .actions {
   position: absolute;
-  top: 8px;
+  inset-block: 0;
   right: 8px;
+  height: fit-content;
+  margin-block: auto;
   z-index: 2;
   display: inline-flex;
   align-items: center;
@@ -772,8 +826,7 @@ textarea.input {
     padding: 0 16px 0 10px;
     border: none;
     border-radius: 999px;
-    box-shadow: 0 2px 6px rgba(13, 13, 15, 0.1), 0 6px 20px rgba(13, 13, 15, 0.12);
-    background: var(--card-tile-solid);
+    background: var(--card-float);
     color: var(--card-ink);
     font: inherit;
     font-size: 14.5px;
@@ -870,5 +923,10 @@ textarea.input {
   .chip,
   .chipMore {
     min-height: 44px;
+  }
+
+  .fieldRemove {
+    width: 44px;
+    height: 44px;
   }
 }

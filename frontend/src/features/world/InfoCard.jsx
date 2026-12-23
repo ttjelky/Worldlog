@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { IconButton, LinearProgress } from '@mui/material'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined'
 import PhotoCameraOutlinedIcon from '@mui/icons-material/PhotoCameraOutlined'
 import api from '../../api'
 import { queryKeys } from '../../shared/api/queryKeys'
@@ -61,12 +60,7 @@ export default function InfoCard({ world, worldId, userRole, accent, onJumpToSec
     uploadCover.mutate(file)
   }
 
-  const primaryStats = [
-    ['players', 'Персонажі', world.players_count ?? 0],
-    ['locations', 'Локації', world.locations_count ?? 0],
-    ['todos', 'Задачі', `${world.todos_done ?? 0}/${world.todos_count ?? 0}`],
-    ['history', 'Події', world.history_count ?? 0],
-  ]
+  const todos = `${world.todos_done ?? 0}/${world.todos_count ?? 0}`
 
   // Той самий ключ, що й у WorldAccessList, — дані беруться з кешу без дубля запиту
   const { data: members = [] } = useQuery({
@@ -99,27 +93,20 @@ export default function InfoCard({ world, worldId, userRole, accent, onJumpToSec
           <h2 className={styles.infoTitle}>{world.name}</h2>
           {world.description && <p className={styles.infoDesc}>{world.description}</p>}
           <div className={styles.metaRow}>
-            {worldDays && <span className={styles.worldDay}>День {worldDays}</span>}
+            {worldDays && <span className={styles.heroBadge}>День {worldDays}</span>}
             <button type="button" className={styles.heroBtn} onClick={() => setTeamOpen(true)}>
-              <GroupOutlinedIcon className={styles.heroBtnIcon} aria-hidden="true" />
               Команда: {members.length + 1}
               {pendingRequestsCount > 0 ? ` (+${pendingRequestsCount})` : ''}
             </button>
+            <button
+              type="button"
+              className={styles.heroBtn}
+              onClick={() => onJumpToSection?.('todos')}
+              aria-label={`Перейти до секції Задачі: ${todos}`}
+            >
+              Задачі: {todos}
+            </button>
             <WorldAbout world={world} />
-          </div>
-          <div className={styles.statsMini}>
-            {primaryStats.map(([sectionId, label, value]) => (
-              <button
-                key={sectionId}
-                type="button"
-                className={styles.statTile}
-                onClick={() => onJumpToSection?.(sectionId)}
-                aria-label={`Перейти до секції ${label}: ${value}`}
-              >
-                <span className={styles.statValue}>{value}</span>
-                <span className={styles.statLabel}>{label}</span>
-              </button>
-            ))}
           </div>
         </div>
 

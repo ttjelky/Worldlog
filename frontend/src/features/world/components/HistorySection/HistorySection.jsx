@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import DownloadIcon from '@mui/icons-material/FileDownloadOutlined'
 import AddIcon from '@mui/icons-material/Add'
+import { Collapse } from '@mui/material'
 import StarIcon from '@mui/icons-material/Star'
 import { History as HistoryIcon } from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
@@ -233,11 +234,11 @@ export default function HistorySection({ worldId, accent, userRole }) {
                 Важливі
               </button>
             </FilterBar>
-            {hasFilters && events.length > 0 && (
+            <Collapse in={hasFilters && events.length > 0} className={ui.collapse}>
               <p className={styles.stats}>
                 Знайдено {windowEvents.length} з {events.length}
               </p>
-            )}
+            </Collapse>
           </>
         ) : (
           events.length > 0 &&

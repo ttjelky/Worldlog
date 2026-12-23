@@ -21,7 +21,7 @@ export default function ProjectRow({
   const overdue = p.due_date && status !== 'completed' && isOverdueDate(p.due_date)
 
   return (
-    <BoardRow label={p.title} onOpen={onOpen}>
+    <BoardRow data-motion-id={p.id} label={p.title} onOpen={onOpen}>
       <div className={ui.boardBody}>
         <div className={ui.boardTitle}>
           <LocationBadgeText text={p.title} worldId={worldId} locations={locations} />

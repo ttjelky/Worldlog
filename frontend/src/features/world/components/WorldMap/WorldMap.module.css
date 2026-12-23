@@ -3,7 +3,6 @@
 
 .map {
   --map-sea: color-mix(in srgb, var(--card-ink) 9%, var(--card-bg));
-  --map-float: 0 2px 6px rgba(13, 13, 15, 0.1), 0 6px 20px rgba(13, 13, 15, 0.12);
   position: relative;
   flex: 1;
   min-height: 0;
@@ -16,13 +15,14 @@
   overflow: hidden;
 }
 
-/* Під плаваючою шапкою мапа тане у фон: інакше назва розділу губиться на картинці */
+/* Під плаваючою шапкою мапа тане в колір вікна: на ньому видно й назву розділу,
+   і тональні кнопки */
 .canvas::after {
   content: '';
   position: absolute;
   inset: 0 0 auto;
   height: calc(var(--head-h, 72px) + 20px);
-  background: linear-gradient(var(--map-sea) 45%, transparent);
+  background: linear-gradient(var(--card-bg) 45%, transparent);
   pointer-events: none;
 }
 
@@ -390,7 +390,6 @@
   padding: 3px;
   border-radius: 999px;
   background: var(--card-tile-solid);
-  box-shadow: var(--map-float);
 }
 
 .segmentBtn,
@@ -447,7 +446,6 @@
 .layersBtn {
   min-height: 44px;
   background: var(--card-tile-solid);
-  box-shadow: var(--map-float);
 }
 
 .layersMenu {
@@ -626,10 +624,8 @@
   padding: 16px;
   border-radius: 28px;
   background: var(--card-bg);
-  box-shadow: var(--map-float);
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
 }
 
 .panel > * {

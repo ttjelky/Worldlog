@@ -175,7 +175,7 @@ describe('WorldDetail RBAC & layout isolation', () => {
     expect(screen.getByText('Wiki')).not.toBeNull()
   })
 
-  it('jumps to section on Hero stat click', async () => {
+  it('jumps to todos on Hero badge click', async () => {
     const scrollSpy = vi.fn()
     Element.prototype.scrollIntoView = scrollSpy
 
@@ -184,8 +184,8 @@ describe('WorldDetail RBAC & layout isolation', () => {
       expect(screen.getByText('Світ #4')).not.toBeNull()
     })
 
-    const locStatBtn = screen.getByRole('button', { name: /Перейти до секції Локації/ })
-    fireEvent.click(locStatBtn)
+    expect(screen.queryByRole('button', { name: /Перейти до секції Локації/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Перейти до секції Задачі/ }))
     expect(scrollSpy).toHaveBeenCalledTimes(1)
   })
 })

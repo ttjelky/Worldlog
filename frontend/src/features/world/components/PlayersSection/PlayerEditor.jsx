@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useFeedback } from '../../../../shared/feedback/feedbackContext'
 import EditorForm, { ChoiceChips, RichField, TitleInput } from '../shared/EditorForm'
 import ui from '../shared/window.module.css'
+import { useFormState } from '../shared/useFormState'
 import styles from './PlayersSection.module.css'
 import { playerStatus, entityTypes, ROLE_NOTE_MAX, cleanName, mcAvatarUrl } from './playerMeta'
 import PlayerAvatar from './PlayerAvatar'
@@ -19,9 +20,8 @@ export default function PlayerEditor({
 }) {
   const { notify } = useFeedback()
   const fileRef = useRef(null)
-  const [form, setForm] = useState(initial)
+  const { form, setForm, set, clear } = useFormState(initial)
   const [preview, setPreview] = useState(null)
-  const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }))
 
   useEffect(() => {
     if (!(form.avatar instanceof File)) {
@@ -56,6 +56,7 @@ export default function PlayerEditor({
       id: 'role_note',
       label: 'Роль',
       filled: Boolean(form.role_note),
+      clear: clear({ role_note: '' }),
       render: () => (
         <>
           <RichField
@@ -78,6 +79,7 @@ export default function PlayerEditor({
       id: 'minecraft_username',
       label: 'Нік у Minecraft',
       filled: Boolean(form.minecraft_username),
+      clear: clear({ minecraft_username: '' }),
       render: () => (
         <>
           <input
@@ -96,6 +98,7 @@ export default function PlayerEditor({
       id: 'avatar',
       label: 'Фото',
       filled: Boolean(customAvatar),
+      clear: clear({ avatar: null, clearAvatar: true }),
       render: () => (
         <div className={styles.avatarBlock}>
           <PlayerAvatar
@@ -130,6 +133,7 @@ export default function PlayerEditor({
       id: 'status',
       label: 'Статус',
       filled: form.status !== 'alive',
+      clear: clear({ status: 'alive' }),
       render: () => (
         <ChoiceChips
           label="Статус персонажа"
@@ -143,6 +147,7 @@ export default function PlayerEditor({
       id: 'entity_type',
       label: 'Гравець чи NPC',
       filled: form.entity_type !== 'player',
+      clear: clear({ entity_type: 'player' }),
       render: () => (
         <ChoiceChips
           label="Тип персонажа"
@@ -156,6 +161,7 @@ export default function PlayerEditor({
       id: 'faction',
       label: 'Фракція',
       filled: Boolean(form.faction),
+      clear: clear({ faction: '' }),
       render: () => (
         <input
           type="text"
@@ -171,6 +177,7 @@ export default function PlayerEditor({
       id: 'home_location',
       label: 'Домівка',
       filled: Boolean(form.home_location),
+      clear: clear({ home_location: '' }),
       render: () => (
         <select
           className={ui.input}
@@ -191,6 +198,7 @@ export default function PlayerEditor({
       id: 'bio',
       label: 'Біографія',
       filled: Boolean(form.bio),
+      clear: clear({ bio: '' }),
       render: () => (
         <RichField
           worldId={worldId}

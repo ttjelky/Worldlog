@@ -84,6 +84,39 @@ describe('TodosSection', () => {
     expect(document.querySelector('[draggable="true"]')).toBeNull()
   })
 
+  it('keeps the composer as the first row of the scrolled list', async () => {
+    setup()
+    const row = (await screen.findByText('Побудувати базу')).closest('[data-motion-id]')
+    const composer = screen.getByLabelText('Нова задача').closest('form')
+    expect(composer.parentElement).toBe(row.parentElement)
+    expect(composer.parentElement.firstElementChild).toBe(composer)
+  })
+
+  it('leaves a just finished todo in place before moving it to the finished ones', async () => {
+    let done = false
+    api.get.mockImplementation((url) =>
+      Promise.resolve({
+        data: url.includes('/todos/')
+          ? todos.map((t) => ({ ...t, is_done: t.is_done || done }))
+          : [],
+      }),
+    )
+    api.patch.mockImplementation(() => {
+      done = true
+      return Promise.resolve({ data: {} })
+    })
+    setup()
+    await screen.findByText('Побудувати базу')
+    expect(screen.getByRole('button', { name: /Виконані \(1\)/ })).toBeTruthy()
+    fireEvent.click(screen.getByRole('checkbox', { name: /Побудувати базу/ }))
+    await waitFor(() => expect(api.patch).toHaveBeenCalled())
+    expect(screen.getByText('Побудувати базу')).toBeTruthy()
+    await waitFor(() => expect(screen.queryByText('Побудувати базу')).toBeNull(), {
+      timeout: 2000,
+    })
+    expect(screen.getByRole('button', { name: /Виконані \(2\)/ })).toBeTruthy()
+  })
+
   it('creates a todo inline with priority and deadline dropdowns', async () => {
     setup()
     await waitFor(() => {

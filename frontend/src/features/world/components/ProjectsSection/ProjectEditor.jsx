@@ -1,5 +1,5 @@
-import { useState } from 'react'
 import EditorForm, { RichField, TitleInput } from '../shared/EditorForm'
+import { useFormState } from '../shared/useFormState'
 import ui from '../shared/window.module.css'
 import { cleanProjectTitle } from './projectMeta'
 
@@ -12,7 +12,7 @@ export default function ProjectEditor({
   onSave,
   onCancel,
 }) {
-  const [form, setForm] = useState(initial)
+  const { form, setForm, clear } = useFormState(initial)
   const title = cleanProjectTitle(form.title)
 
   return (
@@ -38,6 +38,7 @@ export default function ProjectEditor({
           id: 'description',
           label: 'Опис',
           filled: Boolean(form.description),
+          clear: clear({ description: '' }),
           render: () => (
             <RichField
               worldId={worldId}
@@ -52,6 +53,7 @@ export default function ProjectEditor({
           id: 'due_date',
           label: 'Дедлайн',
           filled: Boolean(form.due_date),
+          clear: clear({ due_date: '' }),
           render: () => (
             <input
               type="date"

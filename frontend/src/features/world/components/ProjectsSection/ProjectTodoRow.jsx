@@ -26,7 +26,7 @@ export default function ProjectTodoRow({
   return (
     <div
       data-row=""
-      data-slot-id={t.id}
+      data-motion-id={t.id}
       className={`${styles.todoItem} ${t.is_done ? styles.todoItemDone : ''} ${
         dnd.drag?.id === t.id ? styles.todoDragging : ''
       } ${dnd.drag?.over === t.id ? styles.todoDragOver : ''}`}

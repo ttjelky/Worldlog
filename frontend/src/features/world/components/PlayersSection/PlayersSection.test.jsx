@@ -71,6 +71,23 @@ describe('PlayersSection', () => {
     expect(within(dialog).getAllByText('Тінь').length).toBeGreaterThan(0)
   })
 
+  it('removes an added field and restores its text when added again', async () => {
+    setup()
+    const dialog = await openSection()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Новий персонаж' }))
+    const add = () => fireEvent.click(within(dialog).getByRole('button', { name: 'Роль' }))
+    const field = () => dialog.querySelector('[data-field="role_note"]')
+    await screen.findByLabelText('Нікнейм персонажа')
+    add()
+    expect(field().contains(document.activeElement)).toBe(true)
+    expect(document.activeElement.hasAttribute('data-field-remove')).toBe(false)
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Прибрати поле «Роль»' }))
+    await waitFor(() => expect(field()).toBeNull())
+    add()
+    expect(field()).not.toBeNull()
+  })
+
   it('creates a player with status', async () => {
     setup()
     const dialog = await openSection()

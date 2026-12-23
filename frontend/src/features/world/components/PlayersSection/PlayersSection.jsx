@@ -4,7 +4,7 @@ import { GroupOutlined as GroupOutlinedIcon } from '../../../../shared/component
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import { useExpandableCard } from '../shared/expandableCardContext'
-import SectionHeading, { SectionAddButton } from '../shared/SectionHeading'
+import SectionHeading, { SectionAddButton, SectionExpandButton } from '../shared/SectionHeading'
 import WindowHead from '../shared/WindowHead'
 import sharedStyles from '../shared/section.module.css'
 import { useUndo } from '../../../../shared/undo/undoContext'
@@ -121,6 +121,7 @@ export default function PlayersSection({ worldId, accent, userRole }) {
           />
           <div className={sharedStyles.sectionActions}>
             {canEdit && <SectionAddButton label="Новий персонаж" onClick={() => panel.create()} />}
+            <SectionExpandButton />
           </div>
         </div>
 

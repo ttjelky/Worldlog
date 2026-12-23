@@ -1,5 +1,5 @@
-import { useState } from 'react'
 import EditorForm, { ChoiceChips, RichField, TitleInput } from '../shared/EditorForm'
+import { useFormState } from '../shared/useFormState'
 import ui from '../shared/window.module.css'
 import { cleanTodoPayload, priorities } from './todoMeta'
 
@@ -13,8 +13,7 @@ export default function TodoEditor({
   onSave,
   onCancel,
 }) {
-  const [form, setForm] = useState(initial)
-  const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }))
+  const { form, set, clear } = useFormState(initial)
 
   const select = (key, label, emptyLabel, options) => (
     <select
@@ -54,7 +53,9 @@ export default function TodoEditor({
         {
           id: 'priority',
           label: 'Пріоритет',
-          filled: true,
+          open: true,
+          filled: form.priority !== 'medium',
+          clear: clear({ priority: 'medium' }),
           render: () => (
             <ChoiceChips
               label="Пріоритет"
@@ -68,6 +69,7 @@ export default function TodoEditor({
           id: 'due_date',
           label: 'Дедлайн',
           filled: Boolean(form.due_date),
+          clear: clear({ due_date: '' }),
           render: () => (
             <input
               type="date"
@@ -82,6 +84,7 @@ export default function TodoEditor({
           id: 'project',
           label: 'Проєкт',
           filled: Boolean(form.project),
+          clear: clear({ project: '' }),
           render: () =>
             select(
               'project',
@@ -94,6 +97,7 @@ export default function TodoEditor({
           id: 'assigned_player',
           label: 'Виконавець',
           filled: Boolean(form.assigned_player),
+          clear: clear({ assigned_player: '' }),
           render: () =>
             select(
               'assigned_player',
@@ -106,6 +110,7 @@ export default function TodoEditor({
           id: 'description',
           label: 'Опис',
           filled: Boolean(form.description),
+          clear: clear({ description: '' }),
           render: () => (
             <RichField
               worldId={worldId}

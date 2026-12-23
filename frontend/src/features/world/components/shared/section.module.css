@@ -11,12 +11,14 @@
   --card-tile-solid: var(--card-tile);
   --card-pane: color-mix(in srgb, var(--biome-tile, #fcfef9) 55%, var(--card-bg));
   --card-tile-strong: color-mix(in srgb, var(--accent) 14%, var(--biome-tile, #fcfef9));
+  /* Кнопки над вмістом вікна: той самий тон, що в кнопок картки, але непрозорий */
+  --card-float: color-mix(in srgb, var(--accent) 16%, var(--card-bg));
+  --card-float-hover: color-mix(in srgb, var(--accent) 26%, var(--card-bg));
   --card-border: color-mix(in srgb, var(--card-ink) 16%, transparent);
   --card-border-strong: color-mix(in srgb, var(--card-ink) 42%, transparent);
   --card-accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
   --card-accent-soft-hover: color-mix(in srgb, var(--accent) 26%, transparent);
   --card-on-accent: #ffffff;
-  --card-scrollbar: color-mix(in srgb, var(--card-ink) 28%, transparent);
 
   background: var(--card-bg);
   color: var(--card-ink);
@@ -36,6 +38,8 @@
   --card-tile-hover: color-mix(in srgb, #ffffff 8%, var(--card-tile));
   --card-tile-solid: color-mix(in srgb, #ffffff 9%, var(--biome-tile, #344142));
   --card-tile-strong: color-mix(in srgb, #ffffff 14%, var(--biome-tile, #344142));
+  --card-float: color-mix(in srgb, #ffffff 16%, var(--card-bg));
+  --card-float-hover: color-mix(in srgb, #ffffff 24%, var(--card-bg));
   --card-border: rgba(255, 255, 255, 0.16);
   --card-border-strong: rgba(255, 255, 255, 0.38);
   --card-accent-soft: color-mix(in srgb, var(--accent) 38%, transparent);
@@ -89,10 +93,6 @@
 
 :global(.wl-window-head) .sectionActions > button[aria-haspopup='menu'] {
   width: 40px;
-}
-
-:global(.wl-window-head) .sectionActions > * {
-  box-shadow: var(--float-shadow);
 }
 
 /* У вікні кнопка додавання підписана, на картці досить «+» */
@@ -329,39 +329,58 @@
 /* Блок вмісту картки — зайвий контент скролиться всередині картки,
    щоб усі картки мали однакову висоту.
    Нижній паддінг — «пусте місце», яке скролиться разом зі списком,
-   тому останній елемент не притиснутий до нижнього краю картки. */
+   тому останній елемент не притиснутий до нижнього краю картки.
+   Зверху список заходить у проміжок під шапкою: перший рядок стоїть на своєму
+   місці, а під час прокрутки рядки тануть у цьому проміжку. */
+@property --body-fade {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 16px;
+}
+
 .body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding-right: 4px;
-  margin-right: -4px;
+  /* Що список довший, видно із затухання, тож смуга прокрутки не потрібна */
+  scrollbar-width: none;
+  margin-top: -16px;
+  padding-top: 16px;
   padding-bottom: 24px;
+  scroll-padding-top: 16px;
   -webkit-mask-image: linear-gradient(
     to bottom,
-    #000 0,
+    transparent 0,
+    #000 var(--body-fade),
     #000 calc(100% - 22px),
     transparent 100%
   );
   mask-image: linear-gradient(
     to bottom,
-    #000 0,
+    transparent 0,
+    #000 var(--body-fade),
     #000 calc(100% - 22px),
     transparent 100%
   );
 }
 
+/* Щойно список зрушив, затухання стає довшим і м'якшим */
+@supports (animation-timeline: scroll()) {
+  .body {
+    animation: body-fade linear both;
+    animation-timeline: scroll(self);
+    animation-range: 0 32px;
+  }
+}
+
+@keyframes body-fade {
+  to {
+    --body-fade: 40px;
+  }
+}
+
 .body::-webkit-scrollbar {
-  width: 6px;
-}
-
-.body::-webkit-scrollbar-thumb {
-  background: var(--card-scrollbar);
-  border-radius: 999px;
-}
-
-.body::-webkit-scrollbar-track {
-  background: transparent;
+  display: none;
 }
 
 /* Акцентна pill-кнопка головної дії на тональній картці */
@@ -393,6 +412,61 @@
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
+}
+
+:global(.wl-window-head) .sectionActions {
+  gap: 8px;
+}
+
+/* Перемикач вигляду розділу: список, календар або мапа */
+.viewSwitch {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--card-float);
+}
+
+.viewBtn {
+  min-height: 34px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--card-ink);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.viewBtn:hover {
+  background: var(--card-float-hover);
+}
+
+.viewBtn[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--card-on-accent);
+}
+
+.viewBtn:focus-visible {
+  outline: 2px solid var(--card-ink);
+  outline-offset: 2px;
+}
+
+@media (max-width: 768px) {
+  .viewSwitch {
+    padding: 0;
+  }
+
+  .viewBtn {
+    min-height: 44px;
+    padding: 0 12px;
+  }
+
+  :global(.wl-window-head):has(+ :global(.wl-split-detail)) .viewSwitch {
+    display: none;
+  }
 }
 
 /* Компактна кругла кнопка «+» у шапці секції */
@@ -465,6 +539,11 @@
 
 /* Вузький телефон: назва й кнопки в одному рядку важливіші за значок */
 @media (max-width: 480px) {
+  /* Три кнопки й довга назва: лічильник ліг би на кнопку */
+  .sectionHeader:has(.sectionActions > :nth-child(3)) .sectionCount {
+    display: none;
+  }
+
   .sectionTitle {
     font-size: 20px;
   }

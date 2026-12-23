@@ -1,7 +1,7 @@
-import { useState } from 'react'
 import { STOCK_WORLD_COVER_ITEMS } from '../../../shared/stockImages'
 import { useFeedback } from '../../../shared/feedback/feedbackContext'
 import EditorForm, { ChoiceChips, TitleInput } from '../../world/components/shared/EditorForm'
+import { useFormState } from '../../world/components/shared/useFormState'
 import { ItemWindow } from '../../world/components/shared/ExpandableCard'
 import ui from '../../world/components/shared/window.module.css'
 import styles from './WorldForm.module.css'
@@ -11,7 +11,7 @@ const ACCENT = '#3f6a58'
 
 // Новий світ: потрібна лише назва, решту можна додати тут або згодом у налаштуваннях
 export default function WorldForm({ onClose, onSubmit, submitting = false }) {
-  const [form, setForm] = useState(emptyWorld)
+  const { form, setForm, clear } = useFormState(emptyWorld)
   const { notify } = useFeedback()
   const set = (patch) => setForm((f) => ({ ...f, ...patch }))
 
@@ -34,6 +34,7 @@ export default function WorldForm({ onClose, onSubmit, submitting = false }) {
     id,
     label,
     filled: Boolean(form[id]),
+    clear: clear({ [id]: '' }),
     render: () => (
       <input
         className={ui.input}
@@ -50,6 +51,7 @@ export default function WorldForm({ onClose, onSubmit, submitting = false }) {
       id: 'description',
       label: 'Опис',
       filled: Boolean(form.description),
+      clear: clear({ description: '' }),
       render: () => (
         <textarea
           className={ui.input}
@@ -64,6 +66,7 @@ export default function WorldForm({ onClose, onSubmit, submitting = false }) {
       id: 'cover',
       label: 'Обкладинка',
       filled: Boolean(form.stock_cover || form.cover_image),
+      clear: clear({ stock_cover: '', cover_image: null }),
       render: () => (
         <>
           <div className={styles.covers} role="group" aria-label="Готові обкладинки">
@@ -97,6 +100,7 @@ export default function WorldForm({ onClose, onSubmit, submitting = false }) {
       id: 'is_public',
       label: 'Хто бачить',
       filled: form.is_public,
+      clear: clear({ is_public: false }),
       render: () => (
         <ChoiceChips
           label="Хто бачить світ"

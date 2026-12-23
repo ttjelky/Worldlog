@@ -240,3 +240,14 @@ ol {
   white-space: nowrap;
   border: 0;
 }
+
+/* Вікна прокручуються без видимої смуги, як і картки світу */
+[role='dialog'],
+[role='dialog'] * {
+  scrollbar-width: none;
+}
+
+[role='dialog']::-webkit-scrollbar,
+[role='dialog'] *::-webkit-scrollbar {
+  display: none;
+}

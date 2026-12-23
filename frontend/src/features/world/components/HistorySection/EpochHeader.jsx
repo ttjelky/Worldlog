@@ -17,9 +17,14 @@ export default function EpochHeader({
   onFinish,
   onDelete,
 }) {
-  if (!epoch) return <h3 className={styles.looseTitle}>Поза розділами</h3>
+  if (!epoch)
+    return (
+      <h3 data-motion-id="epoch-none" className={styles.looseTitle}>
+        Поза розділами
+      </h3>
+    )
   return (
-    <div className={styles.epochHeader}>
+    <div data-motion-id={`epoch-${epoch.id}`} className={styles.epochHeader}>
       <div className={styles.epochCopy}>
         <h3 className={styles.epochName}>{epoch.name}</h3>
         <span className={styles.epochMeta}>

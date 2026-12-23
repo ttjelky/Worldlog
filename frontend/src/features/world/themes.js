@@ -263,6 +263,7 @@ export function getWorldTheme(themeId) {
    яскравістю щонайменше в 1.2 раза, а підписи мають контраст від 6:1. */
 function themeCardVars(theme) {
   return {
+    '--biome-accent': theme.accentRed,
     '--biome-ink': theme.ink,
     '--biome-muted': theme.cardMuted,
     '--biome-subtle': theme.cardSubtle,

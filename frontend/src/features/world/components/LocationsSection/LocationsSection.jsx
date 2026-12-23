@@ -180,7 +180,7 @@ export default function LocationsSection({ worldId, accent, userRole }) {
           />
           <div className={sharedStyles.sectionActions}>
             {section.modal ? (
-              <div className={styles.viewSwitch} role="group" aria-label="Вигляд">
+              <div className={sharedStyles.viewSwitch} role="group" aria-label="Вигляд">
                 {[
                   ['Список', false],
                   ['Мапа', true],
@@ -188,7 +188,7 @@ export default function LocationsSection({ worldId, accent, userRole }) {
                   <button
                     key={label}
                     type="button"
-                    className={styles.viewBtn}
+                    className={sharedStyles.viewBtn}
                     aria-pressed={Boolean(map) === isMap}
                     onClick={() => section.guard(() => (isMap ? showMap(null) : setMap(null)))}
                   >

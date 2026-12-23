@@ -443,7 +443,6 @@
   cursor: grab;
   z-index: 10;
   opacity: 0.88;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
   transition: opacity 0.18s ease, transform 0.18s cubic-bezier(0.4, 0, 0.2, 1), background 0.16s ease;
 }
 
@@ -475,7 +474,6 @@
   cursor: pointer;
   z-index: 10;
   opacity: 0.88;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
   transition: opacity 0.18s ease, transform 0.16s ease, background 0.16s ease;
 }
 
@@ -786,15 +784,9 @@
   margin-top: 22px;
 }
 
-.worldDay {
-  margin-right: 6px;
-  font-size: 15px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: #ffffff;
-}
-
-.heroBtn {
+/* День світу не натискають, але в ряду він має ту саму підкладку */
+.heroBtn,
+.heroBadge {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -808,6 +800,9 @@
   font-size: 14px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+.heroBtn {
   cursor: pointer;
   transition: background 0.16s ease;
 }
@@ -817,14 +812,9 @@
   background: rgba(14, 18, 26, 0.68);
 }
 
-.heroBtn:focus-visible,
-.statTile:focus-visible {
+.heroBtn:focus-visible {
   outline: 2px solid #ffffff;
   outline-offset: 2px;
-}
-
-.heroBtnIcon {
-  font-size: 16px !important;
 }
 
 /* Довідка «Про світ» */
@@ -894,99 +884,6 @@
 .aboutList svg {
   flex-shrink: 0;
   font-size: 15px;
-}
-
-/* Лічильники без плиток: число й підпис, клік веде до розділу */
-.statsMini {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 36px;
-  margin-top: auto;
-  padding-top: 36px;
-}
-
-.statTile {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  min-height: 44px;
-  padding: 0;
-  border: none;
-  border-radius: 8px;
-  background: none;
-  color: #ffffff;
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.statValue {
-  font-family: var(--font-accent);
-  font-size: 28px;
-  font-weight: 400;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-}
-
-.statLabel {
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.statTile:hover .statLabel {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-
-@media (max-width: 560px) {
-  .statsMini {
-    justify-content: space-between;
-    gap: 8px 16px;
-    padding-top: 28px;
-  }
-}
-
-/* ---------- «Показати більше» (коли контент не влазить) ---------- */
-
-.showMoreFade {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 72px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding-bottom: 14px;
-  /* Плавний перехід у колір картки, щоб обрізаний контент під низом не
-     виглядав різко відрізаним */
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0) 0%, var(--card-bg, var(--accent)) 75%);
-  pointer-events: none;
-}
-
-.showMoreBtn {
-  pointer-events: auto;
-  border: none;
-  font-family: inherit;
-  background: var(--accent);
-  color: #ffffff;
-  font-weight: 600;
-  font-size: 14px;
-  letter-spacing: -0.02em;
-  padding: 9px 20px;
-  border-radius: 999px;
-  cursor: pointer;
-  box-shadow: 0 2px 10px rgba(13, 13, 15, 0.16);
-  transition: scale 0.15s ease, background 0.15s ease;
-}
-
-.showMoreBtn:hover {
-  background: color-mix(in srgb, var(--accent) 86%, #000000);
-}
-
-.showMoreBtn:active {
-  scale: 0.96;
 }
 
 /* ---------- Адаптивність ---------- */
@@ -1089,8 +986,7 @@
   .page,
   .topBackBtn,
   .topIconBtn,
-  .heroBtn,
-  .statTile {
+  .heroBtn {
     transition: none !important;
   }
 }

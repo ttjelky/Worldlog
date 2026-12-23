@@ -1,4 +1,5 @@
 import { Children, useState } from 'react'
+import { Collapse } from '@mui/material'
 import TuneIcon from '@mui/icons-material/Tune'
 import SearchIcon from '@mui/icons-material/Search'
 import styles from './window.module.css'
@@ -33,7 +34,9 @@ export default function FilterBar({ search, onSearch, placeholder, active = 0, c
             Фільтри
             {active > 0 && <span className={styles.filterCount}>{active}</span>}
           </button>
-          {open && <div className={styles.filterPanel}>{children}</div>}
+          <Collapse in={open} className={`${styles.collapse} ${styles.filterCollapse}`}>
+            <div className={styles.filterPanel}>{children}</div>
+          </Collapse>
         </>
       ) : (
         children

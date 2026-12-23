@@ -1,11 +1,11 @@
-import { useState } from 'react'
 import EditorForm, { RichField, TitleInput } from '../shared/EditorForm'
+import { useFormState } from '../shared/useFormState'
 import styles from './NotesSection.module.css'
 import { NOTE_COLORS, parseTags, cleanTitle } from './noteMeta'
 import TagsEditor from './TagsEditor'
 
 export default function NoteEditor({ worldId, accent, initial, saving, isNew, onSave, onCancel }) {
-  const [form, setForm] = useState(initial)
+  const { form, setForm, clear } = useFormState(initial)
   const tags = parseTags(form.tags)
   const setTags = (next) => setForm((f) => ({ ...f, tags: next.join(', ') }))
 
@@ -32,7 +32,9 @@ export default function NoteEditor({ worldId, accent, initial, saving, isNew, on
           id: 'content',
           label: 'Текст',
           // Нотатка без тексту — рідкість, тож поле відкрите одразу
-          filled: true,
+          open: true,
+          filled: Boolean(form.content),
+          clear: clear({ content: '' }),
           render: () => (
             <RichField
               worldId={worldId}
@@ -48,6 +50,7 @@ export default function NoteEditor({ worldId, accent, initial, saving, isNew, on
           id: 'tags',
           label: 'Теги',
           filled: tags.length > 0,
+          clear: clear({ tags: '' }),
           render: () => (
             <TagsEditor
               tags={tags}
@@ -60,6 +63,7 @@ export default function NoteEditor({ worldId, accent, initial, saving, isNew, on
           id: 'color',
           label: 'Колір',
           filled: Boolean(form.color),
+          clear: clear({ color: '' }),
           render: () => (
             <div className={styles.colorRow} role="group" aria-label="Колір нотатки">
               {NOTE_COLORS.map((c) => (

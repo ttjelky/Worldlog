@@ -6,6 +6,7 @@ import StarBorderIcon from '@mui/icons-material/StarBorder'
 import { parseMinecraftCoords } from '../../../../shared/utils/minecraft'
 import { todayLocal } from '../../../../shared/utils/dates'
 import EditorForm, { ChoiceChips, RichField, TitleInput } from '../shared/EditorForm'
+import { useFormState } from '../shared/useFormState'
 import { locationDimensions } from '../shared/locationData'
 import ui from '../shared/window.module.css'
 import { TITLE_MAX, eventCoords, eventTypes, typeColors } from './historyMeta'
@@ -23,11 +24,10 @@ export default function EventEditor({
   onSave,
   onCancel,
 }) {
-  const [form, setForm] = useState(initial)
+  const { form, setForm, set, clear } = useFormState(initial)
   const [photo, setPhoto] = useState(null) // { file, url } — ще не завантажене
   const [removePhoto, setRemovePhoto] = useState(false)
   const photoRef = useRef(null)
-  const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }))
 
   useEffect(
     () => () => {
@@ -40,6 +40,17 @@ export default function EventEditor({
     if (!file) return
     setPhoto({ file, url: URL.createObjectURL(file) })
     setRemovePhoto(false)
+  }
+
+  const clearPhoto = () => {
+    const file = photo?.file
+    const wasRemoved = removePhoto
+    setPhoto(null)
+    setRemovePhoto(Boolean(imageUrl))
+    return () => {
+      if (file) pickPhoto(file)
+      else setRemovePhoto(wasRemoved)
+    }
   }
 
   const title = form.title.trim()
@@ -76,6 +87,7 @@ export default function EventEditor({
       id: 'event_type',
       label: 'Тип події',
       filled: form.event_type !== 'other',
+      clear: clear({ event_type: 'other' }),
       render: () => (
         <ChoiceChips
           label="Тип події"
@@ -90,6 +102,7 @@ export default function EventEditor({
       label: form.date === todayLocal() ? 'Дата: сьогодні' : 'Дата',
       heading: 'Дата',
       filled: form.date !== todayLocal(),
+      clear: clear({ date: todayLocal() }),
       render: () => (
         <input
           type="date"
@@ -105,6 +118,7 @@ export default function EventEditor({
       id: 'description',
       label: 'Опис',
       filled: Boolean(form.description),
+      clear: clear({ description: '' }),
       render: () => (
         <RichField
           worldId={worldId}
@@ -119,6 +133,7 @@ export default function EventEditor({
       id: 'photo',
       label: 'Фото',
       filled: Boolean(shownPhoto),
+      clear: clearPhoto,
       render: () => (
         <div className={styles.photoField}>
           {shownPhoto && (
@@ -160,6 +175,7 @@ export default function EventEditor({
       heading: 'Важливість',
       filled: form.is_important,
       onAdd: () => set('is_important')(true),
+      clear: clear({ is_important: false }),
       render: () => (
         <div className={ui.chips}>
           <button
@@ -182,6 +198,7 @@ export default function EventEditor({
       id: 'coords',
       label: 'Координати',
       filled: ['coord_x', 'coord_y', 'coord_z'].some((k) => form[k] !== ''),
+      clear: clear({ coord_x: '', coord_y: '', coord_z: '', dimension: 'overworld' }),
       render: () => (
         <>
           <div className={ui.coords}>
@@ -229,6 +246,7 @@ export default function EventEditor({
       id: 'game_day',
       label: 'Ігровий день',
       filled: form.game_day !== '',
+      clear: clear({ game_day: '' }),
       render: () => (
         <input
           type="number"
@@ -248,6 +266,7 @@ export default function EventEditor({
             label: epoch ? `Розділ: ${epoch.name}` : 'Розділ',
             heading: 'Розділ',
             filled: !isNew && Boolean(form.epoch),
+            clear: clear({ epoch: isNew ? initial.epoch : '' }),
             render: () => (
               <select
                 className={ui.input}
@@ -272,6 +291,7 @@ export default function EventEditor({
             id: 'participants',
             label: 'Учасники',
             filled: form.participants.length > 0,
+            clear: clear({ participants: [] }),
             render: () => (
               <div className={ui.chips} role="group" aria-label="Учасники">
                 {people.map((name) => {

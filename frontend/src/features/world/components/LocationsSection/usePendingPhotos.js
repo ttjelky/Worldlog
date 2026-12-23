@@ -62,5 +62,13 @@ export function usePendingPhotos() {
     })
   }
 
-  return { pendingPhotos, addPendingPhotos, removePendingPhoto }
+  // Прибирає всі нові фото й віддає функцію, що поверне їх
+  const clearPendingPhotos = () => {
+    const files = pendingPhotos.map((p) => p.file)
+    pendingPhotos.forEach((p) => URL.revokeObjectURL(p.url))
+    setPendingPhotos([])
+    return () => addPendingPhotos(files)
+  }
+
+  return { pendingPhotos, addPendingPhotos, removePendingPhoto, clearPendingPhotos }
 }

@@ -83,7 +83,12 @@ export default function ProjectsList({ worldId, accent, canEdit, projects, headi
         </div>
 
         {section.modal && (
-          <FilterBar search={search} onSearch={setSearch} placeholder="Знайти проєкт">
+          <FilterBar
+            search={search}
+            onSearch={setSearch}
+            placeholder="Знайти проєкт"
+            active={statusFilter ? 1 : 0}
+          >
             <FilterSelect
               label="Статус"
               allLabel="Будь-який статус"

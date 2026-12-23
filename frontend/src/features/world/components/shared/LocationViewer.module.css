@@ -26,15 +26,6 @@
   padding: 30px 30px 26px;
 }
 
-.modal::-webkit-scrollbar {
-  width: 6px;
-}
-
-.modal::-webkit-scrollbar-thumb {
-  background: var(--card-tile-strong);
-  border-radius: 999px;
-}
-
 .closeBtn {
   position: absolute;
   top: 14px;

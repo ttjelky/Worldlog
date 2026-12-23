@@ -41,7 +41,7 @@ export default function EventRow({
   ].filter(Boolean)
 
   return (
-    <BoardRow label={h.title} onOpen={onOpen}>
+    <BoardRow data-motion-id={h.id} label={h.title} onOpen={onOpen}>
       <EventDate date={h.date} />
       <div className={ui.boardBody}>
         <div className={ui.boardTitle}>

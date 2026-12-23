@@ -17,6 +17,7 @@
 
 .todoList {
   container: todos / inline-size;
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -52,15 +53,18 @@
   text-decoration: line-through;
 }
 
+/* Завжди перший рядок списку, тож виглядає як решта задач */
 .inlineComposer {
   display: flex;
   flex-direction: column;
-  gap: 0;
-  padding: 10px 12px;
-  border-radius: 16px;
+  flex-shrink: 0;
+  justify-content: center;
+  min-height: 52px;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border-radius: 18px;
   background: var(--card-tile);
-  margin-bottom: 8px;
-  transition: background 0.18s ease;
+  transition: background 0.15s ease;
 }
 
 .inlineComposer:hover,
@@ -143,7 +147,7 @@
   gap: 5px;
   border: none;
   border-radius: 999px;
-  background: var(--card-tile);
+  background: var(--card-tile-strong);
   color: var(--card-ink);
   font-family: inherit;
   min-height: 36px;
@@ -353,40 +357,6 @@
   flex-shrink: 0;
 }
 
-.headerActions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-
-.viewSwitch {
-  display: inline-flex;
-  padding: 3px;
-  border-radius: 999px;
-  background: var(--card-tile);
-}
-
-.viewBtn {
-  border: none;
-  background: transparent;
-  color: var(--card-muted);
-  font-family: inherit;
-  min-height: 38px;
-  font-size: 13.5px;
-  font-weight: 600;
-  padding: 0 16px;
-  border-radius: 999px;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
-}
-
-.viewBtnActive {
-  background: var(--accent);
-  color: var(--card-on-accent);
-}
-
 .todoMeta {
   display: flex;
   flex-wrap: wrap;
@@ -531,12 +501,6 @@
   color: inherit;
 }
 
-@media (max-width: 480px) {
-  .viewBtn {
-    padding: 0 11px;
-  }
-}
-
 .doneBar {
   display: flex;
   align-items: center;
@@ -545,23 +509,12 @@
   gap: 8px;
 }
 
-:global(.wl-window-head) :is(.viewSwitch, .inlineComposer) {
-  box-shadow: var(--float-shadow);
-}
-
-@media (max-width: 768px) {
-  :global(.wl-window-head):has(+ :global(.wl-split-detail)) .viewSwitch {
-    display: none;
-  }
-}
-
 /* Цілі під палець */
 @media (max-width: 768px) {
   .inlinePickerBtn,
   .inlineSubmitBtn,
   .popoverOption,
-  .popoverDateInput,
-  .viewBtn {
+  .popoverDateInput {
     min-height: 44px;
   }
 }

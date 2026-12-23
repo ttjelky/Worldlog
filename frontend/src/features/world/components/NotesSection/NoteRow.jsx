@@ -19,7 +19,7 @@ export default function NoteRow({
   onTogglePin,
 }) {
   return (
-    <BoardRow label={note.title} onOpen={onOpen}>
+    <BoardRow data-motion-id={note.id} label={note.title} onOpen={onOpen}>
       <div className={ui.boardBody}>
         <div className={ui.boardTitle}>
           {note.color && <span className={styles.colorMark} style={{ background: note.color }} />}

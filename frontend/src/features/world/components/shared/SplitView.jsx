@@ -1,4 +1,6 @@
+import { useRef } from 'react'
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft'
+import { useListMotion } from '../../../../shared/hooks/useListMotion'
 import { useExpandableCard } from './expandableCardContext'
 import styles from './window.module.css'
 
@@ -8,13 +10,17 @@ import styles from './window.module.css'
  */
 export default function SplitView({ list, detail, picked, onBack, emptyText }) {
   const { guard } = useExpandableCard()
+  const listRef = useRef(null)
+  useListMotion(listRef)
   return (
     <div
       className={`wl-split ${styles.split} ${
         picked ? `wl-split-detail ${styles.splitDetail}` : styles.splitList
       }`}
     >
-      <div className={styles.list}>{list}</div>
+      <div ref={listRef} className={styles.list}>
+        {list}
+      </div>
       <div className={styles.pane}>
         {picked && (
           <button type="button" className={styles.back} onClick={() => guard(onBack)}>
@@ -28,11 +34,12 @@ export default function SplitView({ list, detail, picked, onBack, emptyText }) {
   )
 }
 
-export function ListRow({ media, title, meta, badge, selected, onSelect }) {
+export function ListRow({ motionId, media, title, meta, badge, selected, onSelect }) {
   const { guard } = useExpandableCard()
   return (
     <button
       type="button"
+      data-motion-id={motionId}
       className={styles.listRow}
       aria-current={selected}
       onClick={() => guard(onSelect)}

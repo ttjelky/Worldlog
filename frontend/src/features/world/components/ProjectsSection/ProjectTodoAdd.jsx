@@ -1,4 +1,4 @@
-import { IconButton } from '@mui/material'
+import { Collapse, IconButton } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
 import { priorities, priorityCycle } from './projectMeta'
 import styles from './ProjectsSection.module.css'
@@ -27,8 +27,8 @@ export default function ProjectTodoAdd({
         onChange={(e) => setTitle(e.target.value)}
         onKeyDown={(e) => e.key === 'Enter' && onAdd()}
       />
-      {title.trim() && (
-        <>
+      <Collapse in={Boolean(title.trim())} className={styles.todoOptions} unmountOnExit>
+        <div className={styles.todoOptionsRow}>
           <button
             type="button"
             className={styles.priorityCycle}
@@ -59,8 +59,8 @@ export default function ProjectTodoAdd({
           >
             <AddIcon fontSize="small" />
           </IconButton>
-        </>
-      )}
+        </div>
+      </Collapse>
     </div>
   )
 }

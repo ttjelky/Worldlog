@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import CalendarTodayIcon from '@mui/icons-material/CalendarTodayOutlined'
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
@@ -7,6 +7,8 @@ import { CheckCircleOutline as CheckCircleOutlineIcon } from '../../../../shared
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import { formatLocalDate } from '../../../../shared/utils/dates'
+import { useListMotion } from '../../../../shared/hooks/useListMotion'
+import { useSettling } from '../shared/useSettling'
 import { useExpandableCard } from '../shared/expandableCardContext'
 import SectionHeading, { SectionExpandButton } from '../shared/SectionHeading'
 import TodoCalendar from './TodoCalendar'
@@ -70,10 +72,9 @@ export default function TodosSection({ worldId, accent, userRole }) {
         .filter((t) => t.due_date)
         .sort((a, b) => String(a.due_date).localeCompare(String(b.due_date)))
     }
-    // Спершу те, що ще треба зробити
     return allTodos
       .filter((t) => !projectFilter || String(t.project ?? 'none') === projectFilter)
-      .sort((a, b) => a.is_done - b.is_done || (a.order ?? 0) - (b.order ?? 0) || b.id - a.id)
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || b.id - a.id)
   }, [viewMode, projectFilter, allTodos])
 
   const q = search.trim().toLowerCase()
@@ -107,6 +108,13 @@ export default function TodosSection({ worldId, accent, userRole }) {
   }, [viewMode, projects, dateFilter])
 
   const [showDone, setShowDone] = useState(false)
+  const { isDone, settle } = useSettling()
+  const openTodos = visibleTodos.filter((t) => !isDone(t))
+  const doneTodos = visibleTodos.filter(isDone)
+  // Шукане показуємо одразу, навіть якщо задачу вже виконано
+  const doneShown = showDone || Boolean(q)
+  const listRef = useRef(null)
+  useListMotion(listRef)
   const undo = useUndo()
   const { notify } = useFeedback()
 
@@ -169,7 +177,7 @@ export default function TodosSection({ worldId, accent, userRole }) {
   const { cardRef, lockedCardHeight, lockCardHeight } = useTodoCardHeight({
     isModal: section.modal,
     isLoading,
-    itemCount: visibleTodos.length,
+    itemCount: openTodos.length + (doneShown ? doneTodos.length : 0),
     composerExpanded: composer.composerExpanded,
   })
   const handleComposerFocus = () => {
@@ -178,10 +186,6 @@ export default function TodosSection({ worldId, accent, userRole }) {
   }
 
   const doneAll = allTodos.filter((t) => t.is_done).length
-  const openTodos = visibleTodos.filter((t) => !t.is_done)
-  const doneTodos = visibleTodos.filter((t) => t.is_done)
-  // Шукане показуємо одразу, навіть якщо задачу вже виконано
-  const doneShown = showDone || Boolean(q)
 
   const editor = (onClose) => (
     <TodoEditor
@@ -205,7 +209,10 @@ export default function TodosSection({ worldId, accent, userRole }) {
       worldId={worldId}
       locations={locations}
       canEdit={canEdit}
-      onToggle={(todo) => toggle.mutate(todo)}
+      onToggle={(todo) => {
+        settle(todo.id, !todo.is_done)
+        toggle.mutate(todo)
+      }}
       onEdit={(todo) => section.guard(() => panel.edit(todo))}
       onDelete={deleteTodo}
     />
@@ -213,8 +220,16 @@ export default function TodosSection({ worldId, accent, userRole }) {
 
   const rows = (
     <>
+      {canEdit && (
+        <TodoComposer
+          worldId={worldId}
+          accent={accent}
+          composer={composer}
+          onFocus={handleComposerFocus}
+        />
+      )}
       {calendarProjects.map((p) => (
-        <div key={`proj-${p.id}`} className={styles.projectDueRow}>
+        <div key={`proj-${p.id}`} data-motion-id={`proj-${p.id}`} className={styles.projectDueRow}>
           <FolderOutlinedIcon fontSize="small" />
           <span className={styles.projectDueTitle}>Проєкт: {p.title}</span>
           <span className={styles.dueChip}>
@@ -225,7 +240,7 @@ export default function TodosSection({ worldId, accent, userRole }) {
       ))}
       {openTodos.map(renderTodo)}
       {doneTodos.length > 0 && (
-        <div className={styles.doneBar}>
+        <div data-motion-id="done-bar" className={styles.doneBar}>
           <button
             type="button"
             className={ui.fold}
@@ -276,13 +291,13 @@ export default function TodosSection({ worldId, accent, userRole }) {
             title="Задачі"
             count={`${doneAll}/${allTodos.length}`}
           />
-          <div className={styles.headerActions}>
+          <div className={sharedStyles.sectionActions}>
             {section.modal && (
-              <div className={styles.viewSwitch} role="group" aria-label="Режим відображення">
+              <div className={sharedStyles.viewSwitch} role="group" aria-label="Режим відображення">
                 <button
                   type="button"
                   aria-pressed={viewMode === 'list'}
-                  className={`${styles.viewBtn} ${viewMode === 'list' ? styles.viewBtnActive : ''}`}
+                  className={sharedStyles.viewBtn}
                   onClick={() => setViewMode('list')}
                 >
                   Список
@@ -290,7 +305,7 @@ export default function TodosSection({ worldId, accent, userRole }) {
                 <button
                   type="button"
                   aria-pressed={viewMode === 'calendar'}
-                  className={`${styles.viewBtn} ${viewMode === 'calendar' ? styles.viewBtnActive : ''}`}
+                  className={sharedStyles.viewBtn}
                   onClick={() => setViewMode('calendar')}
                 >
                   Календар
@@ -300,15 +315,6 @@ export default function TodosSection({ worldId, accent, userRole }) {
             <SectionExpandButton />
           </div>
         </div>
-
-        {canEdit && (
-          <TodoComposer
-            worldId={worldId}
-            accent={accent}
-            composer={composer}
-            onFocus={handleComposerFocus}
-          />
-        )}
 
         {section.modal && viewMode === 'list' && (
           <FilterBar
@@ -339,11 +345,15 @@ export default function TodosSection({ worldId, accent, userRole }) {
         <SplitView
           picked
           onBack={panel.reset}
-          list={<div className={styles.todoList}>{rows}</div>}
+          list={
+            <div ref={listRef} className={styles.todoList}>
+              {rows}
+            </div>
+          }
           detail={editor(panel.reset)}
         />
       ) : (
-        <div className={`${sharedStyles.body} ${styles.todoList}`}>
+        <div ref={listRef} className={`${sharedStyles.body} ${styles.todoList}`}>
           {section.modal && viewMode === 'calendar' && (
             <TodoCalendar
               allTodos={allTodos}

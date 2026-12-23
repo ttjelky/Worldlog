@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
+import { Collapse } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
+import CloseIcon from '@mui/icons-material/Close'
 import { useUnsavedGuard } from './expandableCardContext'
 import LocationRichTextEditor from './LocationRichTextEditor'
+import { useListMotion } from '../../../../shared/hooks/useListMotion'
 import cardStyles from './section.module.css'
 import styles from './window.module.css'
 
@@ -14,8 +17,11 @@ const OFFERED = 4
  * Єдина форма створення й редагування. Обовʼязкова лише назва (title);
  * решта полів схована за кнопками «+ Поле» і відкрита, якщо вже заповнена.
  *
- * fields: [{ id, label, filled, render }], label може підказувати
+ * fields: [{ id, label, filled, clear, render }], label може підказувати
  * значення за замовчуванням («Дата: сьогодні»), тоді heading — назва поля.
+ * open  — показати порожнє поле одразу.
+ * clear — повертає поле до порожнього, тоді біля назви є кнопка «Прибрати».
+ *         Може віддати функцію, що відновить значення, якщо поле додадуть знову.
  * onAdd — що зробити, коли поле додали. Частіші поля мають іти першими.
  */
 export default function EditorForm({
@@ -36,7 +42,7 @@ export default function EditorForm({
   const formRef = useRef(null)
   const focusFieldRef = useRef(null)
   const [opened, setOpened] = useState(
-    () => new Set(fields.filter((f) => f.filled).map((f) => f.id)),
+    () => new Set(fields.filter((f) => f.filled || f.open).map((f) => f.id)),
   )
   // Поле, яке заповнили не руками (вставка координат), теж показуємо
   const isShown = (f) => opened.has(f.id) || f.filled
@@ -48,15 +54,41 @@ export default function EditorForm({
 
   useEffect(() => {
     if (!focusFieldRef.current) return
-    formRef.current
-      ?.querySelector(`[data-field="${focusFieldRef.current}"]`)
-      ?.querySelector(FOCUSABLE)
-      ?.focus()
+    const field = formRef.current?.querySelector(`[data-field="${focusFieldRef.current}"]`)
+    // Перша кнопка поля прибирає його, тож шукаємо далі
+    const target = [...(field?.querySelectorAll(FOCUSABLE) ?? [])].find(
+      (el) => !el.hasAttribute('data-field-remove'),
+    )
+    target?.focus({ preventScroll: true })
     focusFieldRef.current = null
   }, [opened])
 
   const [showAll, setShowAll] = useState(false)
   const hidden = fields.filter((f) => !isShown(f))
+  const chipsRef = useRef(null)
+  useListMotion(chipsRef)
+  const removedRef = useRef(new Map())
+
+  const addField = (f) => {
+    focusFieldRef.current = f.id
+    const restore = removedRef.current.get(f.id)
+    removedRef.current.delete(f.id)
+    if (restore) restore()
+    else f.onAdd?.()
+    setOpened((prev) => new Set(prev).add(f.id))
+  }
+
+  const removeField = (f) => {
+    removedRef.current.set(f.id, f.clear())
+    setOpened((prev) => {
+      const next = new Set(prev)
+      next.delete(f.id)
+      return next
+    })
+    // Кнопка зникає разом із полем, тож фокус переходить на назву
+    formRef.current?.querySelector(FOCUSABLE)?.focus({ preventScroll: true })
+  }
+
   const offered = showAll || hidden.length <= OFFERED + 1 ? hidden : hidden.slice(0, OFFERED)
 
   return (
@@ -81,37 +113,64 @@ export default function EditorForm({
           {title}
         </div>
 
-        {fields.filter(isShown).map((f) => (
-          <div key={f.id} className={styles.field} data-field={f.id}>
-            <span className={styles.label}>{f.heading || f.label}</span>
-            {f.render()}
-          </div>
-        ))}
+        <div className={styles.fields}>
+          {fields.map((f) => (
+            <Collapse
+              key={f.id}
+              in={isShown(f)}
+              className={styles.collapse}
+              mountOnEnter
+              unmountOnExit
+              onEntered={(node) => node.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })}
+            >
+              <div className={styles.field} data-field={f.id}>
+                <div className={styles.fieldHead}>
+                  <span className={styles.label}>{f.heading || f.label}</span>
+                  {f.clear && (
+                    <button
+                      type="button"
+                      data-field-remove=""
+                      className={styles.fieldRemove}
+                      aria-label={`Прибрати поле «${f.heading || f.label}»`}
+                      title="Прибрати поле"
+                      onClick={() => removeField(f)}
+                    >
+                      <CloseIcon sx={{ fontSize: 16 }} />
+                    </button>
+                  )}
+                </div>
+                {f.render()}
+              </div>
+            </Collapse>
+          ))}
+        </div>
 
-        {hidden.length > 0 && (
-          <div className={styles.chips} role="group" aria-label="Додати поле">
+        <Collapse in={hidden.length > 0} className={styles.collapse}>
+          <div ref={chipsRef} className={styles.chips} role="group" aria-label="Додати поле">
             {offered.map((f) => (
               <button
                 key={f.id}
+                data-motion-id={f.id}
                 type="button"
                 className={styles.chip}
-                onClick={() => {
-                  focusFieldRef.current = f.id
-                  f.onAdd?.()
-                  setOpened((prev) => new Set(prev).add(f.id))
-                }}
+                onClick={() => addField(f)}
               >
                 <AddIcon sx={{ fontSize: 14 }} />
                 {f.label}
               </button>
             ))}
             {offered.length < hidden.length && (
-              <button type="button" className={styles.chipMore} onClick={() => setShowAll(true)}>
+              <button
+                data-motion-id="more"
+                type="button"
+                className={styles.chipMore}
+                onClick={() => setShowAll(true)}
+              >
                 Ще {hidden.length - offered.length}
               </button>
             )}
           </div>
-        )}
+        </Collapse>
 
         <div className={styles.foot}>
           <span className={styles.footSpacer} />

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useRef } from 'react'
 import { useFeedback } from '../../../../shared/feedback/feedbackContext'
 import {
   parseMinecraftCoords,
@@ -7,6 +7,7 @@ import {
 } from '../../../../shared/utils/minecraft'
 import { locationCategories, locationDimensions } from '../shared/locationData'
 import EditorForm, { ChoiceChips, RichField, TitleInput } from '../shared/EditorForm'
+import { useFormState } from '../shared/useFormState'
 import ui from '../shared/window.module.css'
 import LocationPhotosField from './LocationPhotosField'
 import {
@@ -41,10 +42,10 @@ export default function LocationEditor({
   onCancel,
 }) {
   const { notify } = useFeedback()
-  const [form, setForm] = useState(initial)
-  const { pendingPhotos, addPendingPhotos, removePendingPhoto } = usePendingPhotos()
+  const { form, setForm, set, clear } = useFormState(initial)
+  const { pendingPhotos, addPendingPhotos, removePendingPhoto, clearPendingPhotos } =
+    usePendingPhotos()
   const coordRefs = useRef({})
-  const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }))
   const addPhotos = (files) => addPendingPhotos(files, existingPhotos.length)
 
   const name = cleanLocationName(form.name)
@@ -92,6 +93,7 @@ export default function LocationEditor({
       id: 'coords',
       label: 'Координати',
       filled: COORD_KEYS.some((c) => String(form[c]) !== String(empty[c])),
+      clear: clear({ x: empty.x, y: empty.y, z: empty.z }),
       render: () => (
         <>
           <div className={ui.coords}>
@@ -144,6 +146,8 @@ export default function LocationEditor({
       id: 'photos',
       label: 'Фото',
       filled: existingPhotos.length + pendingPhotos.length > 0,
+      // Збережені фото видаляє лише хрестик на самому фото
+      clear: existingPhotos.length > 0 ? undefined : clearPendingPhotos,
       render: () => (
         <LocationPhotosField
           existing={existingPhotos}
@@ -158,6 +162,7 @@ export default function LocationEditor({
       id: 'category',
       label: 'Категорія',
       filled: form.category !== empty.category,
+      clear: clear({ category: empty.category }),
       render: () => (
         <ChoiceChips
           label="Категорія"
@@ -171,6 +176,7 @@ export default function LocationEditor({
       id: 'dimension',
       label: 'Вимір',
       filled: dim !== empty.dimension,
+      clear: clear({ dimension: empty.dimension }),
       render: () => (
         <ChoiceChips
           label="Вимір"
@@ -184,6 +190,7 @@ export default function LocationEditor({
       id: 'description',
       label: 'Опис',
       filled: Boolean(form.description),
+      clear: clear({ description: '' }),
       render: () => (
         <RichField
           worldId={worldId}

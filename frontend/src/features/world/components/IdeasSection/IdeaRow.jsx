@@ -19,7 +19,7 @@ export default function IdeaRow({
 }) {
   const [color, label] = ideaStatus[t.status] || ideaStatus.open
   return (
-    <BoardRow label={t.title} onOpen={onOpen}>
+    <BoardRow data-motion-id={t.id} label={t.title} onOpen={onOpen}>
       <VoteButton idea={t} onToggle={onToggleVote} />
       <div className={ui.boardBody}>
         <div className={ui.boardTitle}>
