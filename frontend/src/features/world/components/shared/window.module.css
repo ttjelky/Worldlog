@@ -1,0 +1,865 @@
+/* Спільний вигляд усього, що живе у вікні картки:
+   деталі елемента, форма, список із деталями поруч, фільтри, дії. */
+
+/* ---------- Деталі елемента та форма ---------- */
+
+.detail.detail {
+  --detail-bg: var(--card-bg);
+  background: var(--detail-bg);
+  height: auto;
+  min-height: 100%;
+  gap: 16px;
+  padding: 24px 28px 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 40px;
+  padding-right: 48px;
+}
+
+.title {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--card-ink);
+}
+
+.text {
+  margin: 0;
+  max-width: 68ch;
+  overflow-wrap: anywhere;
+  font-size: 15.5px;
+  line-height: 1.6;
+  color: var(--card-ink);
+  white-space: pre-wrap;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.chipsOptional:empty {
+  display: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 999px;
+  background: var(--card-tile);
+  color: var(--card-ink);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.chipMore {
+  min-height: 32px;
+  padding: 0 10px;
+  border: none;
+  background: none;
+  color: var(--card-muted);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chipMore:hover {
+  color: var(--card-ink);
+  text-decoration: underline;
+}
+
+button.chip {
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+button.chip:hover {
+  background: var(--card-tile-strong);
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--card-on-accent);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: auto -28px 0;
+  padding: 14px 28px 20px;
+  pointer-events: none;
+}
+
+/* Кнопки висять прямо над вмістом, тож самі непрозорі й з тінню */
+.foot,
+:global(.wl-window-head) {
+  --float-shadow: 0 2px 6px rgba(13, 13, 15, 0.1), 0 6px 20px rgba(13, 13, 15, 0.12);
+  --card-tile: var(--card-tile-solid);
+  --card-tile-hover: var(--card-tile-solid);
+  --card-tile-strong: color-mix(in srgb, var(--accent) 16%, var(--card-tile-solid));
+}
+
+.foot > * {
+  pointer-events: auto;
+}
+
+.foot > button {
+  box-shadow: var(--float-shadow);
+}
+
+/* ---------- Плаваюча шапка вікна розділу ---------- */
+
+:global(.wl-window-head) {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 4;
+  padding: 18px 24px 12px;
+  pointer-events: none;
+}
+
+:global(.wl-window-head) > * > *,
+:global(.wl-window-head) > :not(:first-child) {
+  pointer-events: auto;
+}
+
+:global(.wl-window-head) > :first-child {
+  margin-bottom: 12px;
+}
+
+:global(.wl-window-head) .search,
+:global(.wl-window-head) .filterToggle,
+:global(.wl-window-head) .select {
+  box-shadow: var(--float-shadow);
+}
+
+:global(.wl-window-head) .search {
+  flex-basis: 150px;
+  border-radius: 999px;
+}
+
+:global(.wl-window-head) .filters {
+  margin-bottom: 0;
+}
+
+/* Поруч зі списком шапка займає лише його ширину; праворуч висять самі дії */
+:global(.wl-window-head):has(+ :global(.wl-split)) > :not(:first-child) {
+  width: calc(var(--list-w) - 32px);
+  margin-left: -8px;
+}
+
+.footSpacer {
+  flex: 1;
+}
+
+.primary,
+.quiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: none;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.primary {
+  background: var(--accent);
+  color: var(--card-on-accent);
+}
+
+.primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 86%, #000000);
+}
+
+.primary:disabled {
+  background: var(--card-tile-strong);
+  color: var(--card-muted);
+  cursor: default;
+}
+
+.quiet {
+  background: var(--card-tile);
+  color: var(--card-ink);
+}
+
+.quiet:hover:not(:disabled) {
+  background: var(--card-tile-strong);
+}
+
+.iconBtn {
+  flex-shrink: 0;
+  width: 44px;
+  padding: 0;
+}
+
+.detail :is(button, input, select, textarea, a):focus-visible,
+.split :is(button, input, select):focus-visible,
+.filters :is(button, input, select):focus-visible {
+  outline: 2px solid var(--card-ink);
+  outline-offset: 2px;
+}
+
+/* ---------- Форма ---------- */
+
+.form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.formTitle {
+  min-width: 0;
+  padding-right: 48px;
+}
+
+.kicker {
+  margin: 0 0 6px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--card-muted);
+}
+
+.titleInput {
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--card-ink);
+  font: inherit;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+/* Поле назви видно й без рамки: курсор і підкреслення замість неї */
+.formTitle:focus-within {
+  box-shadow: 0 2px 0 var(--accent);
+}
+
+.titleInput.titleInput:focus-visible {
+  outline: none;
+}
+
+.titleInput::placeholder,
+.input::placeholder {
+  color: var(--card-subtle);
+  opacity: 1;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--card-ink);
+}
+
+.hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--card-muted);
+}
+
+.error {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #b3261e;
+}
+
+:global([data-theme='dark']) .error {
+  color: #ffb4ab;
+}
+
+.input {
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  border: 1px solid var(--card-border-strong);
+  border-radius: 14px;
+  background: var(--card-tile);
+  color: var(--card-ink);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.input:focus-within,
+.input:focus {
+  border-color: var(--accent);
+}
+
+.input[aria-invalid='true'] {
+  border-color: #b3261e;
+}
+
+.input option,
+.select option {
+  background: var(--card-tile-solid);
+  color: var(--card-ink);
+}
+
+textarea.input {
+  resize: vertical;
+}
+
+.coords {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.coords label {
+  position: relative;
+  display: block;
+}
+
+.coords span {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--card-muted);
+  pointer-events: none;
+}
+
+.coords input {
+  padding-left: 32px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Список і деталі поруч ---------- */
+
+.split {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: var(--list-w) minmax(0, 1fr);
+}
+
+.list {
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--head-h, 12px) 12px 20px;
+  scroll-padding-top: var(--head-h, 12px);
+  /* Рядки розчиняються під назвою, а не впираються в смугу */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 48px, #000 var(--head-h, 48px));
+  mask-image: linear-gradient(to bottom, transparent 48px, #000 var(--head-h, 48px));
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  scrollbar-width: thin;
+}
+
+.pane {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--card-pane);
+  scrollbar-width: thin;
+}
+
+/* Елемент займає всю висоту, тож його кнопки завжди біля низу вікна */
+.pane > div {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+.pane .detail.detail {
+  --detail-bg: var(--card-pane);
+  flex: 1 0 auto;
+  min-height: 0;
+}
+
+/* Праворуч від назви висять дії розділу і × */
+.pane .head,
+.pane .formTitle {
+  padding-right: 260px;
+}
+
+@media (max-width: 1100px) {
+  .pane .head,
+  .pane .formTitle {
+    padding-right: 0;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1100px) {
+  .pane .detail.detail {
+    padding-top: 76px;
+  }
+}
+
+.paneEmpty {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  color: var(--card-muted);
+  font-size: 15px;
+}
+
+.back {
+  display: none;
+}
+
+.listRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  flex-shrink: 0;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--card-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.listRow:hover {
+  background: var(--card-tile);
+}
+
+.listRow[aria-current='true'] {
+  background: var(--card-tile-solid);
+}
+
+.listMedia {
+  flex-shrink: 0;
+  display: flex;
+}
+
+.listMedia > img {
+  width: 56px;
+  height: 44px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.listBody {
+  flex: 1;
+  min-width: 0;
+}
+
+.listTitle,
+.listMeta {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.listTitle {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.listMeta {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--card-muted);
+}
+
+/* ---------- Фільтри в один рядок ---------- */
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.filterToggle[aria-expanded='true'] {
+  background: var(--card-tile-strong);
+}
+
+.filterCount {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--card-on-accent);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.filterPanel {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.search {
+  position: relative;
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.search svg,
+.search > span {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--card-muted);
+  pointer-events: none;
+}
+
+.search input {
+  padding-left: 42px;
+  border-radius: 999px;
+}
+
+.select {
+  min-height: 44px;
+  max-width: 220px;
+  padding: 0 38px 0 16px;
+  border: 1px solid var(--card-border-strong);
+  border-radius: 999px;
+  appearance: none;
+  background-color: var(--card-tile);
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(-45deg, transparent 50%, currentColor 50%);
+  background-position:
+    right 19px center,
+    right 14px center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  color: var(--card-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.selectActive {
+  border-color: var(--accent);
+  background-color: var(--card-tile-strong);
+}
+
+/* ---------- Рядки на дошці ---------- */
+
+.boardList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.boardRow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  min-height: 60px;
+  padding: 10px 14px;
+  border-radius: 18px;
+  background: var(--card-tile);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.boardRow:hover {
+  background: var(--card-tile-hover);
+}
+
+.boardRow:focus-visible {
+  outline: 2px solid var(--card-ink);
+  outline-offset: -2px;
+}
+
+.boardBody {
+  flex: 1;
+  min-width: 0;
+}
+
+.boardTitle {
+  overflow-wrap: anywhere;
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--card-ink);
+}
+
+.boardText {
+  margin-top: 1px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--card-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.badge {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--card-tile-strong);
+  color: var(--card-ink);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* Іконки лягають поверх рядка, тож не забирають місця в тексту */
+.actions {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 12px;
+  background: var(--card-tile-solid);
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+[data-row]:hover .actions,
+[data-row]:focus-within .actions {
+  opacity: 1;
+}
+
+.actions button {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: var(--card-ink);
+}
+
+@media (hover: none) {
+  .actions {
+    position: static;
+    flex-shrink: 0;
+    align-self: center;
+    background: none;
+    opacity: 1;
+  }
+
+  .actions button {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+.menuPaper.menuPaper {
+  border-radius: 18px;
+  padding: 0 6px;
+}
+
+.menuItem.menuItem {
+  min-height: 44px;
+  gap: 10px;
+  border-radius: 12px;
+  font-size: 14.5px;
+}
+
+.menuDanger.menuDanger {
+  color: #b3261e;
+}
+
+@media (max-width: 768px) {
+  .detail.detail {
+    padding: 16px 16px 0;
+  }
+
+  :global(.wl-window-head) {
+    padding: 12px 16px 10px;
+  }
+
+  .foot {
+    margin: auto -16px 0;
+    padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .list {
+    padding: var(--head-h, 8px) 8px 20px;
+  }
+
+  .splitList .listRow[aria-current='true'] {
+    background: transparent;
+  }
+
+  /* На телефоні видно або список, або елемент */
+  .splitList .pane,
+  .splitDetail .list {
+    display: none;
+  }
+
+  .back {
+    position: sticky;
+    top: 12px;
+    z-index: 4;
+    display: flex;
+    flex-shrink: 0;
+    align-self: flex-start;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    margin: 12px 0 12px 16px;
+    padding: 0 16px 0 10px;
+    border: none;
+    border-radius: 999px;
+    box-shadow: 0 2px 6px rgba(13, 13, 15, 0.1), 0 6px 20px rgba(13, 13, 15, 0.12);
+    background: var(--card-tile-solid);
+    color: var(--card-ink);
+    font: inherit;
+    font-size: 14.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .splitDetail .pane .detail.detail {
+    padding-top: 4px;
+  }
+
+  .search {
+    flex-basis: 180px;
+  }
+
+  .filterToggle {
+    padding: 0 14px;
+  }
+
+  .filters {
+    margin-bottom: 12px;
+  }
+
+  .select {
+    flex: 1 1 calc(50% - 4px);
+    min-width: 0;
+    max-width: none;
+  }
+
+  /* Поле пошуку на всю ширину; коли відкрито елемент, воно не потрібне */
+  :global(.wl-window-head):has(+ :global(.wl-split)) > :not(:first-child) {
+    width: auto;
+    margin-left: 0;
+  }
+
+  :global(.wl-window-head):has(+ :global(.wl-split-detail)) > :not(:first-child) {
+    display: none;
+  }
+
+  /* Замість назви розділу тут стоїть «До списку» */
+  :global(.wl-window-head):has(+ :global(.wl-split-detail)) > :first-child > :first-child {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .foot > .primary,
+  .foot > .quiet:not(.iconBtn) {
+    padding: 0 15px;
+  }
+
+  .foot {
+    gap: 6px;
+  }
+
+  /* 16px і більше, інакше iPhone наближає сторінку до поля */
+  .input,
+  .select {
+    font-size: 16px;
+  }
+}
+
+/* Згорнуті «Виконані (N)» */
+.fold {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: var(--card-muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fold:hover {
+  background: var(--card-tile);
+  color: var(--card-ink);
+}
+
+.fold svg {
+  transition: rotate 0.15s ease;
+}
+
+.fold[aria-expanded='true'] svg {
+  rotate: 90deg;
+}

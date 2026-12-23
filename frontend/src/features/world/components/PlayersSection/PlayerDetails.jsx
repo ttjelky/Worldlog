@@ -1,13 +1,11 @@
-import { IconButton } from '@mui/material'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import sharedStyles from '../shared/section.module.css'
-import RelationshipButton from '../shared/RelationshipButton'
+import cardStyles from '../shared/section.module.css'
+import ui from '../shared/window.module.css'
 import RelationshipList from '../shared/RelationshipList'
 import LocationBadgeText from '../shared/LocationBadgeText'
+import { ItemFooter } from '../shared/ItemActions'
 import { useLocationViewer } from '../shared/locationViewerContext'
-import styles from './PlayersSection.module.css'
-import { playerStatus, entityTypes, getPlayerAvatarSrc, metaChipStyle } from './playerMeta'
+import { playerStatus, entityTypes, getPlayerAvatarSrc } from './playerMeta'
 import PlayerAvatar from './PlayerAvatar'
 
 export default function PlayerDetails({
@@ -22,100 +20,72 @@ export default function PlayerDetails({
   const { openLocation } = useLocationViewer()
   const status = player.status || 'alive'
   const [dot, label] = playerStatus[status] || playerStatus.alive
-  const avatarSrc = getPlayerAvatarSrc(player)
-  const homeLoc = player.home_location ? locations.find((l) => l.id === player.home_location) : null
+  const home = locations.find((l) => l.id === player.home_location)
 
   return (
-    <div className={`${sharedStyles.card} ${styles.details}`} style={{ '--accent': accent }}>
-      <div className={styles.detailsHead}>
-        <PlayerAvatar src={avatarSrc} name={player.nickname} size="lg" dead={status === 'dead'} />
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
-          <h3 className={styles.detailsTitle}>{player.nickname}</h3>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-            <span style={metaChipStyle}>{entityTypes[player.entity_type] || 'Гравець'}</span>
-            {status !== 'alive' && (
-              <span
-                className={styles.detailsStatus}
-                style={{ background: `${dot}80`, color: 'var(--card-ink)' }}
-              >
-                {label}
-              </span>
-            )}
-            {player.minecraft_username && (
-              <span style={metaChipStyle}>MC: {player.minecraft_username}</span>
-            )}
-            {player.faction && <span style={metaChipStyle}>Фракція: {player.faction}</span>}
-            {homeLoc ? (
-              <button
-                type="button"
-                style={{ ...metaChipStyle, cursor: 'pointer', color: 'var(--accent)' }}
-                onClick={() => openLocation(homeLoc)}
-                title="Відкрити домашню локацію"
-              >
-                База: {homeLoc.name}
-              </button>
-            ) : player.home_location_name ? (
-              <span style={metaChipStyle}>База: {player.home_location_name}</span>
-            ) : null}
-          </div>
+    <div className={`${cardStyles.card} ${ui.detail}`} style={{ '--accent': accent }}>
+      <div className={ui.head}>
+        <PlayerAvatar
+          src={getPlayerAvatarSrc(player)}
+          name={player.nickname}
+          size="lg"
+          dead={status === 'dead'}
+        />
+        <div>
+          <p className={ui.kicker}>{entityTypes[player.entity_type] || entityTypes.player}</p>
+          <h3 className={ui.title}>{player.nickname}</h3>
         </div>
       </div>
 
-      {player.role_note && (
-        <p className={styles.detailsRole}>
-          <LocationBadgeText
-            text={player.role_note}
-            worldId={worldId}
-            locations={locations}
-            small
-          />
-        </p>
-      )}
+      <div className={`${ui.chips} ${ui.chipsOptional}`}>
+        {status !== 'alive' && (
+          <span className={ui.chip}>
+            <span className={ui.dot} style={{ background: dot }} />
+            {label}
+          </span>
+        )}
+        {player.minecraft_username && (
+          <span className={ui.chip}>У грі: {player.minecraft_username}</span>
+        )}
+        {player.faction && <span className={ui.chip}>Фракція: {player.faction}</span>}
+        {home ? (
+          <button type="button" className={ui.chip} onClick={() => openLocation(home)}>
+            Домівка: {home.name}
+          </button>
+        ) : (
+          player.home_location_name && (
+            <span className={ui.chip}>Домівка: {player.home_location_name}</span>
+          )
+        )}
+      </div>
 
-      {player.bio && (
-        <p className={styles.detailsRole} style={{ whiteSpace: 'pre-wrap' }}>
-          <LocationBadgeText text={player.bio} worldId={worldId} locations={locations} small />
+      {[player.role_note, player.bio].filter(Boolean).map((text, i) => (
+        <p key={i} className={ui.text}>
+          <LocationBadgeText text={text} worldId={worldId} locations={locations} />
         </p>
-      )}
+      ))}
 
       <RelationshipList
         worldId={worldId}
         sourceType="player"
         sourceId={player.id}
+        accent={accent}
         canEdit={canEdit}
       />
 
-      <div className={styles.detailsFooter}>
-        <div className={styles.actionBtns}>
-          <RelationshipButton
-            worldId={worldId}
-            sourceType="player"
-            sourceId={player.id}
-            name={player.nickname}
-            accent={accent}
-            canEdit={canEdit}
-            className={styles.actionBtn}
-          />
-          {canEdit && (
-            <>
-              <IconButton
-                className={styles.actionBtn}
-                aria-label="Редагувати персонажа"
-                onClick={onEdit}
-              >
-                <EditOutlinedIcon fontSize="small" />
-              </IconButton>
-              <IconButton
-                className={styles.actionBtn}
-                aria-label="Видалити персонажа"
-                onClick={onDelete}
-              >
-                <DeleteOutlinedIcon fontSize="small" />
-              </IconButton>
-            </>
-          )}
-        </div>
-      </div>
+      {canEdit && (
+        <ItemFooter
+          onEdit={onEdit}
+          menu={[
+            {
+              label: 'Видалити персонажа',
+              icon: <DeleteOutlinedIcon fontSize="small" />,
+              onClick: onDelete,
+              danger: true,
+            },
+          ]}
+        />
+      )}
     </div>
   )
 }

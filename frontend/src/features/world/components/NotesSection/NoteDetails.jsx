@@ -1,17 +1,17 @@
-import { IconButton } from '@mui/material'
 import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined'
 import {
   PushPin as PushPinIcon,
   PushPinOutlined as PushPinOutlinedIcon,
 } from '../../../../shared/components/PixelIcon/icons'
-import sharedStyles from '../shared/section.module.css'
-import RelationshipButton from '../shared/RelationshipButton'
 import { useFeedback } from '../../../../shared/feedback/feedbackContext'
+import cardStyles from '../shared/section.module.css'
+import ui from '../shared/window.module.css'
+import RelationshipList from '../shared/RelationshipList'
 import LocationBadgeText from '../shared/LocationBadgeText'
 import MarkdownText from '../shared/MarkdownText'
+import { ItemFooter } from '../shared/ItemActions'
 import styles from './NotesSection.module.css'
 import { parseTags } from './noteMeta'
 
@@ -38,98 +38,73 @@ export default function NoteDetails({
       .catch(() => notify('Не вдалося скопіювати'))
   }
 
-  return (
-    <div
-      className={`${sharedStyles.card} ${styles.details}`}
-      style={{
-        '--accent': accent,
-        borderLeft: note.color ? `4px solid ${note.color}` : undefined,
-      }}
-    >
-      <div className={styles.detailsHead}>
-        <h3 className={styles.detailsTitle}>
-          <LocationBadgeText text={note.title} worldId={worldId} locations={locations} />
-        </h3>
-      </div>
-      {tags.length > 0 && (
-        <div className={styles.detailsTags}>
-          {tags.map((tag) => (
-            <span key={tag} className={styles.detailsTag}>
-              {tag}
-            </span>
-          ))}
-        </div>
-      )}
+  const copyAction = {
+    label: 'Копіювати текст',
+    icon: <ContentCopyIcon fontSize="small" />,
+    onClick: copyContent,
+  }
 
-      {note.content && (
+  return (
+    <div className={`${cardStyles.card} ${ui.detail}`} style={{ '--accent': accent }}>
+      <div className={ui.head}>
+        <div>
+          {tags.length > 0 && <p className={ui.kicker}>{tags.join(', ')}</p>}
+          <h3 className={ui.title}>
+            {note.color && <span className={styles.colorMark} style={{ background: note.color }} />}
+            <LocationBadgeText text={note.title} worldId={worldId} locations={locations} />
+          </h3>
+        </div>
+      </div>
+      {note.content ? (
         <MarkdownText
           text={note.content}
           worldId={worldId}
           locations={locations}
           className={styles.detailsContent}
         />
+      ) : (
+        <p className={ui.hint}>У цій нотатці ще немає тексту.</p>
       )}
 
-      <div className={styles.detailsFooter}>
-        <div className={styles.actionBtns}>
-          <IconButton
-            className={styles.actionBtn}
-            aria-label="Копіювати нотатку"
-            title="Копіювати текст"
-            onClick={copyContent}
-          >
-            <ContentCopyIcon fontSize="small" />
-          </IconButton>
-          <RelationshipButton
-            worldId={worldId}
-            sourceType="note"
-            sourceId={note.id}
-            name={note.title}
-            accent={accent}
-            canEdit={canEdit}
-            className={styles.actionBtn}
-          />
-          {canEdit && (
-            <>
-              <IconButton
-                className={styles.actionBtn}
-                aria-label={note.is_pinned ? 'Відкріпити нотатку' : 'Закріпити нотатку'}
-                title={note.is_pinned ? 'Відкріпити' : 'Закріпити'}
-                onClick={onTogglePin}
-              >
-                {note.is_pinned ? (
-                  <PushPinIcon fontSize="small" />
-                ) : (
-                  <PushPinOutlinedIcon fontSize="small" />
-                )}
-              </IconButton>
-              <IconButton
-                className={styles.actionBtn}
-                aria-label="Створити сторінку Вікі"
-                title="Перетворити на сторінку Вікі"
-                disabled={promoting}
-                onClick={onPromoteToWiki}
-              >
-                <MenuBookOutlinedIcon fontSize="small" />
-              </IconButton>
-              <IconButton
-                className={styles.actionBtn}
-                aria-label="Редагувати нотатку"
-                onClick={onEdit}
-              >
-                <EditOutlinedIcon fontSize="small" />
-              </IconButton>
-              <IconButton
-                className={styles.actionBtn}
-                aria-label="Видалити нотатку"
-                onClick={onDelete}
-              >
-                <DeleteOutlinedIcon fontSize="small" />
-              </IconButton>
-            </>
-          )}
-        </div>
-      </div>
+      <RelationshipList
+        worldId={worldId}
+        sourceType="note"
+        sourceId={note.id}
+        accent={accent}
+        canEdit={canEdit}
+      />
+
+      <ItemFooter
+        onEdit={canEdit ? onEdit : undefined}
+        menu={
+          canEdit
+            ? [
+                {
+                  label: note.is_pinned ? 'Відкріпити' : 'Закріпити',
+                  icon: note.is_pinned ? (
+                    <PushPinIcon fontSize="small" />
+                  ) : (
+                    <PushPinOutlinedIcon fontSize="small" />
+                  ),
+                  onClick: onTogglePin,
+                },
+                copyAction,
+                {
+                  label: 'Створити сторінку Вікі',
+                  icon: <MenuBookOutlinedIcon fontSize="small" />,
+                  onClick: onPromoteToWiki,
+                  disabled: promoting,
+                },
+                {
+                  label: 'Видалити нотатку',
+                  icon: <DeleteOutlinedIcon fontSize="small" />,
+                  onClick: onDelete,
+                  danger: true,
+                },
+              ]
+            : [copyAction]
+        }
+      />
     </div>
   )
 }

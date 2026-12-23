@@ -1,10 +1,5 @@
 .relationships {
-  margin-top: 12px;
-  padding-top: 12px;
-}
-
-.cardVariant {
-  border-top: 1px solid var(--card-border);
+  margin-top: 0;
 }
 
 .dialogVariant {
@@ -30,8 +25,9 @@
 }
 
 .addBtn {
-  margin-left: auto !important;
-  font-size: 12px !important;
+  margin-top: 4px !important;
+  padding-left: 4px !important;
+  font-size: 13.5px !important;
   text-transform: none !important;
 }
 
@@ -107,7 +103,7 @@
 }
 
 .relType {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 999px;
@@ -141,7 +137,7 @@
 }
 
 .relLabel {
-  font-size: 12px;
+  font-size: 13px;
   font-style: italic;
 }
 
@@ -182,7 +178,7 @@
 }
 
 .optType {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 999px;

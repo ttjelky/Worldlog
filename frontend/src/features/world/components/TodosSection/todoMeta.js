@@ -6,10 +6,10 @@ import {
 } from '../../../../shared/utils/dates'
 
 export const priorities = {
-  low: ['#B7EAC7', 'Низький'],
-  medium: ['#FFE29A', 'Середній'],
-  high: ['#FFB199', 'Високий'],
-  urgent: ['#FF8A80', 'Терміновий'],
+  low: ['#2F9E5A', 'Низький'],
+  medium: ['#D08A00', 'Середній'],
+  high: ['#E2682C', 'Високий'],
+  urgent: ['#E0443E', 'Терміновий'],
 }
 
 export const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд']
@@ -22,6 +22,15 @@ export const empty = {
   project: '',
   assigned_player: '',
 }
+
+export const toForm = (t) => ({
+  title: t.title || '',
+  description: t.description || '',
+  priority: t.priority || 'medium',
+  due_date: t.due_date || '',
+  project: t.project ? String(t.project) : '',
+  assigned_player: t.assigned_player ? String(t.assigned_player) : '',
+})
 
 export const startOfMonth = (d) => new Date(d.getFullYear(), d.getMonth(), 1)
 

@@ -2,19 +2,21 @@
 
 .card {
   --accent: #A63C39;
-  --card-bg: color-mix(in srgb, var(--accent) 7%, #ffffff);
-  --card-ink: var(--page-ink, #1d1a22);
-  --card-muted: color-mix(in srgb, var(--card-ink) 64%, transparent);
-  --card-subtle: color-mix(in srgb, var(--card-ink) 46%, transparent);
-  --card-tile: color-mix(in srgb, #ffffff 78%, var(--card-bg));
-  --card-tile-hover: #ffffff;
-  --card-tile-strong: color-mix(in srgb, var(--accent) 12%, #ffffff);
-  --card-border: color-mix(in srgb, var(--accent) 14%, transparent);
-  --card-border-strong: color-mix(in srgb, var(--accent) 26%, transparent);
-  --card-accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
-  --card-accent-soft-hover: color-mix(in srgb, var(--accent) 20%, transparent);
+  --card-bg: var(--biome-card, #e6eae1);
+  --card-ink: var(--biome-ink, #171d11);
+  --card-muted: var(--biome-muted, #444d3c);
+  --card-subtle: var(--biome-subtle, #505948);
+  --card-tile: var(--biome-tile, #fcfef9);
+  --card-tile-hover: color-mix(in srgb, var(--accent) 7%, var(--card-tile));
+  --card-tile-solid: var(--card-tile);
+  --card-pane: color-mix(in srgb, var(--biome-tile, #fcfef9) 55%, var(--card-bg));
+  --card-tile-strong: color-mix(in srgb, var(--accent) 14%, var(--biome-tile, #fcfef9));
+  --card-border: color-mix(in srgb, var(--card-ink) 16%, transparent);
+  --card-border-strong: color-mix(in srgb, var(--card-ink) 42%, transparent);
+  --card-accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
+  --card-accent-soft-hover: color-mix(in srgb, var(--accent) 26%, transparent);
   --card-on-accent: #ffffff;
-  --card-scrollbar: color-mix(in srgb, var(--card-ink) 20%, transparent);
+  --card-scrollbar: color-mix(in srgb, var(--card-ink) 28%, transparent);
 
   background: var(--card-bg);
   color: var(--card-ink);
@@ -31,25 +33,110 @@
 }
 
 :global([data-theme='dark']) .card {
-  --card-bg: color-mix(in srgb, var(--accent) 10%, #26292E);
-  --card-ink: #F5F4F0;
-  --card-muted: rgba(245, 244, 240, 0.72);
-  --card-subtle: rgba(245, 244, 240, 0.5);
-  --card-tile: rgba(255, 255, 255, 0.06);
-  --card-tile-hover: rgba(255, 255, 255, 0.11);
-  --card-tile-strong: rgba(255, 255, 255, 0.14);
-  --card-border: rgba(255, 255, 255, 0.1);
-  --card-border-strong: rgba(255, 255, 255, 0.22);
-  --card-accent-soft: color-mix(in srgb, var(--accent) 26%, transparent);
-  --card-accent-soft-hover: color-mix(in srgb, var(--accent) 36%, transparent);
-  --card-scrollbar: rgba(255, 255, 255, 0.22);
+  --card-tile-hover: color-mix(in srgb, #ffffff 8%, var(--card-tile));
+  --card-tile-solid: color-mix(in srgb, #ffffff 9%, var(--biome-tile, #344142));
+  --card-tile-strong: color-mix(in srgb, #ffffff 14%, var(--biome-tile, #344142));
+  --card-border: rgba(255, 255, 255, 0.16);
+  --card-border-strong: rgba(255, 255, 255, 0.38);
+  --card-accent-soft: color-mix(in srgb, var(--accent) 38%, transparent);
+  --card-accent-soft-hover: color-mix(in srgb, var(--accent) 52%, transparent);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.24);
 }
 
-/* Повноекранна модалка: нижні кути контентної картки — прямі */
-:global(.wl-modal-full) .card {
-  border-radius: 28px 28px 0 0;
-  box-shadow: none;
+/* Розділ у великому вікні: місце під ×, прокручується лише вміст */
+:global(.wl-section-window) .sectionHeader {
+  min-height: 40px;
+  padding-right: 52px;
+  flex-wrap: nowrap;
+}
+
+/* Вміст іде від краю до краю вікна, шапка плаває над ним */
+.card:has(> :global(.wl-window-head)) {
+  --list-w: 380px;
+  position: relative;
+  padding: 0;
+}
+
+@media (max-width: 1000px) {
+  .card:has(> :global(.wl-window-head)) {
+    --list-w: 320px;
+  }
+}
+
+.card > :global(.wl-window-head) ~ .body {
+  margin: 0;
+  padding: var(--head-h, 72px) 24px 28px;
+  scroll-padding-top: var(--head-h, 72px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 48px, #000 var(--head-h, 72px));
+  mask-image: linear-gradient(to bottom, transparent 48px, #000 var(--head-h, 72px));
+}
+
+@media (max-width: 768px) {
+  .card > :global(.wl-window-head) ~ .body {
+    padding-inline: 16px;
+  }
+}
+
+/* Усі кнопки шапки на одній лінії з × */
+:global(.wl-window-head) .sectionHeader {
+  height: 40px;
+}
+
+:global(.wl-window-head) .sectionActions > button {
+  height: 40px;
+  min-height: 40px;
+}
+
+:global(.wl-window-head) .sectionActions > button[aria-haspopup='menu'] {
+  width: 40px;
+}
+
+:global(.wl-window-head) .sectionActions > * {
+  box-shadow: var(--float-shadow);
+}
+
+/* У вікні кнопка додавання підписана, на картці досить «+» */
+.addBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 18px 0 14px;
+  border: none;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--card-on-accent);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.addBtn:hover {
+  background: color-mix(in srgb, var(--accent) 86%, #000000);
+}
+
+.addBtn:focus-visible {
+  outline: 2px solid var(--card-ink);
+  outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+  .addBtn {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .addBtn span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 
 .sectionHeader {
@@ -104,7 +191,7 @@
   padding: 0 8px;
   border-radius: 999px;
   background: var(--card-accent-soft);
-  color: var(--accent);
+  color: color-mix(in srgb, var(--accent) 84%, #000000);
   font-size: 13px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -113,6 +200,41 @@
 
 :global([data-theme='dark']) .sectionCount {
   color: color-mix(in srgb, var(--accent) 45%, #ffffff);
+}
+
+.sectionTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  min-width: 0;
+}
+
+.sectionTabs > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.sectionTabs > button[aria-selected='false'] {
+  color: var(--card-subtle);
+}
+
+.sectionTabs > button:hover {
+  color: var(--card-ink);
+}
+
+.sectionTabs > button[aria-selected='true'] {
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.sectionTabs > button:focus-visible {
+  outline: 2px solid var(--card-ink);
+  outline-offset: 2px;
 }
 
 .emptyMsg {
@@ -317,64 +439,6 @@
 }
 
 /* Швидке inline-додавання всередині картки (Quick Add) */
-.quickAddForm {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 10px;
-}
-
-.quickAddInput {
-  flex: 1;
-  min-width: 0;
-  border: 1px solid var(--card-border);
-  border-radius: 14px;
-  background: var(--card-tile);
-  color: var(--card-ink);
-  font-family: inherit;
-  font-size: 13.5px;
-  padding: 8px 13px;
-  outline: none;
-  transition: background 0.15s ease, border-color 0.15s ease;
-}
-
-.quickAddInput::placeholder {
-  color: var(--card-subtle);
-}
-
-.quickAddInput:hover {
-  background: var(--card-tile-hover);
-  border-color: var(--card-border-strong);
-}
-
-.quickAddInput:focus {
-  background: var(--card-tile-hover);
-  border-color: var(--accent);
-}
-
-.quickAddSubmit {
-  flex-shrink: 0;
-  border: none;
-  border-radius: 12px;
-  background: var(--accent);
-  color: var(--card-on-accent);
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  padding: 8px 12px;
-  cursor: pointer;
-  transition: opacity 0.15s ease, scale 0.14s ease;
-}
-
-.quickAddSubmit:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.quickAddSubmit:not(:disabled):active {
-  scale: 0.95;
-}
-
 @media (max-width: 900px) {
   .card {
     padding: 16px 16px 0;
@@ -385,9 +449,39 @@
     font-size: 22px;
   }
 
+  .sectionTitleGroup {
+    flex: 1;
+  }
+
+  .sectionHeader {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
   .sectionHeader :global(.MuiButton-contained) {
     font-size: 12px !important;
     padding: 6px 12px !important;
+  }
+}
+
+/* Вузький телефон: назва й кнопки в одному рядку важливіші за значок */
+@media (max-width: 480px) {
+  .sectionTitle {
+    font-size: 20px;
+  }
+
+  .sectionTitleGroup:has(.sectionTabs) .sectionIconBadge,
+  :global(.wl-section-window) .sectionIconBadge {
+    display: none;
+  }
+
+  .sectionTabs {
+    flex-wrap: nowrap;
+    gap: 12px;
+  }
+
+  .sectionTabs > button {
+    gap: 5px;
   }
 }
 

@@ -1,7 +1,7 @@
 export const playerStatus = {
-  alive: ['#8FE3A0', 'Живий'],
-  dead: ['#FF8A80', 'Загинув'],
-  missing: ['#FFE29A', 'Зник'],
+  alive: ['#2F9E5A', 'Живий'],
+  dead: ['#E0443E', 'Загинув'],
+  missing: ['#D08A00', 'Зник'],
 }
 
 export const entityTypes = {
@@ -26,41 +26,28 @@ export const empty = {
 
 export const cleanName = (value) => (value || '').replace(/\s*\n+\s*/g, ' ').trim()
 
-export function getPlayerAvatarSrc(player) {
-  if (player?.avatar) return player.avatar
-  const mc = (player?.minecraft_username || '').trim()
-  if (mc) return `https://mc-heads.net/avatar/${encodeURIComponent(mc)}/64`
-  return null
+export const toForm = (p) => ({
+  nickname: p.nickname,
+  entity_type: p.entity_type || 'player',
+  minecraft_username: p.minecraft_username || '',
+  role_note: p.role_note || '',
+  bio: p.bio || '',
+  faction: p.faction || '',
+  home_location: p.home_location || '',
+  status: p.status || 'alive',
+  avatar: null,
+  clearAvatar: false,
+})
+
+export const playerSummary = (p) =>
+  [p.entity_type === 'npc' ? entityTypes.npc : null, p.faction, p.role_note]
+    .filter(Boolean)
+    .join(' · ') || 'Ще без опису'
+
+export function mcAvatarUrl(username) {
+  const mc = (username || '').trim()
+  return mc ? `https://mc-heads.net/avatar/${encodeURIComponent(mc)}/64` : null
 }
 
-export const roleTextStyle = {
-  fontSize: '15px',
-  lineHeight: 1.55,
-  color: 'var(--card-muted)',
-}
-
-export const fieldInputStyle = {
-  width: '100%',
-  padding: '8px 12px',
-  borderRadius: '10px',
-  border: '1px solid var(--card-border)',
-  background: 'var(--card-tile)',
-  color: 'var(--card-ink)',
-  fontFamily: 'inherit',
-  fontSize: '14px',
-  outline: 'none',
-}
-
-export const metaChipStyle = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: 4,
-  padding: '3px 10px',
-  borderRadius: 999,
-  fontSize: 12,
-  fontWeight: 500,
-  background: 'var(--card-tile)',
-  color: 'var(--card-muted)',
-  border: 'none',
-  fontFamily: 'inherit',
-}
+export const getPlayerAvatarSrc = (player) =>
+  player?.avatar || mcAvatarUrl(player?.minecraft_username)

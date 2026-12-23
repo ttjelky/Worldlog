@@ -1,25 +1,32 @@
-/* ---------- Expandable card wrapper ---------- */
-
 .wrapper {
   position: relative;
+  display: flex;
+  flex-direction: column;
   height: 100%;
+  min-height: 0;
 }
 
-.wrapper.isExpanded {
-  visibility: hidden;
+/* Картка стискається до висоти слота, а довгий вміст прокручується в ній */
+.wrapper > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
 }
 
-.wrapper.isClosing {
-  visibility: visible;
-  animation: wrapperFadeIn 0.1s ease-out forwards;
+.wrapper:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+  border-radius: 20px;
 }
 
-@keyframes wrapperFadeIn {
-  from { opacity: 0; }
-  to   { opacity: 1; }
+/* Якір вікна без картки: не займає місця в списку */
+.windowAnchor {
+  position: absolute;
+  width: 0;
+  height: 0;
 }
 
-/* ---------- Expand icon ---------- */
+/* ---------- Кнопка розгортання в кутку ---------- */
 
 .expandBtn {
   position: absolute;
@@ -37,408 +44,230 @@
   cursor: pointer;
   z-index: 5;
   opacity: 0;
-  transform: scale(0.8);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
-  transition: opacity 0.18s ease-out, transform 0.18s ease-out, background 0.15s ease;
+  transition: opacity 0.18s ease-out;
 }
 
-.wrapper:hover .expandBtn,
-.wrapper:focus-within .expandBtn,
+.wrapper:hover > .expandBtn,
 .expandBtn:focus-visible {
   opacity: 1;
-  transform: scale(1);
 }
 
-.expandBtn:focus-visible {
-  outline: 2px solid #1d1a22;
-  outline-offset: 2px;
-}
-
-@media (hover: none), (pointer: coarse), (max-width: 768px) {
+@media (hover: none), (max-width: 768px) {
   .expandBtn {
     opacity: 1;
-    transform: scale(1);
     top: 8px;
     right: 8px;
-    width: 36px;
-    height: 36px;
+    width: 40px;
+    height: 40px;
   }
 }
 
-.expandBtn:hover {
-  background: #f0f0f0;
-}
-
-.expandBtn:active {
-  transform: scale(0.92);
-}
-
-/* ---------- Backdrop ---------- */
+/* ---------- Вікно ---------- */
 
 .backdrop {
+  --win-ink: var(--biome-ink, #1d1a22);
+  --win-bg: var(--biome-card, #ffffff);
+  --win-float: var(--biome-tile, #ffffff);
+  --win-float-hover: color-mix(in srgb, var(--win-ink) 10%, var(--win-float));
   position: fixed;
   inset: 0;
   z-index: 1000;
-  background: rgba(0, 0, 0, 0);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
+  padding: 32px;
+  background: rgba(0, 0, 0, 0.5);
+  color-scheme: light;
   overscroll-behavior: contain;
-  animation: backdropIn 0.3s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+  animation: backdropIn 0.2s ease-out;
+}
+
+.backdrop[data-theme='dark'] {
+  --win-float: color-mix(in srgb, #ffffff 9%, var(--biome-tile, #344142));
+  color-scheme: dark;
+}
+
+.modal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: 100%;
+  border-radius: 28px;
+  outline: none;
+  overflow: hidden;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.28);
+  animation: modalIn 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.modalItem {
+  max-width: 680px;
+}
+
+.modalSection {
+  max-width: 1240px;
+  height: min(860px, 100%);
+}
+
+.modalInstant {
+  animation: none;
 }
 
 .backdropClosing {
   pointer-events: none;
-  animation: backdropOut 0.28s cubic-bezier(0.32, 0.72, 0, 1) forwards;
-}
-
-/* ---------- Modal ---------- */
-
-.modal {
-  /* Кінцевий розмір розгорнутої модалки; .modalWide перевизначає ширину */
-  --expanded-w: min(720px, calc(100vw - 48px));
-  --expanded-h: min(560px, calc(100vh - 48px));
-  position: fixed;
-  z-index: 1001;
-  border-radius: 32px;
-  overflow: visible;
-  outline: none;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
-  transform-origin: var(--origin-x) var(--origin-y);
-  animation: modalExpand 0.3s cubic-bezier(0.32, 0.72, 0, 1) forwards;
-  width: var(--origin-w);
-  height: var(--origin-h);
-  top: var(--origin-y);
-  left: var(--origin-x);
-  max-height: calc(100vh - 48px);
-  max-width: calc(100vw - 48px);
-  overscroll-behavior: contain;
-  will-change: width, height, top, left, transform;
-}
-
-.modal:focus,
-.modal:focus-visible {
-  outline: none;
-}
-
-.modalWide {
-  --expanded-w: min(860px, calc(100vw - 48px));
-}
-
-.modalExtraWide {
-  --expanded-w: min(1080px, calc(100vw - 48px));
-  --expanded-h: min(720px, calc(100vh - 48px));
-}
-
-/* ---------- Керування модалкою (повний екран на ПК, закриття на телефоні) ---------- */
-
-.modalControls {
-  position: absolute;
-  top: -10px;
-  right: -10px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  z-index: 6;
-  transition: opacity 0.14s ease;
-}
-
-.modalControlsHidden {
   opacity: 0;
-  pointer-events: none;
+  transition: opacity 0.16s ease-in;
 }
 
-.fullBtn,
+.backdropClosing .modal {
+  transform: scale(0.97);
+  transition: transform 0.16s ease-in;
+}
+
+.modalContent {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+/* Кути й тінь дає вікно, а не картка всередині */
+.modal .modalContent > * {
+  border-radius: 0;
+  box-shadow: none;
+}
+
 .closeBtn {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 6;
+  width: 40px;
+  height: 40px;
   border: none;
-  background: #ffffff;
-  color: #1d1a22;
+  border-radius: 50%;
+  background: var(--win-float);
+  box-shadow: 0 2px 6px rgba(13, 13, 15, 0.1), 0 6px 20px rgba(13, 13, 15, 0.12);
+  color: var(--win-ink);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
-  transition: transform 0.15s ease, background 0.15s ease;
+  transition: background 0.15s ease;
 }
 
-.fullBtn:hover,
 .closeBtn:hover {
-  background: #f0f0f0;
-  transform: scale(1.06);
+  background: var(--win-float-hover);
 }
 
-.fullBtn:active,
-.closeBtn:active {
-  transform: scale(0.94);
-}
-
-.fullBtn:focus-visible,
-.closeBtn:focus-visible {
-  outline: 2px solid #1d1a22;
+.closeBtn:focus-visible,
+.discardActions button:focus-visible {
+  outline: 2px solid var(--win-ink);
   outline-offset: 2px;
 }
 
-.modalFullIn .modalControls {
-  top: 12px;
+/* ---------- Незбережені зміни ---------- */
+
+.discardBar {
+  position: absolute;
+  left: 16px;
   right: 16px;
+  bottom: 16px;
+  z-index: 8;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 12px 12px 20px;
+  border-radius: 22px;
+  background: #1d1a22;
+  color: #ffffff;
+  font-size: 14.5px;
+  font-weight: 500;
+  animation: barIn 0.18s ease-out;
 }
 
-.modalFullIn {
-  animation: modalFullIn 0.28s cubic-bezier(0.32, 0.72, 0, 1) forwards;
-  max-width: none;
-  max-height: none;
+.discardActions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
 }
 
-.modalFullOut {
-  animation: modalFullOut 0.26s cubic-bezier(0.32, 0.72, 0, 1) forwards;
-  max-width: none;
-  max-height: none;
+.discardActions button {
+  min-height: 40px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
 }
 
-.modalFullIn .modalContent {
-  border-radius: 28px 28px 0 0;
+.discardActions button:focus-visible {
+  outline-color: #ffffff;
 }
 
-.modalFullOut .modalContent {
-  border-radius: 32px;
+.discardStay {
+  background: #ffffff;
+  color: #1d1a22;
 }
 
-.modalClosing {
-  max-width: none;
-  max-height: none;
-  pointer-events: none;
-  animation: modalCollapse 0.28s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+.discardConfirm {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
 }
-
-.modalClosingMeasured {
-  animation: modalCollapseMeasured 0.28s cubic-bezier(0.32, 0.72, 0, 1) forwards;
-}
-
-/* Коротка фаза зникнення оболонки вже після повернення на слот */
-.modalFadingOut {
-  opacity: 0;
-  transition: opacity 0.1s ease-out;
-}
-
-/* ---------- Modal content ---------- */
-
-.modalContent {
-  height: 100%;
-  overflow-x: hidden;
-  overflow-y: auto;
-  border-radius: 32px;
-  scrollbar-width: none;
-  transition: border-radius 0.26s ease, opacity 0.15s ease;
-}
-
-.modalContentFading {
-  opacity: 0;
-}
-
-.modalContent::-webkit-scrollbar {
-  display: none;
-}
-
-.modalContent > * {
-  /* min-height замість height: високий контент росте й скролиться,
-     а не обрізається; секції зі своїм height:100% працюють як раніше */
-  min-height: 100%;
-}
-
-/* ---------- Keyframes ---------- */
 
 @keyframes backdropIn {
-  from { background: rgba(0, 0, 0, 0); }
-  to   { background: rgba(0, 0, 0, 0.5); }
-}
-
-@keyframes backdropOut {
-  from { background: rgba(0, 0, 0, 0.5); }
-  to   { background: rgba(0, 0, 0, 0); }
-}
-
-@keyframes modalExpand {
   from {
-    width: var(--origin-w);
-    height: var(--origin-h);
-    top: var(--origin-y);
-    left: var(--origin-x);
-    transform: none;
-    border-radius: 28px;
-    opacity: 1;
-  }
-  to {
-    width: var(--expanded-w);
-    height: var(--expanded-h);
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    border-radius: 32px;
-    opacity: 1;
+    opacity: 0;
   }
 }
 
-@keyframes modalCollapse {
+@keyframes modalIn {
   from {
-    width: var(--expanded-w);
-    height: var(--expanded-h);
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    border-radius: 32px;
-  }
-  to {
-    width: var(--origin-w);
-    height: var(--origin-h);
-    top: var(--origin-y);
-    left: var(--origin-x);
-    transform: none;
-    border-radius: 28px;
+    opacity: 0;
+    transform: scale(0.94);
   }
 }
 
-@keyframes modalCollapseMeasured {
+@keyframes barIn {
   from {
-    width: var(--close-from-w);
-    height: var(--close-from-h);
-    top: var(--close-from-y);
-    left: var(--close-from-x);
-    transform: none;
-    border-radius: 32px;
-  }
-  to {
-    width: var(--origin-w);
-    height: var(--origin-h);
-    top: var(--origin-y);
-    left: var(--origin-x);
-    transform: none;
-    border-radius: 28px;
+    opacity: 0;
+    transform: translateY(8px);
   }
 }
-
-/* Звичайна модалка -> на весь екран (64px зверху, низ до краю) */
-@keyframes modalFullIn {
-  from {
-    width: var(--expanded-w);
-    height: var(--expanded-h);
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    border-radius: 32px;
-  }
-  to {
-    width: 100vw;
-    height: calc(100vh - 64px);
-    top: calc(50vh + 32px);
-    left: 50%;
-    transform: translate(-50%, -50%);
-    border-radius: 28px 28px 0 0;
-  }
-}
-
-@keyframes modalFullOut {
-  from {
-    width: 100vw;
-    height: calc(100vh - 64px);
-    top: calc(50vh + 32px);
-    left: 50%;
-    transform: translate(-50%, -50%);
-    border-radius: 28px 28px 0 0;
-  }
-  to {
-    width: var(--expanded-w);
-    height: var(--expanded-h);
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    border-radius: 32px;
-  }
-}
-
-/* ---------- Responsive: fullscreen on mobile ---------- */
 
 @media (max-width: 768px) {
   .backdrop {
     padding: 0;
-  }
-
-  .fullBtn {
-    display: none;
+    align-items: flex-end;
   }
 
   .modal {
-    max-width: 100vw;
-    max-height: 100vh;
-    max-height: 100dvh;
-    display: flex;
-    flex-direction: column;
-    border-radius: 0;
-    background: #1d1a22;
+    max-width: none;
+    border-radius: 24px 24px 0 0;
+    max-height: calc(100dvh - 24px);
   }
 
-  .modalControls {
-    position: relative;
-    top: auto;
-    right: auto;
-    justify-content: flex-end;
-    padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px;
-    background: rgba(29, 26, 34, 0.92);
-    flex-shrink: 0;
+  .modalSection {
+    height: 100dvh;
+    max-height: none;
+    border-radius: 0;
   }
 
   .closeBtn {
-    width: 40px;
-    height: 40px;
+    top: 12px;
+    right: 12px;
   }
+}
 
-  .modalContent {
-    flex: 1;
-    min-height: 0;
-    height: auto;
-    border-radius: 0;
-  }
-
-  @keyframes modalExpand {
-    from {
-      width: var(--origin-w);
-      height: var(--origin-h);
-      top: var(--origin-y);
-      left: var(--origin-x);
-      transform: none;
-      border-radius: 0;
-    }
-    to {
-      width: 100vw;
-      height: 100vh;
-      height: 100dvh;
-      top: 0;
-      left: 0;
-      transform: none;
-      border-radius: 0;
-    }
-  }
-
-  @keyframes modalCollapse {
-    from {
-      width: 100vw;
-      height: 100vh;
-      height: 100dvh;
-      top: 0;
-      left: 0;
-      transform: none;
-      border-radius: 0;
-    }
-    to {
-      width: var(--origin-w);
-      height: var(--origin-h);
-      top: var(--origin-y);
-      left: var(--origin-x);
-      transform: none;
-      border-radius: 0;
-    }
+@media (prefers-reduced-motion: reduce) {
+  .backdrop,
+  .modal,
+  .discardBar {
+    animation: none;
   }
 }

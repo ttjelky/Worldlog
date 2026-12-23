@@ -40,23 +40,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 22px 26px 18px;
-  border-bottom: 1px solid color-mix(in srgb, var(--dialog-ink, #1d1a22) 10%, transparent);
+  padding: 22px 26px 10px;
   flex-shrink: 0;
-}
-
-.headerTitleGroup {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-
-.headerTitleRow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
 }
 
 .title {
@@ -66,34 +51,6 @@
   font-weight: 400;
   line-height: 1.15;
   color: var(--dialog-ink, #1d1a22);
-}
-
-.subtitle {
-  margin: 0;
-  font-size: 13px;
-  color: var(--dialog-muted, #5f5847);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.dirtyBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 600;
-  background: color-mix(in srgb, var(--accent, #a63c39) 14%, transparent);
-  color: var(--accent, #a63c39);
-}
-
-.dirtyDot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
 }
 
 .closeBtn {
@@ -125,8 +82,6 @@
   flex-direction: column;
   gap: 4px;
   padding: 18px 14px;
-  border-right: 1px solid color-mix(in srgb, var(--dialog-ink, #1d1a22) 10%, transparent);
-  background: color-mix(in srgb, var(--dialog-ink, #1d1a22) 3%, transparent);
   overflow-y: auto;
 }
 
@@ -230,7 +185,7 @@
   gap: 14px;
   padding: 18px;
   border-radius: 22px;
-  background: color-mix(in srgb, var(--dialog-ink, #1d1a22) 4.5%, transparent);
+  background: var(--dialog-tile, #ffffff);
   border: none;
 }
 
@@ -375,98 +330,47 @@
   display: block;
 }
 
+.coverHeroDrag {
+  outline: 3px solid var(--accent, #a63c39);
+  outline-offset: 2px;
+}
+
 .coverHeroOverlay {
   position: absolute;
-  inset: auto 12px 12px 12px;
+  right: 12px;
+  bottom: 12px;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
   gap: 8px;
-  flex-wrap: wrap;
 }
 
-.coverSourceBadge {
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: rgba(15, 14, 20, 0.72);
-  backdrop-filter: blur(8px);
-  color: #ffffff;
-  font-size: 12px;
-  font-weight: 600;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.coverRemoveBtn {
+.coverBtn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 6px 13px;
-  border-radius: 999px;
+  min-height: 40px;
+  padding: 0 16px;
   border: none;
-  background: rgba(183, 28, 28, 0.88);
-  backdrop-filter: blur(8px);
-  color: #ffffff;
-  font-family: inherit;
-  font-size: 12px;
+  border-radius: 999px;
+  background: var(--dialog-tile, #ffffff);
+  color: var(--dialog-ink, #1d1a22);
+  font: inherit;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 140ms ease;
 }
 
-.coverRemoveBtn:hover {
-  background: #b71c1c;
+.coverBtn:hover {
+  background: color-mix(in srgb, var(--accent, #a63c39) 14%, var(--dialog-tile, #ffffff));
 }
 
-.coverRemoveBtn:focus-visible {
-  outline: 2px solid #ffffff;
+.coverBtn:focus-visible,
+.fileInputHidden:focus-visible + .coverBtn {
+  outline: 2px solid var(--dialog-ink, #1d1a22);
   outline-offset: 2px;
 }
 
 .coverEmpty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
+  font-size: 15px;
   color: var(--dialog-muted, #5f5847);
-  text-align: center;
-  padding: 16px;
-}
-
-.coverEmptyTitle {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--dialog-ink, #1d1a22);
-}
-
-.coverEmptyHint {
-  font-size: 12.5px;
-}
-
-/* Upload dropzone */
-.dropzone {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
-  border-radius: 18px;
-  border: 1.5px dashed color-mix(in srgb, var(--dialog-ink, #1d1a22) 26%, transparent);
-  background: color-mix(in srgb, var(--dialog-ink, #1d1a22) 3%, transparent);
-  cursor: pointer;
-  transition: border-color 150ms ease, background-color 150ms ease;
-}
-
-.dropzone:hover,
-.dropzoneActive {
-  border-color: var(--accent, #a63c39);
-  background: color-mix(in srgb, var(--accent, #a63c39) 8%, transparent);
-}
-
-.dropzone:focus-within {
-  outline: 2px solid var(--accent, #a63c39);
-  outline-offset: 2px;
 }
 
 .fileInputHidden {
@@ -475,47 +379,6 @@
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
-}
-
-.dropzoneIcon {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--accent, #a63c39) 14%, transparent);
-  color: var(--accent, #a63c39);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.dropzoneText {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.dropzoneTitle {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--dialog-ink, #1d1a22);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.dropzoneHint {
-  font-size: 12px;
-  color: var(--dialog-muted, #5f5847);
-}
-
-/* Stock covers grid */
-.stockHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
 }
 
 .stockGrid {
@@ -546,7 +409,7 @@
   outline-offset: 2px;
 }
 
-.stockThumbSelected {
+.stockThumb[aria-pressed='true'] {
   border-color: var(--accent, #a63c39);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #a63c39) 26%, transparent);
 }
@@ -558,38 +421,7 @@
   display: block;
 }
 
-.stockThumbLabel {
-  position: absolute;
-  inset: auto 0 0 0;
-  padding: 16px 8px 5px;
-  background: linear-gradient(to top, rgba(15, 14, 20, 0.82), rgba(15, 14, 20, 0));
-  color: #ffffff;
-  font-size: 11px;
-  font-weight: 600;
-  text-align: left;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  pointer-events: none;
-}
-
-.stockThumbCheck {
-  position: absolute;
-  top: 7px;
-  right: 7px;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--accent, #a63c39);
-  color: #ffffff;
-  border: 2px solid #ffffff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
-}
-
-/* ---------- Floating Actions ---------- */
+/* ---------- Floating actions ---------- */
 
 .floatingActions {
   position: absolute;
@@ -608,9 +440,7 @@
 
 .btnCancel {
   color: var(--dialog-ink, #1d1a22) !important;
-  background: color-mix(in srgb, var(--dialog-bg, #fbf8ff) 86%, transparent) !important;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--dialog-tile, #ffffff) !important;
   font-family: inherit !important;
   font-weight: 600 !important;
   font-size: 14px !important;
@@ -641,7 +471,13 @@
 }
 
 .btnSubmit:disabled {
-  opacity: 0.45 !important;
+  background: color-mix(in srgb, var(--accent, #a63c39) 14%, var(--dialog-tile, #ffffff)) !important;
+  color: var(--dialog-muted, #5f5847) !important;
+}
+
+/* MUI дає відступ і обгортці, і самому полю: лишаємо один */
+.groupCard textarea {
+  padding: 0 !important;
 }
 
 /* ---------- Responsive (Tablet & Mobile) ---------- */
@@ -712,13 +548,17 @@
   .paper,
   .backdropSoft,
   .navTab,
-  .dropzone,
-  .stockThumb,
-  .coverRemoveBtn {
+  .stockThumb {
     transition: none !important;
   }
 
   .stockThumb:hover {
     transform: none;
   }
+}
+
+/* Підказка в полі читається, а не ледь проступає */
+.groupCard :is(input, textarea)::placeholder {
+  color: var(--dialog-muted, #5f5847);
+  opacity: 1;
 }

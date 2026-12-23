@@ -1,5 +1,3 @@
-import { useState } from 'react'
-
 export const emptyWorld = {
   name: '',
   description: '',
@@ -12,9 +10,13 @@ export const emptyWorld = {
   is_public: false,
 }
 
-export function useWorldForm(initial) {
-  const [form, setForm] = useState(initial)
-  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
-  const setBool = (k) => (_e, checked) => setForm((f) => ({ ...f, [k]: checked }))
-  return { form, set, setBool, setForm }
+export const isWorldFormDirty = (form) =>
+  Object.keys(emptyWorld).some((key) => form[key] !== emptyWorld[key])
+
+export function toWorldFormData(form) {
+  const data = new FormData()
+  Object.entries(form).forEach(([key, value]) => {
+    if (value !== null && value !== '') data.append(key, value)
+  })
+  return data
 }

@@ -1,24 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import sharedStyles from '../shared/section.module.css'
 import { useFeedback } from '../../../../shared/feedback/feedbackContext'
-import LocationRichTextEditor from '../shared/LocationRichTextEditor'
+import EditorForm, { ChoiceChips, RichField, TitleInput } from '../shared/EditorForm'
+import ui from '../shared/window.module.css'
 import styles from './PlayersSection.module.css'
-import {
-  playerStatus,
-  entityTypes,
-  ROLE_NOTE_MAX,
-  cleanName,
-  roleTextStyle,
-  fieldInputStyle,
-} from './playerMeta'
+import { playerStatus, entityTypes, ROLE_NOTE_MAX, cleanName, mcAvatarUrl } from './playerMeta'
 import PlayerAvatar from './PlayerAvatar'
 
 export default function PlayerEditor({
   worldId,
   locations,
   accent,
-  form,
-  setForm,
+  initial,
   saving,
   isNew,
   currentAvatarUrl,
@@ -27,7 +19,10 @@ export default function PlayerEditor({
 }) {
   const { notify } = useFeedback()
   const fileRef = useRef(null)
+  const [form, setForm] = useState(initial)
   const [preview, setPreview] = useState(null)
+  const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }))
+
   useEffect(() => {
     if (!(form.avatar instanceof File)) {
       setPreview(null)
@@ -38,24 +33,8 @@ export default function PlayerEditor({
     return () => URL.revokeObjectURL(url)
   }, [form.avatar])
 
-  const mcFallback = (form.minecraft_username || '').trim()
-    ? `https://mc-heads.net/avatar/${encodeURIComponent(form.minecraft_username.trim())}/64`
-    : null
-  const shownAvatar = preview || (!form.clearAvatar ? currentAvatarUrl : null) || mcFallback
-  const hasCustomAvatar = Boolean(preview || (!form.clearAvatar && currentAvatarUrl))
-  const roleLen = (form.role_note || '').length
-  const canSave = cleanName(form.nickname).length > 0 && roleLen <= ROLE_NOTE_MAX && !saving
-
-  const submit = (e) => {
-    e.preventDefault()
-    if (canSave) onSave()
-  }
-  const onKeyDown = (e) => {
-    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-      e.preventDefault()
-      if (canSave) onSave()
-    }
-  }
+  const customAvatar = preview || (!form.clearAvatar && currentAvatarUrl) || null
+  const roleLen = form.role_note.length
 
   const handleFileChange = (e) => {
     const file = e.target.files?.[0]
@@ -72,186 +51,178 @@ export default function PlayerEditor({
     setForm((f) => ({ ...f, avatar: file, clearAvatar: false }))
   }
 
-  return (
-    <div className={`${sharedStyles.card} ${styles.details}`} style={{ '--accent': accent }}>
-      <form onSubmit={submit} onKeyDown={onKeyDown} className={styles.editorForm}>
-        <div className={styles.avatarBlock}>
-          <PlayerAvatar src={shownAvatar} name={form.nickname} size="lg" dead={false} />
-          <div className={styles.avatarBtns}>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/*"
-              hidden
-              aria-label="Обрати аватар"
-              onChange={handleFileChange}
-            />
-            <button
-              type="button"
-              className={styles.avatarBtn}
-              onClick={() => fileRef.current?.click()}
-            >
-              {hasCustomAvatar ? 'Змінити' : 'Додати фото'}
-            </button>
-            {hasCustomAvatar && (
-              <button
-                type="button"
-                className={styles.avatarBtnDanger}
-                onClick={() => {
-                  if (fileRef.current) fileRef.current.value = ''
-                  setForm((f) => ({ ...f, avatar: null, clearAvatar: true }))
-                }}
-              >
-                Прибрати
-              </button>
-            )}
-          </div>
-        </div>
-
-        <div className={styles.detailsHead}>
-          <input
-            type="text"
-            aria-label="Нікнейм персонажа"
-            value={form.nickname}
-            onChange={(e) => setForm((f) => ({ ...f, nickname: e.target.value }))}
-            autoFocus
-            maxLength={100}
-            placeholder="Імʼя або нікнейм"
-            style={{
-              width: '100%',
-              border: 'none',
-              background: 'transparent',
-              outline: 'none',
-              fontSize: 'clamp(24px, 4vw, 34px)',
-              fontWeight: 500,
-              letterSpacing: '-0.03em',
-              lineHeight: 1.15,
-              color: 'var(--card-ink)',
-              fontFamily: 'inherit',
-            }}
-          />
-        </div>
-
-        <div className={styles.statusSeg} role="group" aria-label="Тип персонажа">
-          {Object.entries(entityTypes).map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={(form.entity_type || 'player') === value}
-              className={`${styles.statusFilterChip} ${
-                (form.entity_type || 'player') === value ? styles.statusFilterChipActive : ''
-              }`}
-              onClick={() => setForm((f) => ({ ...f, entity_type: value }))}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
-            gap: 10,
-          }}
-        >
-          <input
-            type="text"
-            aria-label="Minecraft-нік (для скіна)"
-            value={form.minecraft_username}
-            onChange={(e) => setForm((f) => ({ ...f, minecraft_username: e.target.value }))}
-            maxLength={64}
-            placeholder="MC-нік (для авто-скіна)"
-            style={fieldInputStyle}
-          />
-          <input
-            type="text"
-            aria-label="Фракція або клан"
-            value={form.faction}
-            onChange={(e) => setForm((f) => ({ ...f, faction: e.target.value }))}
-            maxLength={120}
-            placeholder="Фракція / клан"
-            style={fieldInputStyle}
-          />
-          <select
-            aria-label="Домашня локація"
-            value={form.home_location || ''}
-            onChange={(e) => setForm((f) => ({ ...f, home_location: e.target.value }))}
-            style={fieldInputStyle}
-          >
-            <option value="">Без домашньої локації</option>
-            {locations.map((loc) => (
-              <option key={loc.id} value={loc.id}>
-                {loc.name}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className={styles.editorBody}>
-          <LocationRichTextEditor
-            bare
-            dark
+  const fields = [
+    {
+      id: 'role_note',
+      label: 'Роль',
+      filled: Boolean(form.role_note),
+      render: () => (
+        <>
+          <RichField
             worldId={worldId}
             label="Роль персонажа"
             value={form.role_note}
-            onChange={(e) => setForm((f) => ({ ...f, role_note: e.target.value }))}
-            multiline
+            onChange={set('role_note')}
             minRows={2}
-            placeholder="Роль / спеціалізація (до 500 символів)…"
-            editableStyle={roleTextStyle}
+            placeholder="Коваль, розвідниця, торговець…"
           />
           {roleLen > 350 && (
-            <div
-              style={{
-                fontSize: 11,
-                color: roleLen > ROLE_NOTE_MAX ? '#d32f2f' : 'var(--card-subtle)',
-                textAlign: 'right',
-              }}
-            >
-              {roleLen} / {ROLE_NOTE_MAX}
-            </div>
+            <p className={roleLen > ROLE_NOTE_MAX ? ui.error : ui.hint}>
+              {roleLen} з {ROLE_NOTE_MAX} символів
+            </p>
           )}
-        </div>
-
-        <textarea
-          aria-label="Біографія персонажа"
-          value={form.bio}
-          onChange={(e) => setForm((f) => ({ ...f, bio: e.target.value }))}
-          rows={3}
-          placeholder="Детальна біографія, історія або нотатки про персонажа…"
-          style={{ ...fieldInputStyle, resize: 'vertical' }}
-        />
-
-        <div className={styles.statusSeg} role="group" aria-label="Статус персонажа">
-          {Object.entries(playerStatus).map(([value, [color, label]]) => (
+        </>
+      ),
+    },
+    {
+      id: 'minecraft_username',
+      label: 'Нік у Minecraft',
+      filled: Boolean(form.minecraft_username),
+      render: () => (
+        <>
+          <input
+            type="text"
+            className={ui.input}
+            aria-label="Нік у Minecraft"
+            value={form.minecraft_username}
+            onChange={(e) => set('minecraft_username')(e.target.value)}
+            maxLength={64}
+          />
+          <p className={ui.hint}>За ніком підтягнемо обличчя скіна, якщо немає свого фото.</p>
+        </>
+      ),
+    },
+    {
+      id: 'avatar',
+      label: 'Фото',
+      filled: Boolean(customAvatar),
+      render: () => (
+        <div className={styles.avatarBlock}>
+          <PlayerAvatar
+            src={customAvatar || mcAvatarUrl(form.minecraft_username)}
+            name={form.nickname}
+            size="lg"
+          />
+          <button type="button" className={ui.quiet} onClick={() => fileRef.current?.click()}>
+            {customAvatar ? 'Замінити' : 'Вибрати фото'}
+          </button>
+          {customAvatar && (
             <button
-              key={value}
               type="button"
-              aria-pressed={form.status === value}
-              className={`${styles.statusFilterChip} ${
-                form.status === value ? styles.statusFilterChipActive : ''
-              }`}
-              onClick={() => setForm((f) => ({ ...f, status: value }))}
+              className={ui.quiet}
+              onClick={() => setForm((f) => ({ ...f, avatar: null, clearAvatar: true }))}
             >
-              <span className={styles.statusDot} style={{ background: color }} />
-              {label}
+              Прибрати
             </button>
+          )}
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            hidden
+            aria-label="Обрати аватар"
+            onChange={handleFileChange}
+          />
+        </div>
+      ),
+    },
+    {
+      id: 'status',
+      label: 'Статус',
+      filled: form.status !== 'alive',
+      render: () => (
+        <ChoiceChips
+          label="Статус персонажа"
+          value={form.status}
+          onChange={set('status')}
+          options={Object.entries(playerStatus).map(([v, [color, label]]) => [v, label, color])}
+        />
+      ),
+    },
+    {
+      id: 'entity_type',
+      label: 'Гравець чи NPC',
+      filled: form.entity_type !== 'player',
+      render: () => (
+        <ChoiceChips
+          label="Тип персонажа"
+          value={form.entity_type}
+          onChange={set('entity_type')}
+          options={Object.entries(entityTypes)}
+        />
+      ),
+    },
+    {
+      id: 'faction',
+      label: 'Фракція',
+      filled: Boolean(form.faction),
+      render: () => (
+        <input
+          type="text"
+          className={ui.input}
+          aria-label="Фракція або клан"
+          value={form.faction}
+          onChange={(e) => set('faction')(e.target.value)}
+          maxLength={120}
+        />
+      ),
+    },
+    {
+      id: 'home_location',
+      label: 'Домівка',
+      filled: Boolean(form.home_location),
+      render: () => (
+        <select
+          className={ui.input}
+          aria-label="Домашня локація"
+          value={form.home_location}
+          onChange={(e) => set('home_location')(e.target.value)}
+        >
+          <option value="">Без домівки</option>
+          {locations.map((loc) => (
+            <option key={loc.id} value={loc.id}>
+              {loc.name}
+            </option>
           ))}
-        </div>
+        </select>
+      ),
+    },
+    {
+      id: 'bio',
+      label: 'Біографія',
+      filled: Boolean(form.bio),
+      render: () => (
+        <RichField
+          worldId={worldId}
+          label="Біографія персонажа"
+          value={form.bio}
+          onChange={set('bio')}
+          placeholder="Звідки прийшов, чим відомий…"
+        />
+      ),
+    },
+  ]
 
-        <div className={styles.editorFooter}>
-          <span className={styles.editorHint}>Ctrl + Enter — зберегти</span>
-          <span className={styles.editorActions}>
-            <button type="button" className={styles.cancelBtn} onClick={onCancel}>
-              Скасувати
-            </button>
-            <button type="submit" className={styles.saveBtn} disabled={!canSave}>
-              {saving ? 'Збереження…' : isNew ? 'Створити' : 'Зберегти'}
-            </button>
-          </span>
-        </div>
-      </form>
-    </div>
+  return (
+    <EditorForm
+      accent={accent}
+      heading={isNew ? 'Новий персонаж' : 'Редагування персонажа'}
+      isNew={isNew}
+      dirty={form !== initial && JSON.stringify(form) !== JSON.stringify(initial)}
+      canSave={Boolean(cleanName(form.nickname)) && roleLen <= ROLE_NOTE_MAX}
+      saving={saving}
+      onSave={() => onSave(form)}
+      onCancel={onCancel}
+      title={
+        <TitleInput
+          label="Нікнейм персонажа"
+          placeholder="Імʼя або нікнейм"
+          maxLength={100}
+          value={form.nickname}
+          onChange={set('nickname')}
+        />
+      }
+      fields={fields}
+    />
   )
 }

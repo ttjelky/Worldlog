@@ -224,10 +224,6 @@
   background: transparent;
 }
 
-.dark.bare.focused {
-  background: var(--card-tile);
-}
-
 .bare .editable {
   padding: 4px 8px;
   margin: 0 -8px;

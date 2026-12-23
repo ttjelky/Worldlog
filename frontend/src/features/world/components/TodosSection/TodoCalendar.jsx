@@ -41,23 +41,6 @@ export default function TodoCalendar({
 
   return (
     <>
-      <div className={styles.priorityFilters} role="group" aria-label="Фільтр за датою">
-        {[
-          [null, 'Усі з датою'],
-          ['today', 'Сьогодні'],
-          ['tomorrow', 'Завтра'],
-        ].map(([value, label]) => (
-          <button
-            key={label}
-            type="button"
-            aria-pressed={dateFilter === value}
-            className={`${styles.priorityFilterChip} ${dateFilter === value ? styles.priorityFilterChipActive : ''}`}
-            onClick={() => setDateFilter(value)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
       <div className={styles.calendar}>
         <div className={styles.calHeader}>
           <button
@@ -88,7 +71,7 @@ export default function TodoCalendar({
             Сьогодні
           </button>
         </div>
-        <div className={styles.calGrid} role="grid" aria-label="Календар завдань">
+        <div className={styles.calGrid} role="grid" aria-label="Календар задач">
           {WEEKDAYS.map((d) => (
             <span key={d} className={styles.calWeekday}>
               {d}
@@ -107,7 +90,7 @@ export default function TodoCalendar({
                 } ${count > 0 ? styles.calHasTodos : ''}`}
                 onClick={() => setDateFilter(dateFilter === iso ? null : iso)}
                 aria-pressed={dateFilter === iso}
-                aria-label={`${iso}, відкритих завдань: ${count}`}
+                aria-label={`${iso}, відкритих задач: ${count}`}
               >
                 <span className={styles.calNum}>{date.getDate()}</span>
                 {count > 0 && <span className={styles.calCount}>{count}</span>}

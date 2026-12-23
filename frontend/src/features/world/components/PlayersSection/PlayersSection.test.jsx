@@ -31,7 +31,7 @@ function setup() {
     <MemoryRouter>
       <QueryClientProvider client={qc}>
         <UndoProvider>
-          <ExpandableCard>
+          <ExpandableCard size="section">
             <PlayersSection worldId="1" accent="#a33" userRole="owner" />
           </ExpandableCard>
         </UndoProvider>
@@ -40,11 +40,9 @@ function setup() {
   )
 }
 
-async function openFullscreen() {
+async function openSection() {
   fireEvent.click(screen.getByLabelText('Розгорнути картку'))
-  const dialog = await screen.findByRole('dialog')
-  fireEvent.click(within(dialog).getByLabelText('На весь екран'))
-  return dialog
+  return screen.findByRole('dialog')
 }
 
 describe('PlayersSection', () => {
@@ -62,22 +60,24 @@ describe('PlayersSection', () => {
     expect(screen.getByText('Загинув')).not.toBeNull()
   })
 
-  it('status chips filter the list in fullscreen', async () => {
+  it('status filter narrows the list', async () => {
     setup()
-    const dialog = await openFullscreen()
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Загинув' }))
+    const dialog = await openSection()
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Фільтри/ }))
+    fireEvent.change(within(dialog).getByLabelText('Статус'), { target: { value: 'dead' } })
     await waitFor(() => {
       expect(within(dialog).queryByText('Грім')).toBeNull()
     })
-    expect(within(dialog).queryByText('Тінь')).not.toBeNull()
+    expect(within(dialog).getAllByText('Тінь').length).toBeGreaterThan(0)
   })
 
   it('creates a player with status', async () => {
     setup()
-    const dialog = await openFullscreen()
+    const dialog = await openSection()
     api.post.mockResolvedValue({ data: { id: 3 } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Новий персонаж' }))
-    // Чернетка відкрилась в редакторі — окремим (другим) порталом поверх секції
+    // Форма відкривається в тому самому вікні, поруч зі списком
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
     const titleEl = await screen.findByLabelText('Нікнейм персонажа')
     fireEvent.change(titleEl, { target: { value: 'Зоря' } })
     fireEvent.click(screen.getByRole('button', { name: 'Створити' }))

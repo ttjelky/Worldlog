@@ -28,9 +28,47 @@ export default function SectionHeading({ icon, title, count }) {
 }
 
 /**
- * Компактна кругла кнопка «+» для створення нового запису в шапці секції.
+ * Заголовок із двох вкладок: активна читається як назва розділу.
+ * tabs: [[id, label, count]]
+ */
+export function SectionTabs({ icon, label, tabs, value, onChange }) {
+  return (
+    <div className={sharedStyles.sectionTitleGroup}>
+      <span className={sharedStyles.sectionIconBadge} aria-hidden="true">
+        {icon}
+      </span>
+      <div className={sharedStyles.sectionTabs} role="tablist" aria-label={label}>
+        {tabs.map(([id, text, count]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={value === id}
+            className={sharedStyles.sectionTitle}
+            onClick={() => onChange(id)}
+          >
+            {text}
+            <span className={sharedStyles.sectionCount}>{count}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Створення нового запису: на картці — кругла «+», у вікні розділу — з підписом.
  */
 export function SectionAddButton({ label, onClick }) {
+  const { modal } = useExpandableCard()
+  if (modal) {
+    return (
+      <button type="button" className={sharedStyles.addBtn} aria-label={label} onClick={onClick}>
+        <AddIcon sx={{ fontSize: 18 }} />
+        <span>{label}</span>
+      </button>
+    )
+  }
   return (
     <Tooltip title={label}>
       <IconButton className={sharedStyles.addIconBtn} aria-label={label} onClick={onClick}>
@@ -44,7 +82,7 @@ export function SectionAddButton({ label, onClick }) {
  * Вбудована кнопка розгортання картки в шапці секції (замість плаваючої на куті).
  * Автоматично ховається, коли картка вже відкрита в модалці.
  */
-export function SectionExpandButton() {
+export function SectionExpandButton({ payload = null }) {
   const { modal, open, registerInlineExpand } = useExpandableCard()
   useEffect(() => {
     if (modal) return undefined
@@ -59,7 +97,7 @@ export function SectionExpandButton() {
         aria-label="Розгорнути картку"
         onClick={(e) => {
           e.stopPropagation()
-          open()
+          open(payload)
         }}
       >
         <OpenInFullIcon fontSize="small" />

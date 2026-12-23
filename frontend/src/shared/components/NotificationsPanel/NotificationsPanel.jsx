@@ -11,17 +11,8 @@ import { useFeedback } from '../../feedback/feedbackContext'
 import { useFriendActions } from '../../hooks/useFriendActions'
 import { hasMuiModalOpen, isTopModal, popModal, pushModal } from '../../utils/modalStack'
 import { formatRelativeTime } from '../../utils/dates'
-import { Sparkle } from '../PixelIcon/icons'
 import UserAvatar from '../UserAvatar/UserAvatar'
 import styles from './NotificationsPanel.module.css'
-
-const TYPE_META = {
-  friend_request: { label: 'Запит у друзі' },
-  friend_accepted: { label: 'Друзі' },
-  world_access_request: { label: 'Запит доступу до світу' },
-  world_access_accepted: { label: 'Доступ надано' },
-  world_access_rejected: { label: 'Доступ відхилено' },
-}
 
 export default function NotificationsPanel({ onClose }) {
   const navigate = useNavigate()
@@ -130,13 +121,7 @@ export default function NotificationsPanel({ onClose }) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className={styles.header}>
-          <div className={styles.titleGroup}>
-            <span className={styles.titleIcon} aria-hidden="true">
-              <Sparkle size={16} />
-            </span>
-            <h2 className={styles.title}>Сповіщення</h2>
-            {unreadCount > 0 && <span className={styles.count}>{unreadCount}</span>}
-          </div>
+          <h2 className={styles.title}>Сповіщення</h2>
           <div className={styles.headerActions}>
             {unreadCount > 0 && (
               <button
@@ -167,7 +152,6 @@ export default function NotificationsPanel({ onClose }) {
           )}
 
           {notifications.map((n) => {
-            const meta = TYPE_META[n.notification_type] || { label: 'Сповіщення' }
             const friendship =
               n.notification_type === 'friend_request' && pendingFrom(n.from_user_username)
             const canReview =
@@ -203,7 +187,6 @@ export default function NotificationsPanel({ onClose }) {
                   size="sm"
                 />
                 <div className={styles.itemContent}>
-                  <span className={styles.itemLabel}>{meta.label}</span>
                   <span className={styles.itemMessage}>{n.message}</span>
                   <span className={styles.itemTime}>{formatRelativeTime(n.created_at)}</span>
                 </div>

@@ -1,192 +1,42 @@
 .list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-}
-
-/* Компактний ростер доступу всередині інфо-картки світу */
-.access {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 14px;
-}
-
-.accessHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.accessTitle {
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--card-muted);
-}
-
-.requestsBlock {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 4px;
-  padding-top: 12px;
-  border-top: 1px solid var(--card-border);
-}
-
-.accessHeader :global(.MuiIconButton-root) {
-  color: var(--card-ink);
-  background: var(--card-tile);
-  width: 30px;
-  height: 30px;
-}
-
-.accessHeader :global(.MuiIconButton-root:hover) {
-  background: var(--card-tile-hover);
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .row {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 12px;
-  border-radius: 18px;
-  background: var(--card-tile);
-  transition: background 0.15s ease;
-}
-
-.row:hover {
-  background: var(--card-tile-hover);
-}
-
-.info {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  min-height: 56px;
 }
 
 .name {
-  font-family: inherit;
-  font-weight: 700;
-  font-size: 16px;
-  color: var(--card-ink);
-  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.roleChip {
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
   white-space: nowrap;
-}
-
-.roleOwner {
-  background: rgba(255, 215, 0, 0.3);
-  color: #ffd700;
-}
-
-.roleEditor {
-  background: var(--card-tile-hover);
-  color: var(--card-ink);
-}
-
-.roleViewer {
-  background: var(--card-tile);
-  color: var(--card-muted);
-}
-
-.actions {
-  display: flex;
-  gap: 0;
-  flex-shrink: 0;
-}
-
-.actions :global(.MuiIconButton-root) {
-  color: var(--card-muted);
-}
-
-.actions :global(.MuiIconButton-root:hover) {
-  background: var(--card-tile);
-}
-
-/* Search results dropdown */
-.searchResults {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  max-height: 260px;
-  overflow-y: auto;
-  border-radius: 12px;
-  background: rgba(0, 0, 0, 0.04);
-  padding: 4px;
-}
-
-.searchHint {
-  font-size: 13px;
-  color: rgba(0, 0, 0, 0.5);
-  padding: 8px 12px;
-  margin: 0;
-}
-
-.searchItem {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  border: none;
-  border-radius: 10px;
-  background: transparent;
-  text-align: left;
-  transition: background 0.12s ease;
-}
-
-.addBtn {
-  flex-shrink: 0;
-  margin-left: auto !important;
-  padding: 6px 14px !important;
-  box-shadow: none !important;
-}
-
-.searchName {
+  font-size: 16px;
   font-weight: 600;
+  color: var(--card-ink);
+  text-decoration: none;
+}
+
+a.name:hover {
+  text-decoration: underline;
+}
+
+.note {
   font-size: 14px;
-  color: #1d1a22;
+  color: var(--card-muted);
 }
 
-
-/* Selected user chip */
-.selectedUser {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
-  border-radius: 14px;
-  background: rgba(0, 0, 0, 0.04);
-}
-
-.selectedName {
-  font-weight: 700;
+.leaveText {
+  margin: 0;
   font-size: 15px;
-  color: #1d1a22;
-}
-
-/* Remove confirmation text */
-.removeText {
-  font-size: 15px;
-  color: #1d1a22;
   line-height: 1.5;
-  margin: 8px 0 0;
-}
-
-/* Вузькі екрани: довгі імена не розпирають папір діалогу */
-.searchName,
-.selectedName,
-.removeText {
-  overflow-wrap: anywhere;
-  min-width: 0;
 }

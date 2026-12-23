@@ -1,33 +1,34 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  Search as SearchIcon,
-  LightbulbOutlined as LightbulbOutlinedIcon,
-} from '../../../../shared/components/PixelIcon/icons'
+import { LightbulbOutlined as LightbulbOutlinedIcon } from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import { useUndo } from '../../../../shared/undo/undoContext'
 import { useFeedback } from '../../../../shared/feedback/feedbackContext'
 import SectionHeading, { SectionAddButton, SectionExpandButton } from '../shared/SectionHeading'
+import WindowHead from '../shared/WindowHead'
 import sharedStyles from '../shared/section.module.css'
 import { useExpandableCard } from '../shared/expandableCardContext'
 import { useLocations } from '../shared/locationData'
-import { cleanIdeaTitle, emptyIdea, ideaStatus, statusOrder } from './ideaMeta'
-import { NewIdeaCard } from './IdeaEditor'
-import IdeaItemCard from './IdeaRow'
-import styles from './IdeasSection.module.css'
+import FilterBar, { FilterSelect } from '../shared/FilterBar'
+import ItemsView from '../shared/ItemsView'
+import { ListRow } from '../shared/SplitView'
+import { useItemPanel } from '../shared/useItemPanel'
+import { emptyIdea, ideaStatus, toForm } from './ideaMeta'
+import IdeaDetails from './IdeaDetails'
+import IdeaEditor from './IdeaEditor'
+import IdeaRow from './IdeaRow'
 
 export default function IdeasSection({
   worldId,
   accent,
   userRole,
-  embedded = false,
+  // Вкладки картки «Проєкти» замість власного заголовка
+  heading = null,
   onConverted = null,
 }) {
   const qc = useQueryClient()
-  const [editingId, setEditingId] = useState(null)
-  const [creating, setCreating] = useState(false)
-  const [form, setForm] = useState(emptyIdea)
+  const panel = useItemPanel({ empty: emptyIdea, toForm })
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState(null)
   const [sortMode, setSortMode] = useState('new')
@@ -50,7 +51,7 @@ export default function IdeasSection({
     .filter((t) => {
       if (statusFilter && (t.status || 'open') !== statusFilter) return false
       const q = search.trim().toLowerCase()
-      if (section.modal && q) {
+      if (q) {
         return `${t.title || ''} ${t.content || ''}`.toLowerCase().includes(q)
       }
       return true
@@ -130,12 +131,6 @@ export default function IdeasSection({
     },
   })
 
-  const cycleStatus = (idea) => {
-    if (statusMutation.isPending) return
-    const cur = idea.status || 'open'
-    const next = statusOrder[(statusOrder.indexOf(cur) + 1) % statusOrder.length]
-    statusMutation.mutate({ id: idea.id, status: next })
-  }
   const deleteIdea = (t) =>
     undo.deleteItem({
       id: t.id,
@@ -182,156 +177,111 @@ export default function IdeasSection({
     })
   }
 
-  const openNew = () => {
-    setEditingId(null)
-    setForm(emptyIdea)
-    setCreating(true)
-  }
-  const openEdit = (t) => {
-    setCreating(false)
-    setEditingId(t.id)
-    setForm({ title: t.title, content: t.content || '', status: t.status || 'open' })
-  }
-  const discardEdit = () => setEditingId(null)
-  const discardCreate = () => {
-    setCreating(false)
-    setForm(emptyIdea)
-  }
-  const saveEdit = () => {
-    const title = cleanIdeaTitle(form.title)
-    if (!title || mutation.isPending) return
-    mutation.mutate(
-      { id: editingId, payload: { ...form, title } },
-      { onSuccess: () => setEditingId(null) },
-    )
-  }
-  const saveCreate = (close) => {
-    const title = cleanIdeaTitle(form.title)
-    if (!title || mutation.isPending) return
-    mutation.mutate({ id: null, payload: { ...form, title } }, { onSuccess: () => close() })
+  const save = (id, payload, onDone) => {
+    if (mutation.isPending) return
+    mutation.mutate({ id, payload }, { onSuccess: (res) => onDone(res?.data?.id) })
   }
 
-  const content = (
-    <>
-      {embedded && canEdit && (
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 8 }}>
-          <SectionAddButton label="Нова ідея" onClick={openNew} />
-        </div>
-      )}
-      {section.modal && (
-        <>
-          <div className={sharedStyles.searchWrap}>
-            <SearchIcon className={sharedStyles.searchIcon} aria-hidden="true" />
-            <input
-              type="search"
-              className={sharedStyles.wideSearch}
-              placeholder="Знайти ідею…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              aria-label="Пошук ідеї"
+  return (
+    <div className={sharedStyles.card} style={{ '--accent': accent }}>
+      <WindowHead>
+        <div className={sharedStyles.sectionHeader}>
+          {heading || (
+            <SectionHeading
+              icon={<LightbulbOutlinedIcon fontSize="small" />}
+              title="Ідеї"
+              count={ideas.length}
             />
+          )}
+          <div className={sharedStyles.sectionActions}>
+            {canEdit && <SectionAddButton label="Нова ідея" onClick={() => panel.create()} />}
+            <SectionExpandButton payload={{ tab: 'ideas' }} />
           </div>
-          <div className={styles.statusChips} role="group" aria-label="Фільтр за статусом">
-            {Object.entries(ideaStatus).map(([value, [color, label]]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={statusFilter === value}
-                className={`${styles.statusFilterChip} ${
-                  statusFilter === value ? styles.statusFilterChipActive : ''
-                }`}
-                onClick={() => setStatusFilter(statusFilter === value ? null : value)}
-              >
-                <span className={styles.statusDot} style={{ background: color }} />
-                {label}
-              </button>
-            ))}
-          </div>
-          <div className={styles.sortRow} role="group" aria-label="Сортування ідей">
-            {[
-              ['new', 'Спочатку нові'],
-              ['top', 'Топ за голосами'],
-            ].map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={sortMode === value}
-                className={`${styles.sortChip} ${sortMode === value ? styles.sortChipActive : ''}`}
-                onClick={() => setSortMode(value)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
+        </div>
 
-      <div
-        className={`${sharedStyles.body} ${styles.ideaList} ${
-          section.modal ? styles.ideaListFull : ''
-        } ${section.full ? styles.ideaListWide : ''}`}
-      >
-        {canEdit && creating && (
-          <NewIdeaCard
+        {section.modal && (
+          <FilterBar
+            search={search}
+            onSearch={setSearch}
+            placeholder="Знайти ідею"
+            active={statusFilter ? 1 : 0}
+          >
+            <FilterSelect
+              label="Статус"
+              allLabel="Будь-який статус"
+              value={statusFilter}
+              onChange={setStatusFilter}
+              options={Object.entries(ideaStatus).map(([v, [, label]]) => [v, label])}
+            />
+            <FilterSelect
+              label="Порядок"
+              value={sortMode}
+              onChange={setSortMode}
+              options={[
+                ['new', 'Спочатку нові'],
+                ['top', 'За голосами'],
+              ]}
+            />
+          </FilterBar>
+        )}
+      </WindowHead>
+
+      <ItemsView
+        panel={panel}
+        items={visibleIdeas}
+        windowLabel="Ідея"
+        emptyText={ideas.length === 0 ? 'Ідей поки немає. Додай першу.' : 'Нічого не знайдено.'}
+        renderRow={(t, { open, edit }) => (
+          <IdeaRow
+            key={t.id}
+            idea={t}
             worldId={worldId}
-            accent={accent}
-            form={form}
-            setForm={setForm}
-            saving={mutation.isPending}
-            onSave={saveCreate}
-            onDiscard={discardCreate}
+            locations={locations}
+            canEdit={canEdit}
+            onOpen={open}
+            onToggleVote={() => toggleVote(t)}
+            onEdit={edit}
+            onDelete={() => deleteIdea(t)}
           />
         )}
-        {visibleIdeas.map((t) => (
-          <IdeaItemCard
+        renderListRow={(t, row) => (
+          <ListRow
             key={t.id}
+            title={t.title}
+            meta={`${ideaStatus[t.status || 'open'][1]} · голосів: ${t.votes ?? 0}`}
+            {...row}
+          />
+        )}
+        renderDetails={(t, { onEdit, close }) => (
+          <IdeaDetails
             idea={t}
             worldId={worldId}
             locations={locations}
             accent={accent}
             canEdit={canEdit}
-            isEditing={editingId === t.id}
-            form={form}
-            setForm={setForm}
-            saving={mutation.isPending}
-            voted={Boolean(t.voted_by_me)}
-            onToggleVote={toggleVote}
+            onToggleVote={() => toggleVote(t)}
+            onSetStatus={(status) => statusMutation.mutate({ id: t.id, status })}
             convertArmed={confirmConvertId === t.id}
             convertBusy={convertingId === t.id}
-            onConvert={requestConvert}
-            onCycleStatus={cycleStatus}
-            onEdit={openEdit}
-            onSave={saveEdit}
-            onCancelEdit={discardEdit}
-            onDelete={deleteIdea}
-            onDiscardEdit={discardEdit}
+            onConvert={() => requestConvert(t, close)}
+            onEdit={onEdit}
+            onDelete={() => {
+              deleteIdea(t)
+              close()
+            }}
           />
-        ))}
-        {visibleIdeas.length === 0 && !creating && (
-          <p className={sharedStyles.emptyMsg}>
-            {ideas.length === 0 ? 'Ідей поки немає. Додай першу ідею.' : 'Нічого не знайдено.'}
-          </p>
         )}
-      </div>
-    </>
-  )
-
-  if (embedded) return content
-
-  return (
-    <div className={sharedStyles.card} style={{ '--accent': accent }}>
-      <div className={sharedStyles.sectionHeader}>
-        <SectionHeading
-          icon={<LightbulbOutlinedIcon fontSize="small" />}
-          title="Ідеї"
-          count={ideas.length}
-        />
-        <div className={sharedStyles.sectionActions}>
-          {canEdit && <SectionAddButton label="Нова ідея" onClick={openNew} />}
-          <SectionExpandButton />
-        </div>
-      </div>
-      {content}
+        renderEditor={(t, { key, onDone, ...editor }) => (
+          <IdeaEditor
+            key={key}
+            worldId={worldId}
+            accent={accent}
+            saving={mutation.isPending}
+            onSave={(payload) => save(editor.isNew ? null : t.id, payload, onDone)}
+            {...editor}
+          />
+        )}
+      />
     </div>
   )
 }

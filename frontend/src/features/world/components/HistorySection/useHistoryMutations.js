@@ -3,14 +3,14 @@ import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import { useFeedback } from '../../../../shared/feedback/feedbackContext'
 
-export function useHistoryMutations({ worldId, editing }) {
+export function useHistoryMutations(worldId) {
   const qc = useQueryClient()
   const { notify } = useFeedback()
 
   const mutation = useMutation({
-    mutationFn: (payload) =>
-      editing
-        ? api.patch(`/worlds/${worldId}/history/${editing.id}/`, payload)
+    mutationFn: ({ id, payload }) =>
+      id
+        ? api.patch(`/worlds/${worldId}/history/${id}/`, payload)
         : api.post(`/worlds/${worldId}/history/`, payload),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.history(worldId) })

@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { Button, IconButton } from '@mui/material'
-import AddPhotoAlternateOutlinedIcon from '@mui/icons-material/AddPhotoAlternateOutlined'
 import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import {
+  AddPhotoAlternateOutlined as AddPhotoIcon,
   ChevronLeft as ChevronLeftIcon,
   ChevronRight as ChevronRightIcon,
 } from '../../../../shared/components/PixelIcon/icons'
@@ -15,18 +13,20 @@ import {
   toNetherCoords,
   toOverworldCoords,
 } from '../../../../shared/utils/minecraft'
-import { categoryLabel, dimensionLabel, useLocations } from '../shared/locationData'
+import { categoryLabel, dimensionLabel } from '../shared/locationData'
 import LocationBadgeText from '../shared/LocationBadgeText'
-import sharedStyles from '../shared/section.module.css'
+import cardStyles from '../shared/section.module.css'
+import ui from '../shared/window.module.css'
+import { ItemFooter } from '../shared/ItemActions'
 import RelationshipList from '../shared/RelationshipList'
 import styles from './LocationsSection.module.css'
-import { locationStock } from './locationMeta'
+import { MAX_LOCATION_PHOTOS, locationCover } from './locationMeta'
 
 export default function LocationDetails({
   worldId,
   location,
+  locations,
   accent,
-  uploading,
   onEdit,
   onDelete,
   onUpload,
@@ -34,30 +34,29 @@ export default function LocationDetails({
   canEdit,
 }) {
   const { notify } = useFeedback()
-  const { data: locations = [] } = useLocations(worldId)
   const [isUploading, setIsUploading] = useState(false)
   const [activeIdx, setActiveIdx] = useState(0)
   const [confirmShotId, setConfirmShotId] = useState(null)
   const fileInputRef = useRef(null)
   const shots = location.screenshots || []
-  const maxShots = 8
   const dim = location.dimension || 'overworld'
   const portalTarget =
     dim === 'overworld'
       ? {
-          label: 'Незер',
+          label: 'Портал у Незері',
           dim: 'nether',
           coords: toNetherCoords(location.x, location.y, location.z),
-          hint: 'Координати порталу в Незері (÷8). Натисни, щоб скопіювати /tp',
         }
       : dim === 'nether'
         ? {
-            label: 'Звичайний',
+            label: 'Портал у звичайному світі',
             dim: 'overworld',
             coords: toOverworldCoords(location.x, location.y, location.z),
-            hint: 'Координати порталу у Звичайному світі (×8). Натисни, щоб скопіювати /tp',
           }
         : null
+
+  const canAddPhoto = canEdit && shots.length < MAX_LOCATION_PHOTOS
+  const pickPhoto = () => fileInputRef.current?.click()
 
   const copyPlainCoords = () => {
     const text = formatCoordsText(location.x, location.y, location.z)
@@ -93,7 +92,6 @@ export default function LocationDetails({
 
   const safeIdx = shots.length > 0 ? Math.min(activeIdx, shots.length - 1) : 0
   const activeShot = shots[safeIdx] || null
-  const category = categoryLabel(location.category)
 
   const stepShot = (dir) => {
     if (shots.length <= 1) return
@@ -122,77 +120,22 @@ export default function LocationDetails({
     }
   }
 
-  const chipStyle = {
-    border: 'none',
-    background: 'var(--card-tile)',
-    borderRadius: 999,
-    padding: '4px 10px',
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: 5,
-    cursor: 'pointer',
-    fontFamily: 'inherit',
-  }
-
   return (
-    <div className={`${sharedStyles.card} ${styles.details}`} style={{ '--accent': accent }}>
-      <div className={styles.detailsHead}>
-        <h3 className={styles.detailsName}>{location.name}</h3>
-        <div className={styles.detailsMeta}>
-          <span className={`${styles.catPill} ${styles.detailsPill}`}>{category}</span>
-          <span className={`${styles.catPill} ${styles.detailsPill}`}>{dimensionLabel(dim)}</span>
-          <button
-            type="button"
-            className={styles.detailsCoords}
-            style={chipStyle}
-            title="Скопіювати координати X Y Z"
-            onClick={copyPlainCoords}
-          >
-            <span>
-              {location.x} {location.y} {location.z}
-            </span>
-            <ContentCopyIcon sx={{ fontSize: 13 }} />
-          </button>
-          <button
-            type="button"
-            className={styles.detailsCoords}
-            style={chipStyle}
-            title="Скопіювати команду /tp"
-            onClick={() => copyTp(location.x, location.y, location.z, 'Скопійовано')}
-          >
-            <span>/tp</span>
-            <ContentCopyIcon sx={{ fontSize: 13 }} />
-          </button>
-          {portalTarget && (
-            <button
-              type="button"
-              className={styles.detailsCoords}
-              style={chipStyle}
-              title={portalTarget.hint}
-              onClick={() =>
-                copyTp(
-                  portalTarget.coords.x,
-                  portalTarget.coords.y,
-                  portalTarget.coords.z,
-                  `${portalTarget.label} /tp`,
-                  portalTarget.dim,
-                )
-              }
-            >
-              <span>
-                {portalTarget.label}: {portalTarget.coords.x} {portalTarget.coords.y}{' '}
-                {portalTarget.coords.z}
-              </span>
-              <ContentCopyIcon sx={{ fontSize: 13 }} />
-            </button>
-          )}
+    <div className={`${cardStyles.card} ${ui.detail}`} style={{ '--accent': accent }}>
+      <div className={ui.head}>
+        <div>
+          <p className={ui.kicker}>
+            {categoryLabel(location.category)}
+            {dim !== 'overworld' && `, ${dimensionLabel(dim)}`}
+          </p>
+          <h3 className={ui.title}>{location.name}</h3>
         </div>
       </div>
 
       {activeShot ? (
         <div className={styles.galleryWrap}>
           <div className={styles.galleryStage}>
-            <img className={styles.detailsMainImg} src={activeShot.image} alt={location.name} />
+            <img className={styles.cover} src={activeShot.image} alt={location.name} />
             {shots.length > 1 && (
               <>
                 <button
@@ -236,17 +179,42 @@ export default function LocationDetails({
           )}
         </div>
       ) : (
-        <img
-          className={styles.detailsMainImg}
-          src={locationStock(location.category, location.id, location.dimension)}
-          alt={location.name}
-          loading="lazy"
-          decoding="async"
-        />
+        <img className={styles.cover} src={locationCover(location)} alt="" decoding="async" />
       )}
 
+      {confirmShotId !== null && activeShot?.id === confirmShotId && (
+        <div className={ui.chips} role="alert">
+          <span>Видалити це фото? Повернути його не вийде.</span>
+          <button
+            type="button"
+            className={ui.quiet}
+            onClick={() => {
+              setConfirmShotId(null)
+              onDeleteShot(activeShot)
+            }}
+          >
+            Видалити
+          </button>
+          <button type="button" className={ui.quiet} onClick={() => setConfirmShotId(null)}>
+            Залишити
+          </button>
+        </div>
+      )}
+
+      <div className={ui.chips}>
+        <button
+          type="button"
+          className={ui.chip}
+          title="Скопіювати координати"
+          onClick={copyPlainCoords}
+        >
+          {location.x} {location.y} {location.z}
+          <ContentCopyIcon sx={{ fontSize: 14 }} />
+        </button>
+      </div>
+
       {location.description && (
-        <p className={styles.detailsDesc}>
+        <p className={ui.text}>
           <LocationBadgeText text={location.description} locations={locations} />
         </p>
       )}
@@ -255,80 +223,82 @@ export default function LocationDetails({
         worldId={worldId}
         sourceType="location"
         sourceId={location.id}
+        accent={accent}
         canEdit={canEdit}
       />
 
-      <div className={styles.detailsFooter}>
+      <ItemFooter
+        onEdit={canEdit ? onEdit : undefined}
+        menu={[
+          {
+            label: 'Скопіювати /tp сюди',
+            icon: <ContentCopyIcon fontSize="small" />,
+            onClick: () => copyTp(location.x, location.y, location.z, 'Скопійовано'),
+          },
+          ...(portalTarget
+            ? [
+                {
+                  label: `${portalTarget.label}: ${portalTarget.coords.x} ${portalTarget.coords.y} ${portalTarget.coords.z}`,
+                  icon: <ContentCopyIcon fontSize="small" />,
+                  onClick: () =>
+                    copyTp(
+                      portalTarget.coords.x,
+                      portalTarget.coords.y,
+                      portalTarget.coords.z,
+                      `${portalTarget.label} /tp`,
+                      portalTarget.dim,
+                    ),
+                },
+              ]
+            : []),
+          ...(canAddPhoto && shots.length > 0
+            ? [
+                {
+                  label: 'Додати фото',
+                  icon: <AddPhotoIcon fontSize="small" />,
+                  onClick: pickPhoto,
+                  disabled: isUploading,
+                },
+              ]
+            : []),
+          ...(canEdit && activeShot
+            ? [
+                {
+                  label: 'Видалити це фото',
+                  icon: <DeleteOutlinedIcon fontSize="small" />,
+                  onClick: () => setConfirmShotId(activeShot.id),
+                },
+              ]
+            : []),
+          ...(canEdit
+            ? [
+                {
+                  label: 'Видалити локацію',
+                  icon: <DeleteOutlinedIcon fontSize="small" />,
+                  onClick: onDelete,
+                  danger: true,
+                },
+              ]
+            : []),
+        ]}
+      >
+        {canAddPhoto && (shots.length === 0 || isUploading) && (
+          <button type="button" className={ui.quiet} disabled={isUploading} onClick={pickPhoto}>
+            <AddPhotoIcon fontSize="small" />
+            {isUploading ? 'Завантаження…' : 'Додати фото'}
+          </button>
+        )}
+      </ItemFooter>
+      {canEdit && (
         <input
           ref={fileInputRef}
           type="file"
           accept="image/*"
           hidden
+          aria-label="Нове фото локації"
           onChange={(e) => handleUpload(e.target.files?.[0])}
         />
-        {canEdit && (
-          <>
-            {shots.length < maxShots && (
-              <Button
-                variant="contained"
-                size="small"
-                disabled={isUploading || uploading}
-                startIcon={<AddPhotoAlternateOutlinedIcon />}
-                onClick={() => fileInputRef.current?.click()}
-              >
-                {isUploading || uploading
-                  ? 'Завантаження…'
-                  : shots.length > 0
-                    ? `Додати фото (${shots.length}/${maxShots})`
-                    : 'Додати фото'}
-              </Button>
-            )}
-            {activeShot &&
-              (confirmShotId === activeShot.id ? (
-                <Button
-                  size="small"
-                  color="error"
-                  variant="outlined"
-                  disabled={isUploading || uploading}
-                  onClick={() => {
-                    setConfirmShotId(null)
-                    onDeleteShot(activeShot)
-                  }}
-                >
-                  Підтвердити видалення
-                </Button>
-              ) : (
-                <IconButton
-                  className={styles.actionBtn}
-                  aria-label="Видалити фото"
-                  disabled={isUploading || uploading}
-                  onClick={() => setConfirmShotId(activeShot.id)}
-                >
-                  <DeleteOutlinedIcon fontSize="small" />
-                </IconButton>
-              ))}
-          </>
-        )}
-        <div className={styles.locSpacer} />
-        {canEdit && (
-          <>
-            <IconButton
-              className={styles.actionBtn}
-              aria-label="Редагувати локацію"
-              onClick={onEdit}
-            >
-              <EditOutlinedIcon fontSize="small" />
-            </IconButton>
-            <IconButton
-              className={styles.actionBtn}
-              aria-label="Видалити локацію"
-              onClick={onDelete}
-            >
-              <DeleteOutlinedIcon fontSize="small" />
-            </IconButton>
-          </>
-        )}
-      </div>
+      )}
     </div>
   )
 }

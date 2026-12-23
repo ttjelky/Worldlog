@@ -205,21 +205,13 @@
 }
 
 .miniCardGreen {
-  --mini-accent: var(--stage-green);
-  background: color-mix(in srgb, var(--stage-green) 11%, #ffffff);
+  --mini-accent: var(--stage-red);
+  background: var(--stage-card);
 }
 
 .miniCardRed {
   --mini-accent: var(--stage-red);
-  background: color-mix(in srgb, var(--stage-red) 10%, #ffffff);
-}
-
-.stage[data-stage-dark='true'] .miniCardGreen {
-  background: color-mix(in srgb, var(--stage-green) 14%, #26292e);
-}
-
-.stage[data-stage-dark='true'] .miniCardRed {
-  background: color-mix(in srgb, var(--stage-red) 14%, #26292e);
+  background: var(--stage-card);
 }
 
 .miniCardHead {
@@ -269,7 +261,7 @@
 .miniTile {
   height: 22px;
   border-radius: 7px;
-  background: color-mix(in srgb, var(--mini-accent) 16%, transparent);
+  background: var(--stage-tile);
 }
 
 /* ---------- Biome Grid ---------- */
@@ -380,15 +372,15 @@
 }
 
 .previewCardGreen {
-  background: var(--card-green);
+  background: var(--card-surface);
 }
 
 .previewCardRed {
-  background: color-mix(in srgb, var(--card-red) 20%, #ffffff);
+  background: var(--card-surface);
 }
 
 .previewDark .previewCardRed {
-  background: color-mix(in srgb, var(--card-red) 28%, #26292e);
+  background: var(--card-surface);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 
@@ -431,7 +423,7 @@
 }
 
 .optionTagline {
-  font-size: 11.5px;
+  font-size: 12.5px;
   line-height: 1.3;
   color: var(--ts-muted);
   display: -webkit-box;

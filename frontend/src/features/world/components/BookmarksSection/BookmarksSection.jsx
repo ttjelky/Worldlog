@@ -22,6 +22,7 @@ import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import { useExpandableCard } from '../shared/expandableCardContext'
 import SectionHeading, { SectionAddButton, SectionExpandButton } from '../shared/SectionHeading'
+import WindowHead from '../shared/WindowHead'
 import sharedStyles from '../shared/section.module.css'
 import RelationshipButton from '../shared/RelationshipButton'
 import { useUndo } from '../../../../shared/undo/undoContext'
@@ -141,56 +142,58 @@ export default function BookmarksSection({ worldId, accent, userRole }) {
 
   return (
     <div className={sharedStyles.card} style={{ '--accent': accent }}>
-      <div className={sharedStyles.sectionHeader}>
-        <SectionHeading
-          icon={<BookmarkBorderIcon fontSize="small" />}
-          title="Посилання"
-          count={bookmarks.length}
-        />
-        <div className={sharedStyles.sectionActions}>
-          {canEdit && <SectionAddButton label="Додати посилання" onClick={openNew} />}
-          <SectionExpandButton />
+      <WindowHead>
+        <div className={sharedStyles.sectionHeader}>
+          <SectionHeading
+            icon={<BookmarkBorderIcon fontSize="small" />}
+            title="Посилання"
+            count={bookmarks.length}
+          />
+          <div className={sharedStyles.sectionActions}>
+            {canEdit && <SectionAddButton label="Додати посилання" onClick={openNew} />}
+            <SectionExpandButton />
+          </div>
         </div>
-      </div>
 
-      {section.modal && (
-        <>
-          <div className={sharedStyles.searchWrap}>
-            <SearchIcon className={sharedStyles.searchIcon} aria-hidden="true" />
-            <input
-              type="search"
-              className={sharedStyles.wideSearch}
-              placeholder="Знайти посилання…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              aria-label="Пошук посилання"
-            />
-          </div>
-          <div className={styles.toolbarRow}>
-            <div className={styles.sortChips} role="group" aria-label="Сортування посилань">
-              {[
-                ['newest', 'Спочатку нові'],
-                ['domain', 'За доменом'],
-              ].map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={sort === value}
-                  className={`${styles.sortChip} ${sort === value ? styles.sortChipActive : ''}`}
-                  onClick={() => setSort(value)}
-                >
-                  {label}
-                </button>
-              ))}
+        {section.modal && (
+          <>
+            <div className={sharedStyles.searchWrap}>
+              <SearchIcon className={sharedStyles.searchIcon} aria-hidden="true" />
+              <input
+                type="search"
+                className={sharedStyles.wideSearch}
+                placeholder="Знайти посилання…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                aria-label="Пошук посилання"
+              />
             </div>
-          </div>
-        </>
-      )}
+            <div className={styles.toolbarRow}>
+              <div className={styles.sortChips} role="group" aria-label="Сортування посилань">
+                {[
+                  ['newest', 'Спочатку нові'],
+                  ['domain', 'За доменом'],
+                ].map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={sort === value}
+                    className={`${styles.sortChip} ${sort === value ? styles.sortChipActive : ''}`}
+                    onClick={() => setSort(value)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </>
+        )}
+      </WindowHead>
 
       <div
         className={`${sharedStyles.body} ${styles.bookmarkList} ${
           section.modal ? styles.bookmarkListFull : ''
-        } ${section.full ? styles.bookmarkListWide : ''}`}
+        } ${section.modal ? styles.bookmarkListWide : ''}`}
       >
         {visibleBookmarks.map((b) => {
           const domain = domainOf(b.url)

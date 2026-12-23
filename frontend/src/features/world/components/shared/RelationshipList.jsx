@@ -11,7 +11,6 @@ import {
   TextField,
 } from '@mui/material'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
-import LinkIcon from '@mui/icons-material/Link'
 import { Add as AddIcon } from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
@@ -155,26 +154,17 @@ export default function RelationshipList({
     label: r.label,
   }))
 
+  if (rows.length === 0 && !canEdit) return null
+
   const variantClass = variant === 'dialog' ? styles.dialogVariant : styles.cardVariant
 
   return (
     <div className={`${styles.relationships} ${variantClass}`}>
-      <div className={styles.sectionLabel}>
-        <LinkIcon fontSize="small" />
-        <span>Пов'язані об'єкти ({rows.length})</span>
-        {canEdit && (
-          <Button
-            size="small"
-            startIcon={<AddIcon />}
-            onClick={() => setAddOpen(true)}
-            className={styles.addBtn}
-          >
-            Додати зв'язок
-          </Button>
-        )}
-      </div>
-
-      {rows.length === 0 && <p className={sharedStyles.emptyMsg}>Немає пов'язаних об'єктів</p>}
+      {rows.length > 0 && (
+        <div className={styles.sectionLabel}>
+          <span>Пов'язані об'єкти</span>
+        </div>
+      )}
 
       <div className={styles.relList}>
         {rows.map((rel) => (
@@ -218,6 +208,17 @@ export default function RelationshipList({
           </div>
         ))}
       </div>
+
+      {canEdit && (
+        <Button
+          size="small"
+          startIcon={<AddIcon />}
+          onClick={() => setAddOpen(true)}
+          className={styles.addBtn}
+        >
+          Додати зв'язок
+        </Button>
+      )}
 
       {canEdit && (
         <Dialog

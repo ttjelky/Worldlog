@@ -34,7 +34,7 @@ function setup() {
       <QueryClientProvider client={qc}>
         <UndoProvider>
           <FeedbackProvider>
-            <ExpandableCard>
+            <ExpandableCard size="section" showExpandBtn={false}>
               <IdeasSection worldId="1" accent="#a33" userRole="owner" />
             </ExpandableCard>
           </FeedbackProvider>
@@ -44,11 +44,9 @@ function setup() {
   )
 }
 
-async function openFullscreen() {
+async function openSection() {
   fireEvent.click(screen.getByLabelText('Розгорнути картку'))
-  const dialog = await screen.findByRole('dialog')
-  fireEvent.click(within(dialog).getByLabelText('На весь екран'))
-  return dialog
+  return screen.findByRole('dialog')
 }
 
 describe('IdeasSection', () => {
@@ -76,8 +74,8 @@ describe('IdeasSection', () => {
     })
 
     setup()
-    const dialog = await openFullscreen()
-    const voteBtn = within(dialog).getAllByRole('button', { name: 'Голосувати за ідею' })[0]
+    const dialog = await openSection()
+    const voteBtn = await within(dialog).findByRole('button', { name: 'Голосувати за ідею' })
 
     fireEvent.click(voteBtn)
     await waitFor(() => {
@@ -91,48 +89,40 @@ describe('IdeasSection', () => {
     })
   })
 
-  it('status chips filter the list in fullscreen', async () => {
+  it('status filter narrows the list', async () => {
     setup()
-    const dialog = await openFullscreen()
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Відхилена' }))
+    const dialog = await openSection()
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Фільтри/ }))
+    fireEvent.change(within(dialog).getByLabelText('Статус'), { target: { value: 'rejected' } })
     await waitFor(() => {
       expect(within(dialog).queryByText('Портал')).toBeNull()
     })
-    expect(within(dialog).queryByText('Міст')).not.toBeNull()
+    expect(within(dialog).getAllByText('Міст').length).toBeGreaterThan(0)
   })
 
   it('sorts by votes in top mode', async () => {
     setup()
-    const dialog = await openFullscreen()
-    expect(
+    const dialog = await openSection()
+    await within(dialog).findAllByText('Портал')
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Фільтри/ }))
+    const order = () =>
       within(dialog)
-        .getAllByText(/^(Портал|Міст)$/)
-        .map((el) => el.textContent),
-    ).toEqual(['Портал', 'Міст'])
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Топ за голосами' }))
-    await waitFor(() => {
-      expect(
-        within(dialog)
-          .getAllByText(/^(Портал|Міст)$/)
-          .map((el) => el.textContent),
-      ).toEqual(['Міст', 'Портал'])
-    })
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Спочатку нові' }))
-    await waitFor(() => {
-      expect(
-        within(dialog)
-          .getAllByText(/^(Портал|Міст)$/)
-          .map((el) => el.textContent),
-      ).toEqual(['Портал', 'Міст'])
-    })
+        .getAllByRole('button', { name: /^(Портал|Міст)/ })
+        .map((el) => el.textContent.match(/^(Портал|Міст)/)[0])
+    // Обидві ідеї без дати, тож спочатку йде та, що першою прийшла
+    expect(order()).toEqual(['Портал', 'Міст'])
+    const sort = within(dialog).getByLabelText('Порядок')
+    fireEvent.change(sort, { target: { value: 'top' } })
+    expect(order()).toEqual(['Міст', 'Портал'])
+    fireEvent.change(sort, { target: { value: 'new' } })
+    expect(order()).toEqual(['Портал', 'Міст'])
   })
 
-  it('cycles status by clicking the badge', async () => {
+  it('changes status from the details', async () => {
     setup()
-    const dialog = await openFullscreen()
-    // Бейдж видно навіть для відкритої ідеї
-    const badge = within(dialog).getByRole('button', { name: /Статус: Відкрита/ })
-    fireEvent.click(badge)
+    const dialog = await openSection()
+    fireEvent.click(await within(dialog).findByRole('button', { name: 'Ще дії' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Прийняти ідею' }))
     await waitFor(() => {
       expect(api.patch).toHaveBeenCalledWith('/worlds/1/ideas/1/', { status: 'accepted' })
     })

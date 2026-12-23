@@ -10,11 +10,6 @@ export function usePendingPhotos() {
   const pendingPhotosRef = useRef(pendingPhotos)
   pendingPhotosRef.current = pendingPhotos
 
-  const clearPendingPhotos = () => {
-    pendingPhotosRef.current.forEach((p) => URL.revokeObjectURL(p.url))
-    setPendingPhotos([])
-  }
-
   useEffect(
     () => () => {
       pendingPhotosRef.current.forEach((p) => URL.revokeObjectURL(p.url))
@@ -67,5 +62,5 @@ export function usePendingPhotos() {
     })
   }
 
-  return { pendingPhotos, addPendingPhotos, removePendingPhoto, clearPendingPhotos }
+  return { pendingPhotos, addPendingPhotos, removePendingPhoto }
 }

@@ -6,6 +6,7 @@ import { HubOutlined as HubOutlinedIcon } from '../../../../shared/components/Pi
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import SectionHeading, { SectionExpandButton } from '../shared/SectionHeading'
+import WindowHead from '../shared/WindowHead'
 import sharedStyles from '../shared/section.module.css'
 import { useExpandableCard } from '../shared/expandableCardContext'
 import { useLocationViewer } from '../shared/locationViewerContext'
@@ -103,7 +104,7 @@ export default function RelationshipsSection({
             worldId={worldId}
             onOpen={handleOpenWiki}
             onOpenExternal={handleOpenExternal}
-            height={graphHeight ?? (section.full ? 640 : section.modal ? 560 : 340)}
+            height={graphHeight ?? (section.modal ? 600 : 340)}
             readOnly={readOnly}
           />
         </Suspense>
@@ -167,45 +168,48 @@ export default function RelationshipsSection({
 
   return (
     <div className={sharedStyles.card} style={{ '--accent': accent }}>
-      <div className={sharedStyles.sectionHeader}>
-        <SectionHeading icon={<HubOutlinedIcon fontSize="small" />} title="Звʼязки" />
-        <div className={sharedStyles.sectionActions}>
-          <div
-            style={{
-              display: 'inline-flex',
-              gap: 4,
-              background: 'var(--card-accent-soft)',
-              padding: 3,
-              borderRadius: 999,
-            }}
-          >
-            {[
-              ['graph', 'Граф'],
-              ['list', 'Список'],
-            ].map(([mode, label]) => (
-              <button
-                key={mode}
-                type="button"
-                aria-pressed={view === mode}
-                onClick={() => setInternalView(mode)}
-                style={{
-                  border: 'none',
-                  borderRadius: 999,
-                  padding: '5px 12px',
-                  fontSize: 12,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  background: view === mode ? 'var(--accent)' : 'transparent',
-                  color: view === mode ? '#ffffff' : 'var(--card-ink)',
-                }}
-              >
-                {label}
-              </button>
-            ))}
+      <WindowHead>
+        <div className={sharedStyles.sectionHeader}>
+          <SectionHeading icon={<HubOutlinedIcon fontSize="small" />} title="Звʼязки" />
+          <div className={sharedStyles.sectionActions}>
+            <div
+              style={{
+                display: 'inline-flex',
+                gap: 4,
+                background: 'var(--card-accent-soft)',
+                padding: 3,
+                borderRadius: 999,
+              }}
+            >
+              {[
+                ['graph', 'Граф'],
+                ['list', 'Список'],
+              ].map(([mode, label]) => (
+                <button
+                  key={mode}
+                  type="button"
+                  aria-pressed={view === mode}
+                  onClick={() => setInternalView(mode)}
+                  style={{
+                    border: 'none',
+                    borderRadius: 999,
+                    padding: '5px 12px',
+                    fontSize: 12,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    background: view === mode ? 'var(--accent)' : 'transparent',
+                    color: view === mode ? '#ffffff' : 'var(--card-ink)',
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <SectionExpandButton />
           </div>
-          <SectionExpandButton />
         </div>
-      </div>
+      </WindowHead>
+
       {body}
     </div>
   )

@@ -145,4 +145,48 @@ describe('TodosSection', () => {
       })
     })
   })
+
+  it('counts every todo, including those inside projects', async () => {
+    api.get.mockImplementation((url) =>
+      Promise.resolve({
+        data: url.includes('/todos/')
+          ? [...todos, { ...todos[0], id: 9, project: 4, title: 'Дах вежі', is_done: true }]
+          : [],
+      }),
+    )
+    setup()
+    fireEvent.click(await screen.findByRole('button', { name: 'Виконані (2)' }))
+    expect(screen.getByText('Дах вежі')).toBeTruthy()
+    expect(screen.getByText('2/3')).toBeTruthy()
+  })
+
+  it('edits a todo in the shared form', async () => {
+    api.patch.mockResolvedValue({ data: { id: 1 } })
+    setup()
+    await screen.findByText('Побудувати базу')
+    fireEvent.click(screen.getAllByRole('button', { name: 'Редагувати задачу' })[0])
+    fireEvent.change(await screen.findByLabelText('Назва задачі'), { target: { value: 'База 2' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Зберегти' }))
+    await waitFor(() =>
+      expect(api.patch).toHaveBeenCalledWith(
+        '/worlds/1/todos/1/',
+        expect.objectContaining({ title: 'База 2', priority: 'medium' }),
+      ),
+    )
+  })
+
+  it('does not toggle a todo when a click lands between the row buttons', async () => {
+    setup()
+    const [edit] = await screen.findAllByRole('button', { name: 'Редагувати задачу' })
+    fireEvent.click(edit.parentElement.parentElement)
+    expect(api.patch).not.toHaveBeenCalled()
+  })
+
+  it('keeps finished todos folded until asked', async () => {
+    setup()
+    await screen.findByText('Побудувати базу')
+    expect(screen.queryByText('Знайти діаманти')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Виконані (1)' }))
+    expect(screen.getByText('Знайти діаманти')).toBeTruthy()
+  })
 })

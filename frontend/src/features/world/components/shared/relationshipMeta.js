@@ -3,7 +3,7 @@ export const entityTypeLabels = {
   location: 'Локація',
   wiki_page: 'Wiki-сторінка',
   project: 'Проєкт',
-  todo: 'Завдання',
+  todo: 'Задача',
   event: 'Подія',
   note: 'Нотатка',
   bookmark: 'Закладка',

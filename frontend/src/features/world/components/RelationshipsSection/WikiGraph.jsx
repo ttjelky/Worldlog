@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
-import { plural } from '../../../../shared/utils/plural'
 import WikiGraphControls from './WikiGraphControls'
 import { ZOOM_MAX, ZOOM_MIN } from './wikiGraphRender'
 import { useGraphPointer } from './useGraphPointer'
@@ -212,9 +211,6 @@ export default function WikiGraph({ worldId, onOpen, onOpenExternal, height, rea
             <span className={styles.legendItem}>
               <i className={styles.legendDotExt} aria-hidden="true" />
               Елемент світу
-            </span>
-            <span className={styles.legendCount}>
-              {nodeCount} {plural(nodeCount, ['вузол', 'вузли', 'вузлів'])}
             </span>
           </div>
           <svg ref={svgRef} className={styles.svg} role="group" aria-label="Граф зв'язків світу" />

@@ -16,7 +16,6 @@ import { CurrentWorld, CurrentWorldSkeleton, FirstWorld } from './components/Cur
 import NewWorldTile from './components/NewWorldTile'
 import WorldsToolbar from './components/WorldsToolbar'
 import WorldForm from './components/WorldForm'
-import { emptyWorld } from './components/worldFormState'
 import { pickCurrentWorld, selectWorlds } from './worldsList'
 
 // Поки світів кілька, їх видно всі одразу і шукати нічого
@@ -134,13 +133,13 @@ export default function WorldsPage() {
 
       {!isLoading && !isError && <AccessRequests />}
 
-      <WorldForm
-        open={formOpen}
-        onClose={() => !createWorld.isPending && setFormOpen(false)}
-        initial={emptyWorld}
-        submitting={createWorld.isPending}
-        onSubmit={createWorld.mutate}
-      />
+      {formOpen && (
+        <WorldForm
+          onClose={() => setFormOpen(false)}
+          submitting={createWorld.isPending}
+          onSubmit={createWorld.mutate}
+        />
+      )}
     </AppPage>
   )
 }

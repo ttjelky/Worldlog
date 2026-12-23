@@ -1,1340 +1,198 @@
-/* Ширина модалки історії: між wide і extraWide */
-:global(.wl-history-modal.wl-history-modal) {
-  --expanded-w: min(960px, calc(100vw - 48px));
-  --expanded-h: min(640px, calc(100vh - 48px));
-}
+/* ---------- Дошка ---------- */
 
-.timeline {
-  position: relative;
-  padding-left: 2px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.timelineFull {
-  max-height: none;
-}
-
-/* ---- Тулбар розгорнутої історії ---- */
-.toolbarWrap {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-/* Компактна смужка статистики (4 рівні тональні плитки) */
-.statsGrid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.statTile {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
-  border-radius: 16px;
-  background: var(--card-tile);
-  min-width: 0;
-}
-
-.statIconBox {
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  background: var(--card-accent-soft);
-  color: var(--accent);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-:global([data-theme='dark']) .statIconBox {
-  color: color-mix(in srgb, var(--accent) 55%, #ffffff);
-}
-
-.statIcon {
-  width: 16px !important;
-  height: 16px !important;
-}
-
-.statCopy {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  min-width: 0;
-  flex-wrap: wrap;
-}
-
-.statValue {
-  font-weight: 800;
-  font-size: 18px;
-  color: var(--card-ink);
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
-.statLabel {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--card-muted);
-  white-space: nowrap;
-}
-
-/* Ряд керування: перемикач розділів зліва + фільтри/дії справа */
-.controlsBar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.segmentGroup {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px;
-  border-radius: 999px;
-  background: var(--card-tile);
-}
-
-.segmentBtn {
-  border: none;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--card-muted);
-  font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  padding: 6px 14px;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
-}
-
-.segmentBtn:hover {
-  color: var(--card-ink);
-}
-
-.segmentBtnActive {
-  background: var(--accent);
-  color: var(--card-on-accent);
-}
-
-.segmentBtnActive:hover {
-  color: var(--card-on-accent);
-}
-
-.controlActions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.controlPill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 34px;
-  padding: 0 13px;
-  border: none;
-  border-radius: 999px;
-  background: var(--card-tile);
-  color: var(--card-ink);
-  font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
-}
-
-.controlPill:hover {
-  background: var(--card-tile-hover);
-}
-
-.controlPillActive {
-  background: var(--accent);
-  color: var(--card-on-accent);
-}
-
-.controlPillActive:hover {
-  background: var(--accent);
-  color: var(--card-on-accent);
-}
-
-.controlPillAccent {
-  background: var(--card-accent-soft);
-  color: var(--accent);
-}
-
-:global([data-theme='dark']) .controlPillAccent {
-  color: color-mix(in srgb, var(--accent) 50%, #ffffff);
-}
-
-.controlPillAccent:hover {
-  background: var(--card-accent-soft-hover);
-}
-
-.controlIcon {
-  width: 15px !important;
-  height: 15px !important;
-  flex-shrink: 0;
-}
-
-/* Пошук + чіпи типів подій */
-.searchFilterRow {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.searchFilterRow .rowSearch {
-  width: 100%;
-  margin-bottom: 0;
-}
-
-.typeChips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.typeChip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border: none;
-  border-radius: 999px;
-  padding: 6px 12px;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--card-muted);
-  background: var(--card-tile);
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
-}
-
-.typeChip:hover {
-  background: var(--card-tile-hover);
-  color: var(--card-ink);
-}
-
-.typeChipActive {
-  background: var(--accent);
-  color: var(--card-on-accent);
-}
-
-.typeChipActive:hover {
-  background: var(--accent);
-  color: var(--card-on-accent);
-}
-
-.typeChipDot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.countNote {
-  margin: 0;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--card-muted);
-}
-
-/* Порожній стан літопису */
-.emptyCard {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  gap: 8px;
-  padding: 36px 24px;
-  border-radius: 22px;
-  background: var(--card-tile);
-}
-
-.emptyIconWrap {
-  width: 48px;
-  height: 48px;
-  border-radius: 16px;
-  background: var(--card-accent-soft);
-  color: var(--accent);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 4px;
-}
-
-:global([data-theme='dark']) .emptyIconWrap {
-  color: color-mix(in srgb, var(--accent) 55%, #ffffff);
-}
-
-.emptyTitle {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--card-ink);
-}
-
-.emptyDesc {
-  margin: 0;
-  font-size: 13.5px;
-  line-height: 1.5;
-  color: var(--card-muted);
-  max-width: 44ch;
-}
-
-.emptyActions {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 10px;
-}
-
-.emptyPrimaryBtn {
-  background: var(--accent) !important;
-  color: var(--card-on-accent) !important;
-  border-radius: 999px !important;
-  text-transform: none !important;
-  font-family: inherit !important;
-  font-size: 13px !important;
-  font-weight: 600 !important;
-  padding: 6px 16px !important;
-  box-shadow: none !important;
-}
-
-.emptyPrimaryBtn:hover {
-  filter: brightness(0.92);
-}
-
-/* Банер створення першого розділу, коли події вже є */
-.epochBanner {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 12px 16px;
-  border-radius: 16px;
-  background: var(--card-tile);
-}
-
-.epochBannerText {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--card-muted);
-}
-
-/* Повноекранний режим: розділ на всю ширину, події змійкою */
-.timelineWide {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 22px 16px;
-  align-content: start;
-  align-items: start;
-}
-
-.timelineWide > :not(.epochBlock) {
-  grid-column: 1 / -1;
-}
-
-.timelineWide .epochBlock {
-  min-width: 0;
-}
-
-@media (max-width: 900px) {
-  .timelineWide {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* ---- Розділи ---- */
-.epochBlock {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  container-type: inline-size;
-}
-
-.epochHeader {
-  background: transparent;
-  border: none;
-  border-radius: 0;
-  padding: 8px 0 10px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-}
-
-.chapterKicker {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  width: 100%;
-  margin-bottom: 4px;
-  font-size: 13px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--card-muted);
-}
-
-.chapterKicker::before,
-.chapterKicker::after {
-  content: '';
-  height: 1px;
-  width: min(120px, 18vw);
-  flex-shrink: 0;
-  background: var(--card-border-strong);
-}
-
-/* Події поза розділами — тонкий розділювач */
-.noneDivider {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 4px 0 2px;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--card-muted);
-}
-
-.noneDivider::before,
-.noneDivider::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: var(--card-border);
-}
-
-.epochTopRow {
-  display: contents;
-}
-
-.epochTitleRow {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  flex-wrap: wrap;
-  min-width: 0;
-}
-
-.epochName {
-  font-weight: 800;
-  font-size: clamp(22px, 3.2vw, 30px);
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-  color: var(--card-ink);
-}
-
-.epochHeaderActions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-  margin-left: auto;
-  margin-right: auto;
-  margin-top: 10px;
-}
-
-.epochCloseBtn {
-  color: var(--card-ink) !important;
-  border: none !important;
-  border-radius: 999px !important;
-  text-transform: none !important;
-  font-family: inherit !important;
-  font-size: 12px !important;
-  font-weight: 600 !important;
-  padding: 4px 12px !important;
-  background: var(--card-tile) !important;
-}
-
-.epochCloseBtn:hover {
-  background: var(--card-tile-hover) !important;
-}
-
-.epochDeleteBtn {
-  color: var(--card-muted) !important;
-}
-
-.epochDeleteBtn:hover {
-  background: var(--card-tile) !important;
-  color: var(--card-ink) !important;
-}
-
-.epochMeta {
-  font-size: 12.5px;
-  color: var(--card-muted);
-  margin-top: 6px;
-  display: flex;
-  justify-content: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.epochDesc {
+.anchor {
+  margin: 0 0 10px;
   font-size: 13.5px;
   color: var(--card-muted);
-  margin: 6px 0 0;
-  text-align: center;
-  max-width: 62ch;
 }
 
-.epochBtn {
-  color: var(--accent) !important;
-  background: var(--card-accent-soft) !important;
-  border-radius: 999px !important;
-  text-transform: none !important;
-  font-family: inherit !important;
-  font-size: 13px !important;
-  font-weight: 600 !important;
-  padding: 6px 16px !important;
-}
-
-:global([data-theme='dark']) .epochBtn {
-  color: color-mix(in srgb, var(--accent) 50%, #ffffff) !important;
-}
-
-.epochBtn:hover {
-  background: var(--card-accent-soft-hover) !important;
-}
-
-.epochEmptyState {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 8px;
-  padding: 18px 20px;
-  border-radius: 16px;
-  background: var(--card-tile);
-}
-
-.epochBlock > .epochEmptyText {
-  text-align: center;
-}
-
-.epochEmptyText {
-  margin: 0;
-  font-size: 13px;
-  color: var(--card-muted);
-}
-
-.epochEmptyBtn {
-  color: var(--accent) !important;
-  background: var(--card-accent-soft) !important;
-  border-radius: 999px !important;
-  text-transform: none !important;
-  font-family: inherit !important;
-  font-size: 12.5px !important;
-  font-weight: 600 !important;
-  padding: 5px 14px !important;
-}
-
-:global([data-theme='dark']) .epochEmptyBtn {
-  color: color-mix(in srgb, var(--accent) 50%, #ffffff) !important;
-}
-
-.epochEmptyBtn:hover {
-  background: var(--card-accent-soft-hover) !important;
-}
-
-.epochTimeline {
-  position: relative;
-  padding-left: 46px;
-}
-
-/* Літопис у широкому режимі: події чергуються ліворуч/праворуч від центрального хребта */
-.timelineWide .epochTimeline {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr);
-  gap: 0 16px;
-  padding-left: 0;
-}
-
-.timelineWide .event {
-  display: grid;
-  grid-template-columns: subgrid;
-  grid-column: 1 / -1;
-  padding-bottom: 0;
-  min-width: 0;
-}
-
-.timelineWide .eventTrack {
-  position: relative;
-  grid-column: 2;
-  grid-row: 1;
-  width: auto;
-  bottom: auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.timelineWide .event:nth-child(odd) .eventCardWrap {
-  grid-column: 1;
-  grid-row: 1;
-}
-
-.timelineWide .event:nth-child(even) .eventCardWrap {
-  grid-column: 3;
-  grid-row: 1;
-}
-
-.timelineWide .eventCardWrap {
-  margin-left: 0;
-}
-
-.timelineWide .eventTrack .node {
-  margin-top: 14px;
-}
-
-.timelineWide .nodeImportant {
-  margin-top: 11px;
-}
-
-.timelineWide .rail {
-  top: 0;
-}
-
-.timelineWide .event:first-child .rail {
-  top: 26px;
-}
-
-.timelineWide .event:last-child .rail {
-  bottom: auto;
-  height: 30px;
-}
-
-.timelineWide .event:first-child:last-child .rail {
-  display: none;
-}
-
-.timelineWide .eventCard {
-  margin-bottom: 14px;
-}
-
-@container (min-width: 601px) {
-  .timelineWide .event:nth-child(odd) .eventHeader {
-    flex-direction: row-reverse;
-  }
-
-  .timelineWide .event:nth-child(odd) .eventLeft {
-    text-align: right;
-  }
-
-  .timelineWide .event:nth-child(odd) .eventMeta {
-    justify-content: flex-end;
-  }
-
-  .timelineWide .event:nth-child(odd) .eventExtras {
-    flex-direction: row-reverse;
-  }
-
-  .timelineWide .event:nth-child(odd) .eventDesc {
-    text-align: right;
-  }
-}
-
-@container (max-width: 600px) {
-  .timelineWide .epochTimeline {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .timelineWide .event {
-    display: flex;
-  }
-
-  .timelineWide .eventTrack {
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    width: 40px;
-  }
-
-  .timelineWide .eventCardWrap {
-    margin-left: 52px;
-  }
-
-  .timelineWide .epochName {
-    font-size: 20px;
-  }
-}
-
-/* ---- Події ---- */
-.event {
-  position: relative;
-  display: flex;
-  padding-bottom: 16px;
-}
-
-.eventTrack {
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 40px;
-}
-
-.rail {
-  position: absolute;
-  left: 50%;
-  top: 44px;
-  bottom: 0;
-  width: 3px;
-  transform: translateX(-50%);
-  background: var(--card-border-strong);
-  border-radius: 999px;
-  z-index: 1;
-}
-
-.eventLast .rail {
-  display: none;
-}
-
-/* Вузол-віха: іконка типу на кольорі події */
-.node {
-  position: relative;
-  width: 30px;
-  height: 30px;
+.date {
   flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--type-color, #9aa0a6);
-  margin-top: 10px;
-  z-index: 2;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  box-shadow: 0 0 0 4px var(--card-bg);
-}
-
-.nodeIcon {
-  width: 16px !important;
-  height: 16px !important;
-  color: #ffffff;
-}
-
-.nodeImportant {
   width: 36px;
-  height: 36px;
-  margin-top: 7px;
-  box-shadow:
-    0 0 0 4px var(--card-bg),
-    0 0 14px color-mix(in srgb, var(--type-color, #e8855a) 55%, transparent);
-}
-
-.nodeImportant .nodeIcon {
-  width: 18px !important;
-  height: 18px !important;
-}
-
-.eventCardWrap {
-  flex: 1;
-  min-width: 0;
-  margin-left: 52px;
-}
-
-.eventCard {
-  border-radius: 20px;
-  padding: 14px 16px;
-  background: var(--card-tile);
-  border: 1px solid var(--card-border);
-}
-
-.eventCardImportant {
-  background: var(--card-tile-strong);
-  border-color: var(--card-border-strong);
-}
-
-/* Скелетони, доки їде список подій */
-.skeletonList {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.skeletonCard {
-  height: 108px;
-  border-radius: 20px;
-  background: linear-gradient(
-    90deg,
-    var(--card-tile) 25%,
-    var(--card-tile-hover) 50%,
-    var(--card-tile) 75%
-  );
-  background-size: 400px 100%;
-  animation: historyShimmer 1.5s ease-in-out infinite;
-}
-
-@keyframes historyShimmer {
-  0% {
-    background-position: -200px 0;
-  }
-  100% {
-    background-position: 200px 0;
-  }
-}
-
-/* ---- Міні-обкладинка згорнутої картки: якір розділу + свіжі рядки ---- */
-.miniCover {
-  display: flex;
-  flex-direction: column;
-}
-
-.miniList {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 8px;
-}
-
-.miniRow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 12px;
-  border-radius: 14px;
-  background: var(--card-tile);
-  min-width: 0;
-  transition: background 0.15s ease;
-}
-
-.miniRow:hover {
-  background: var(--card-tile-hover);
-}
-
-.miniDot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.miniDate {
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
-  color: var(--card-muted);
-}
-
-.miniTitle {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--card-ink);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .skeletonCard {
-    animation: none;
-  }
-}
-
-.eventHeader {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.eventLeft {
-  min-width: 0;
-  flex: 1;
-}
-
-/* Блок дати запису літопису */
-.dateBlock {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 52px;
-  padding-top: 2px;
-  flex-shrink: 0;
 }
 
 .dateDay {
-  font-size: 24px;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.02em;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
   color: var(--card-ink);
 }
 
 .dateMonth {
-  margin-top: 2px;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--card-muted);
-}
-
-.dateGameDay {
-  margin-top: 4px;
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-  color: var(--card-subtle);
-}
-
-.eventMeta {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.importantPill {
-  font-size: 11px;
-  font-weight: 700;
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: color-mix(in srgb, #e8855a 20%, transparent);
-  color: #b44b1e;
-}
-
-:global([data-theme='dark']) .importantPill {
-  background: color-mix(in srgb, #e8855a 28%, transparent);
-  color: #ffb899;
-}
-
-.eventTitle {
-  font-family: inherit;
-  font-weight: 700;
-  font-size: 17px;
-  letter-spacing: -0.015em;
-  color: var(--card-ink);
-  line-height: 1.25;
-  flex: 1;
-  min-width: 0;
-  margin-top: 4px;
-}
-
-/* Книжковий орнамент-розділювач між заголовком і текстом */
-.rule {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 8px 0 2px;
-  color: var(--card-subtle);
-  font-size: 12px;
-  line-height: 1;
-}
-
-.rule::before,
-.rule::after {
-  content: '';
-  height: 1px;
-  flex: 1;
-  background: var(--card-border);
-}
-
-.eventDesc {
-  font-size: 13.5px;
-  line-height: 1.55;
-  color: var(--card-muted);
-  margin: 6px 0 0;
-}
-
-.eventExtras {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 10px;
-}
-
-.eventExtras :global(.MuiIconButton-root) {
-  color: var(--card-muted);
-  padding: 4px;
-}
-
-.eventExtras :global(.MuiIconButton-root:hover) {
-  background: var(--card-tile-hover);
-  color: var(--card-ink);
-}
-
-/* Фото-ілюстрація запису на всю ширину */
-.heroPhotoBtn {
-  display: block;
-  width: 100%;
-  margin-top: 10px;
-  padding: 0;
-  border: none;
-  border-radius: 14px;
-  overflow: hidden;
-  background: none;
-  cursor: zoom-in;
-  line-height: 0;
-}
-
-.heroPhoto {
-  width: 100%;
-  max-height: 120px;
-  aspect-ratio: 21 / 9;
-  object-fit: cover;
-  display: block;
-}
-
-/* Учасники — кружечки з ініціалами */
-.personBadge {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  background: var(--card-accent-soft);
-  color: var(--card-ink);
   font-size: 13px;
-  font-weight: 800;
-}
-
-.addPhotoBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 11px;
-  border-radius: 999px;
-  border: none;
-  background: var(--card-accent-soft);
-  color: var(--card-ink);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-
-.addPhotoBtn:hover {
-  background: var(--card-accent-soft-hover);
-}
-
-.addPhotoIcon {
-  width: 15px !important;
-  height: 15px !important;
-}
-
-.coordsPill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--card-muted);
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--card-tile-hover);
-  border: 1px solid var(--card-border);
-  cursor: pointer;
-  transition: color 0.15s ease, border-color 0.15s ease;
-}
-
-.coordsPill:hover {
-  color: var(--card-ink);
-  border-color: var(--card-border-strong);
-}
-
-.photoRemovedHint {
-  margin: 4px 0 0;
-  font-size: 12px;
-  font-weight: 500;
+  line-height: 1.3;
   color: var(--card-muted);
 }
 
-.participants {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 9px;
-}
-
-.participantChip {
-  font-size: 11px !important;
-  height: 24px !important;
-  background: var(--card-accent-soft) !important;
-  color: var(--card-ink) !important;
-  border: none !important;
-}
-
-.participantChip :global(.MuiChip-label) {
-  padding: 0 8px;
-}
-
-.participantChip :global(.MuiChip-deleteIcon) {
-  color: var(--card-muted);
-}
-
-.rowActions {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+.rowPhoto {
   flex-shrink: 0;
-  margin-left: 2px;
-}
-
-.rowActions :global(.MuiIconButton-root) {
-  color: var(--card-muted);
-  padding: 6px;
-  border-radius: 10px;
-}
-
-.rowActions :global(.MuiIconButton-root:hover) {
-  background: var(--card-tile-hover);
-  color: var(--card-ink);
-}
-
-/* ---- Форма ---- */
-.coordRow {
-  display: flex;
-  gap: 10px;
-}
-
-.coordField {
-  flex: 1;
-}
-
-/* ---------- Форма: заголовок + кнопка фото в один ряд ---------- */
-
-.titleRow {
-  display: flex;
-  gap: 12px;
-  align-items: stretch;
-}
-
-.titleField {
-  flex: 1;
-  min-width: 0;
-}
-
-.titleRow :global(.MuiButton-root) {
-  flex-shrink: 0;
-  white-space: nowrap;
-  height: auto;
-  border: none;
-  border-radius: 999px;
-  padding: 0 20px;
-  background: color-mix(in srgb, var(--accent, #6f42c6) 12%, transparent);
-  color: var(--accent, #6f42c6);
-  font-family: inherit;
-  font-weight: 600;
-  font-size: 14px;
-  text-transform: none;
-  box-shadow: none;
-  transition: background 150ms linear;
-}
-
-.titleRow :global(.MuiButton-root:hover) {
-  background: color-mix(in srgb, var(--accent, #6f42c6) 20%, transparent);
-  box-shadow: none;
-}
-
-.pendingPhoto {
-  position: relative;
-  display: inline-block;
-  width: max-content;
-}
-
-.pendingPhoto img {
-  width: 120px;
-  height: 84px;
-  object-fit: cover;
-  border-radius: 10px;
-}
-
-.pendingPhoto :global(.MuiIconButton-root) {
-  position: absolute;
-  top: -8px;
-  right: -8px;
-  background: #1d1a22;
-  color: #ffffff;
-}
-
-/* ---------- Форма: важливість + учасники в один ряд ---------- */
-
-.metaRow {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.importantBtn {
-  flex-shrink: 0;
-  white-space: nowrap;
-  height: 58px;
-  border: none;
+  width: 72px;
+  height: 48px;
   border-radius: 12px;
-  padding: 0 20px;
-  background: color-mix(in srgb, var(--accent, #6f42c6) 12%, transparent);
-  color: var(--accent, #6f42c6);
-  font-family: inherit;
-  font-weight: 600;
-  font-size: 14px;
-  text-transform: none;
-  box-shadow: none;
-  transition:
-    background 150ms linear,
-    color 0.15s ease,
-    border-radius 0.25s ease-out;
+  object-fit: cover;
 }
 
-.importantBtn:hover {
-  background: color-mix(in srgb, var(--accent, #6f42c6) 20%, transparent);
-  box-shadow: none;
+.important {
+  display: inline-flex;
+  flex-shrink: 0;
+  margin-left: 6px;
+  vertical-align: -0.12em;
+  color: #9a5b00;
 }
 
-.importantBtnActive {
-  border-radius: 30px;
-  background: var(--accent, #6f42c6);
-  color: #ffffff;
+:global([data-theme='dark']) .important {
+  color: #ffce73;
 }
 
-.importantBtnActive:hover {
-  filter: brightness(0.92);
-  background: var(--accent, #6f42c6);
+/* ---------- Вікно історії ---------- */
+
+.stats {
+  margin: 8px 0 0;
+  font-size: 13.5px;
+  color: var(--card-muted);
 }
 
-.participantSelect {
-  flex: 1;
-  min-width: 180px;
-}
-
-.aiButton {
-  align-self: flex-start;
-  border-radius: 999px !important;
-  text-transform: none !important;
-  opacity: 0.75;
-}
-
-/* ---- Лайтбокс ---- */
-.heroPhotoFull {
-  width: auto;
-  max-width: 100%;
-  height: auto;
-  max-height: min(70vh, 760px);
-  object-fit: contain;
-  border-radius: 18px;
-  display: block;
-}
-
-.photoModal.photoModal {
-  top: 50% !important;
-  left: 50% !important;
-  width: auto !important;
-  height: auto !important;
-  max-width: min(920px, calc(100vw - 48px)) !important;
-  max-height: calc(100vh - 48px) !important;
-  transform: translate(-50%, -50%);
-  animation: none;
-}
-
-/* ---- Мобільна адаптивність ---- */
-@media (max-width: 760px) {
-  .statsGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .epochTimeline {
-    padding-left: 28px;
-  }
-
-  .eventCardWrap {
-    margin-left: 48px;
-  }
-
-  .timelineWide .epochTimeline {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .timelineWide .event {
-    display: flex;
-  }
-
-  .timelineWide .eventTrack {
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    width: 40px;
-  }
-
-  .timelineWide .eventCardWrap {
-    margin-left: 52px;
-  }
-
-  .epochEmptyState {
-    margin-left: 0;
-    padding: 14px;
-  }
-
-  .epochCloseBtn {
-    align-self: flex-start;
-  }
-
-  .dateBlock {
-    min-width: 44px;
-  }
-
-  .dateDay {
-    font-size: 22px;
-  }
-}
-
-/* ---------- Діалог: ряди форми в стовпчик на вузьких екранах ---------- */
-@media (max-width: 600px) {
-  .coordRow {
-    flex-direction: column;
-  }
-
-  .coordField {
-    min-width: 0;
-  }
-
-  .titleRow {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .titleRow :global(.MuiButton-root) {
-    min-height: 44px;
+@media (max-width: 768px) {
+  .importantFilter.importantFilter {
+    flex: 1 1 calc(50% - 4px);
     justify-content: center;
   }
+}
 
-  .metaRow {
-    flex-direction: column;
-    align-items: stretch;
-  }
+.importantFilter.importantFilter {
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 14px;
+}
 
-  .importantBtn {
-    height: auto;
-    min-height: 44px;
-    width: 100%;
-  }
+.epochHeader {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 10px 4px 8px 12px;
+}
 
-  .participantSelect {
-    min-width: 0;
-    width: 100%;
-  }
+.epochHeader:not(:first-child) {
+  margin-top: 12px;
+  border-top: 1px solid var(--card-border);
+  padding-top: 16px;
+}
+
+.epochCopy {
+  flex: 1;
+  min-width: 0;
+}
+
+.epochMeta {
+  font-size: 13px;
+  color: var(--card-muted);
+}
+
+.epochName {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  color: var(--card-ink);
+}
+
+.epochDesc {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--card-muted);
+}
+
+.epochDescShort {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.epochMenu {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--card-muted);
+  cursor: pointer;
+}
+
+.epochMenu:hover,
+.epochMenu[aria-expanded='true'] {
+  background: var(--card-tile-strong);
+  color: var(--card-ink);
+}
+
+.looseTitle {
+  margin: 12px 0 4px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--card-muted);
+}
+
+.kicker {
+  margin: 0 0 4px;
+  font-size: 13.5px;
+  color: var(--card-muted);
+}
+
+.photo {
+  display: block;
+  width: 100%;
+  max-height: 440px;
+  flex-shrink: 0;
+  border-radius: 18px;
+  object-fit: cover;
+}
+
+/* ---------- Фото у формі ---------- */
+
+.photoField {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.preview {
+  position: relative;
+  width: 144px;
+  height: 96px;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.preview img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.preview button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: rgba(13, 13, 15, 0.72);
+  color: #ffffff;
+  cursor: pointer;
 }

@@ -1,27 +1,31 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  Search as SearchIcon,
+  PushPin as PushPinIcon,
   StickyNote2Outlined as StickyNote2OutlinedIcon,
 } from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import SectionHeading, { SectionAddButton, SectionExpandButton } from '../shared/SectionHeading'
+import WindowHead from '../shared/WindowHead'
 import sharedStyles from '../shared/section.module.css'
 import { useExpandableCard } from '../shared/expandableCardContext'
 import { useUndo } from '../../../../shared/undo/undoContext'
 import { useFeedback } from '../../../../shared/feedback/feedbackContext'
 import { useLocations } from '../shared/locationData'
+import FilterBar, { FilterSelect } from '../shared/FilterBar'
+import ItemsView from '../shared/ItemsView'
+import { ListRow } from '../shared/SplitView'
+import { useItemPanel } from '../shared/useItemPanel'
 import styles from './NotesSection.module.css'
-import { empty, parseTags, cleanTitle } from './noteMeta'
-import NoteItemCard from './NoteItemCard'
-import NewNoteCard from './NewNoteCard'
+import { empty, parseTags, toForm } from './noteMeta'
+import NoteDetails from './NoteDetails'
+import NoteEditor from './NoteEditor'
+import NoteRow from './NoteRow'
 
 export default function NotesSection({ worldId, accent, userRole }) {
   const qc = useQueryClient()
-  const [editingId, setEditingId] = useState(null)
-  const [creating, setCreating] = useState(false)
-  const [form, setForm] = useState(empty)
+  const panel = useItemPanel({ empty, toForm })
   const [activeTag, setActiveTag] = useState(null)
   const [search, setSearch] = useState('')
   const section = useExpandableCard()
@@ -87,185 +91,121 @@ export default function NotesSection({ worldId, accent, userRole }) {
     onError: () => notify('Не вдалося створити сторінку Вікі'),
   })
 
-  const openNew = () => {
-    setEditingId(null)
-    setForm(empty)
-    setCreating(true)
-  }
-  const openEdit = (n) => {
-    setCreating(false)
-    setEditingId(n.id)
-    setForm({
-      title: n.title,
-      content: n.content || '',
-      tags: n.tags || '',
-      color: n.color || '',
-    })
-  }
-  // Скидання при закритті модалки будь-яким способом
-  // (фон, Escape): незбережені зміни відкидаються.
-  const discardEdit = () => setEditingId(null)
-  const discardCreate = () => {
-    setCreating(false)
-    setForm(empty)
-  }
-  // Збереження редагування лишає модалку відкритою — повертаємось до перегляду.
-  const saveEdit = () => {
-    const title = cleanTitle(form.title)
-    if (!title || mutation.isPending) return
-    mutation.mutate(
-      { id: editingId, payload: { ...form, title } },
-      { onSuccess: () => setEditingId(null) },
-    )
-  }
-  // Створення закриває модалку — нова нотатка лишається у списку.
-  const saveCreate = (close) => {
-    const title = cleanTitle(form.title)
-    if (!title || mutation.isPending) return
-    mutation.mutate({ id: null, payload: { ...form, title } }, { onSuccess: () => close() })
-  }
-
-  const [quickTitle, setQuickTitle] = useState('')
-  const submitQuickNote = (e) => {
-    e.preventDefault()
-    const title = cleanTitle(quickTitle)
-    if (!title || mutation.isPending) return
-    mutation.mutate(
-      { id: null, payload: { title, content: '', tags: activeTag || '', color: '' } },
-      { onSuccess: () => setQuickTitle('') },
-    )
+  const save = (id, payload, onDone) => {
+    if (mutation.isPending) return
+    mutation.mutate({ id, payload }, { onSuccess: (res) => onDone(res?.data?.id) })
   }
 
   const allTags = [...new Set(notes.flatMap((n) => parseTags(n.tags)))]
-  const filteredNotes = notes
+  const q = search.trim().toLowerCase()
+  const visibleNotes = notes
     .filter((n) => {
       if (activeTag && !parseTags(n.tags).includes(activeTag)) return false
-      const q = search.trim().toLowerCase()
-      if (section.modal && q) {
-        return `${n.title || ''} ${n.content || ''} ${n.tags || ''}`.toLowerCase().includes(q)
-      }
-      return true
+      return !q || `${n.title || ''} ${n.content || ''} ${n.tags || ''}`.toLowerCase().includes(q)
     })
     .sort((a, b) => (b.is_pinned ? 1 : 0) - (a.is_pinned ? 1 : 0))
 
   return (
     <div className={sharedStyles.card} style={{ '--accent': accent }}>
-      <div className={sharedStyles.sectionHeader}>
-        <SectionHeading
-          icon={<StickyNote2OutlinedIcon fontSize="small" />}
-          title="Нотатки"
-          count={notes.length}
-        />
-        <div className={sharedStyles.sectionActions}>
-          {canEdit && <SectionAddButton label="Нова нотатка" onClick={openNew} />}
-          <SectionExpandButton />
-        </div>
-      </div>
-
-      {canEdit && (
-        <form className={sharedStyles.quickAddForm} onSubmit={submitQuickNote}>
-          <input
-            type="text"
-            className={sharedStyles.quickAddInput}
-            placeholder="Швидка нотатка…"
-            aria-label="Швидка нотатка"
-            value={quickTitle}
-            onChange={(e) => setQuickTitle(e.target.value)}
-            disabled={mutation.isPending}
+      <WindowHead>
+        <div className={sharedStyles.sectionHeader}>
+          <SectionHeading
+            icon={<StickyNote2OutlinedIcon fontSize="small" />}
+            title="Нотатки"
+            count={notes.length}
           />
-          {quickTitle.trim() && (
-            <button
-              type="submit"
-              className={sharedStyles.quickAddSubmit}
-              disabled={mutation.isPending}
-            >
-              Додати
-            </button>
-          )}
-        </form>
-      )}
-
-      {allTags.length > 0 && (
-        <div
-          className={styles.tagFilter}
-          style={
-            !section.modal
-              ? { flexWrap: 'nowrap', overflowX: 'auto', scrollbarWidth: 'none' }
-              : undefined
-          }
-        >
-          {allTags.map((tag) => (
-            <button
-              key={tag}
-              type="button"
-              aria-pressed={activeTag === tag}
-              className={`${styles.tagFilterBtn} ${activeTag === tag ? styles.tagFilterActive : ''}`}
-              onClick={() => setActiveTag(activeTag === tag ? null : tag)}
-            >
-              {tag}
-            </button>
-          ))}
+          <div className={sharedStyles.sectionActions}>
+            {canEdit && (
+              <SectionAddButton
+                label="Нова нотатка"
+                onClick={() => panel.create(activeTag ? { tags: activeTag } : undefined)}
+              />
+            )}
+            <SectionExpandButton />
+          </div>
         </div>
-      )}
 
-      {section.modal && (
-        <div className={sharedStyles.searchWrap}>
-          <SearchIcon className={sharedStyles.searchIcon} aria-hidden="true" />
-          <input
-            type="search"
-            className={sharedStyles.wideSearch}
-            placeholder="Знайти нотатку…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            aria-label="Пошук нотатки"
-          />
-        </div>
-      )}
+        {section.modal && (
+          <FilterBar search={search} onSearch={setSearch} placeholder="Знайти нотатку">
+            {allTags.length > 0 && (
+              <FilterSelect
+                label="Тег"
+                allLabel="Усі теги"
+                value={activeTag}
+                onChange={setActiveTag}
+                options={allTags.map((tag) => [tag, tag])}
+              />
+            )}
+          </FilterBar>
+        )}
+      </WindowHead>
 
-      <div
-        className={`${sharedStyles.body} ${styles.noteList} ${section.modal ? styles.noteListFull : ''} ${
-          section.full ? styles.noteListWide : ''
-        }`}
-      >
-        {canEdit && creating && (
-          <NewNoteCard
+      <ItemsView
+        panel={panel}
+        items={visibleNotes}
+        windowLabel="Нотатка"
+        emptyText={notes.length === 0 ? 'Нотаток ще немає. Додай першу.' : 'Нічого не знайдено.'}
+        renderRow={(n, { open, edit }) => (
+          <NoteRow
+            key={n.id}
+            note={n}
             worldId={worldId}
-            accent={accent}
-            form={form}
-            setForm={setForm}
-            saving={mutation.isPending}
-            onSave={saveCreate}
-            onDiscard={discardCreate}
+            locations={locations}
+            canEdit={canEdit}
+            onOpen={open}
+            onEdit={edit}
+            onDelete={() => deleteNote(n)}
+            onTogglePin={() => togglePin(n)}
           />
         )}
-        {filteredNotes.map((n) => (
-          <NoteItemCard
+        renderListRow={(n, row) => (
+          <ListRow
             key={n.id}
+            title={
+              <>
+                {n.color && <span className={styles.colorMark} style={{ background: n.color }} />}
+                {n.title}
+              </>
+            }
+            meta={n.content || parseTags(n.tags).join(' · ')}
+            badge={
+              n.is_pinned && (
+                <span className={styles.pinnedMark} title="Закріплено">
+                  <PushPinIcon fontSize="inherit" />
+                </span>
+              )
+            }
+            {...row}
+          />
+        )}
+        renderDetails={(n, { onEdit, close }) => (
+          <NoteDetails
             note={n}
             worldId={worldId}
             locations={locations}
             accent={accent}
             canEdit={canEdit}
-            isEditing={editingId === n.id}
-            form={form}
-            setForm={setForm}
-            saving={mutation.isPending}
-            onEdit={openEdit}
-            onSave={saveEdit}
-            onCancelEdit={discardEdit}
-            onDelete={deleteNote}
-            onTogglePin={togglePin}
-            onPromoteToWiki={(noteObj) => promoteMutation.mutate(noteObj)}
+            onEdit={onEdit}
+            onDelete={() => {
+              deleteNote(n)
+              close()
+            }}
+            onTogglePin={() => togglePin(n)}
+            onPromoteToWiki={() => promoteMutation.mutate(n)}
             promoting={promoteMutation.isPending}
-            onDiscardEdit={discardEdit}
           />
-        ))}
-        {filteredNotes.length === 0 && !creating && (
-          <p className={sharedStyles.emptyMsg}>
-            {notes.length === 0 ? 'Нотаток ще немає. Додай першу.' : 'Нічого не знайдено.'}
-          </p>
         )}
-      </div>
+        renderEditor={(n, { key, onDone, ...editor }) => (
+          <NoteEditor
+            key={key}
+            worldId={worldId}
+            accent={accent}
+            saving={mutation.isPending}
+            onSave={(form) => save(editor.isNew ? null : n.id, form, onDone)}
+            {...editor}
+          />
+        )}
+      />
     </div>
   )
 }

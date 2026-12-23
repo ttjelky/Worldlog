@@ -590,14 +590,6 @@
   color: var(--book-ink-strong);
 }
 
-.pagePositionBadge {
-  font-family: 'Minecraft 1.1', 'Inter', sans-serif;
-  font-size: 13px;
-  color: var(--book-ink-muted);
-  font-variant-numeric: tabular-nums;
-  margin-right: 4px;
-}
-
 .pageDetailActions {
   display: flex;
   align-items: center;
@@ -610,7 +602,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1.5px solid rgba(123, 88, 61, 0.32);
+  border: none;
   border-radius: 10px;
   background: transparent;
   color: var(--book-ink);
@@ -623,7 +615,6 @@
 
 .bookIconBtnDanger:hover {
   background: #8f2d24;
-  border-color: #8f2d24;
   color: var(--book-parchment);
 }
 
@@ -688,40 +679,9 @@
 }
 
 .pageDetailMeta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-top: 6px;
-}
-
-.pageDetailTypeChip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 13px;
-  padding: 2px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(123, 88, 61, 0.32);
-  color: var(--book-ink);
-}
-
-.statusBadge {
-  font-size: 13px;
-  padding: 2px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(123, 88, 61, 0.28);
-  color: var(--book-ink-strong);
-}
-
-.pageDetailDate {
-  font-size: 13px;
+  margin: 6px 0 0;
+  font-size: 14px;
   color: var(--book-ink-muted);
-}
-
-.pageDetailDates {
-  font-size: 12px;
-  color: var(--book-ink-subtle);
 }
 
 .infobox {

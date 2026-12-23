@@ -327,10 +327,6 @@ export default function WikiSection({ worldId, userRole, world = null }) {
   })
 
   const backTargetTitle = pageHistory.length > 0 ? pageHistory[pageHistory.length - 1]?.title : null
-  const positionLabel =
-    activePage && activeIdx >= 0 && navList.length > 0
-      ? `${activeIdx + 1} / ${navList.length}`
-      : null
 
   let leftPage = null
   let rightPage = null
@@ -407,7 +403,6 @@ export default function WikiSection({ worldId, userRole, world = null }) {
         nestedChildren={nestedChildren}
         referencedBy={referencedBy}
         backTargetTitle={backTargetTitle}
-        positionLabel={positionLabel}
         onBack={goBackFromArticle}
         onBackToToc={goBackToToc}
         onEdit={openEdit}

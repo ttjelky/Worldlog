@@ -27,6 +27,9 @@ export function validateCoordValue(raw) {
 export const locationStock = (cat, seed = '', dimension = 'overworld') =>
   stockLocationFor(cat, seed, dimension)
 
+export const locationCover = (l) =>
+  l.screenshots?.[0]?.image || locationStock(l.category, l.id, l.dimension || 'overworld')
+
 export const empty = {
   name: '',
   description: '',
@@ -36,6 +39,16 @@ export const empty = {
   dimension: 'overworld',
   category: 'other',
 }
+
+export const toForm = (l) => ({
+  name: l.name || '',
+  description: l.description || '',
+  x: l.x ?? 0,
+  y: l.y ?? 0,
+  z: l.z ?? 0,
+  dimension: l.dimension || 'overworld',
+  category: l.category || 'other',
+})
 
 export const isFormEqual = (a, b) =>
   String(a.name ?? '') === String(b.name ?? '') &&

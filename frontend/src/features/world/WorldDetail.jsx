@@ -27,6 +27,7 @@ import WikiSection from './components/WikiSection/WikiSection'
 import ExpandableCard from './components/shared/ExpandableCard'
 import LocationViewerProvider from './components/shared/LocationViewer'
 import { getWorldTheme } from './themes'
+import useBiomeVars from './useBiomeVars'
 import styles from './WorldDetail.module.css'
 
 function buildCardContent({ world, worldId, accent, userRole, onJumpToSection }) {
@@ -41,32 +42,32 @@ function buildCardContent({ world, worldId, accent, userRole, onJumpToSection })
       />
     ),
     players: () => (
-      <ExpandableCard showExpandBtn={false}>
+      <ExpandableCard size="section" ariaLabel="Персонажі" showExpandBtn={false}>
         <PlayersSection worldId={worldId} accent={accent} userRole={userRole} />
       </ExpandableCard>
     ),
     locations: () => (
-      <ExpandableCard wide showExpandBtn={false}>
+      <ExpandableCard size="section" ariaLabel="Локації" showExpandBtn={false}>
         <LocationsSection worldId={worldId} accent={accent} userRole={userRole} />
       </ExpandableCard>
     ),
     todos: () => (
-      <ExpandableCard wide showExpandBtn={false}>
+      <ExpandableCard size="section" ariaLabel="Задачі" showExpandBtn={false}>
         <TodosSection worldId={worldId} accent={accent} userRole={userRole} />
       </ExpandableCard>
     ),
     history: () => (
-      <ExpandableCard modalClassName="wl-history-modal" showExpandBtn={false}>
+      <ExpandableCard size="section" ariaLabel="Історія" showExpandBtn={false}>
         <HistorySection worldId={worldId} accent={accent} userRole={userRole} world={world} />
       </ExpandableCard>
     ),
     notes: () => (
-      <ExpandableCard showExpandBtn={false}>
+      <ExpandableCard size="section" ariaLabel="Нотатки" showExpandBtn={false}>
         <NotesSection worldId={worldId} accent={accent} userRole={userRole} />
       </ExpandableCard>
     ),
     projects: () => (
-      <ExpandableCard wide showExpandBtn={false}>
+      <ExpandableCard size="section" ariaLabel="Проєкти" showExpandBtn={false}>
         <ProjectsSection worldId={worldId} accent={accent} userRole={userRole} />
       </ExpandableCard>
     ),
@@ -223,6 +224,8 @@ export default function WorldDetail({ onBack }) {
     })
     return Array.from(rows).sort((a, b) => a - b)
   }, [layout.cards])
+
+  useBiomeVars(world ? previewTheme || world.theme : null)
 
   if (isLoading) return <LinearProgress />
   if (isError || !world) {
@@ -477,8 +480,6 @@ export default function WorldDetail({ onBack }) {
           editMode={editMode}
           onToggleEditMode={() => setEditMode((v) => !v)}
           onResetLayout={resetLayout}
-          accentRed={theme.accentRed}
-          accentGreen={theme.accentGreen}
           onPreviewTheme={setPreviewTheme}
         />
       </div>

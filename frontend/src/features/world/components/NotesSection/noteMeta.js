@@ -17,22 +17,12 @@ export const parseTags = (tags) =>
         .filter(Boolean)
     : []
 
-// Редактор нотатки в дусі Notion/Apple Notes — показується в ТІЙ САМІЙ
-// розгорнутій модалці замість перегляду: жодних рамок-інпутів, назва й зміст
-// пишуться прямо в тексті нотатки.
-export const titleTextStyle = {
-  fontSize: 'clamp(24px, 4vw, 36px)',
-  fontWeight: 500,
-  letterSpacing: '-0.03em',
-  lineHeight: 1.15,
-  color: 'var(--card-ink)',
-}
+export const toForm = (n) => ({
+  title: n.title,
+  content: n.content || '',
+  tags: n.tags || '',
+  color: n.color || '',
+})
 
-export const contentTextStyle = {
-  fontSize: '15px',
-  lineHeight: 1.55,
-  color: 'var(--card-muted)',
-}
-
-// Заголовок — один рядок: переноси з contenteditable зливаємо в пробіли.
+// Заголовок — один рядок: вставлені переноси зливаємо в пробіли.
 export const cleanTitle = (value) => value.replace(/\s*\n+\s*/g, ' ').trim()

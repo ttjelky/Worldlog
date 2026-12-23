@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import { useFeedback } from '../../../../shared/feedback/feedbackContext'
-import { todayLocal, tomorrowLocal } from '../../../../shared/utils/dates'
+import { todayLocal } from '../../../../shared/utils/dates'
 
 // Стан і логіка рядка «Нова задача…» (у дусі Apple Reminders).
 export function useTodoComposer({ worldId, viewMode, dateFilter }) {
@@ -21,7 +21,6 @@ export function useTodoComposer({ worldId, viewMode, dateFilter }) {
   const todosKey = queryKeys.todos(worldId)
   const worldKey = queryKeys.world(worldId)
   const localToday = todayLocal()
-  const localTomorrow = tomorrowLocal()
 
   const quickAddMutation = useMutation({
     mutationFn: ({ title, priority, due_date }) =>
@@ -46,9 +45,7 @@ export function useTodoComposer({ worldId, viewMode, dateFilter }) {
     },
     onError: (e) => {
       const data = e.response?.data
-      notify(
-        data?.title?.[0] || data?.due_date?.[0] || data?.detail || 'Не вдалося додати завдання',
-      )
+      notify(data?.title?.[0] || data?.due_date?.[0] || data?.detail || 'Не вдалося додати задачу')
     },
   })
 
@@ -56,14 +53,7 @@ export function useTodoComposer({ worldId, viewMode, dateFilter }) {
     ({ keepFocus = true } = {}) => {
       const title = quickTitle.trim()
       if (!title || quickAddMutation.isPending) return false
-      const fallbackCalendarDue =
-        viewMode === 'calendar'
-          ? dateFilter === 'tomorrow'
-            ? localTomorrow
-            : dateFilter && dateFilter !== 'today'
-              ? dateFilter
-              : localToday
-          : null
+      const fallbackCalendarDue = viewMode === 'calendar' ? dateFilter || localToday : null
       quickAddMutation.mutate({
         title,
         priority: quickPriority,
@@ -72,16 +62,7 @@ export function useTodoComposer({ worldId, viewMode, dateFilter }) {
       })
       return true
     },
-    [
-      quickTitle,
-      quickPriority,
-      quickDueDate,
-      viewMode,
-      dateFilter,
-      localToday,
-      localTomorrow,
-      quickAddMutation,
-    ],
+    [quickTitle, quickPriority, quickDueDate, viewMode, dateFilter, localToday, quickAddMutation],
   )
 
   const submitQuickTodo = (e) => {

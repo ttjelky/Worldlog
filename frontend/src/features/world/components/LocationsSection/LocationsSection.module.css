@@ -1,366 +1,66 @@
-/* Сітка: максимум 2 картки в ряд на десктопі, 1 на мобільному */
-.locGrid {
+/* Плитки з фото: у вузькій картці одна в ряд, у широкій дві */
+.locGrid.locGrid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  grid-auto-rows: max-content;
   gap: 10px;
   align-content: start;
 }
 
-@media (max-width: 640px) {
-  .locGrid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-}
-
-.locGrid > :global(*) {
-  height: 100%;
-}
-
-/* Самотня картка в ряду (одна взагалі або остання непарна) — на всю ширину.
-   Картка обгорнута в ExpandableCard, тому цілимось в обгортку, а не в .locTile */
-.locGrid > .locTileWrap:nth-child(2n+1):last-child {
-  grid-column: 1 / -1;
-}
-
-/* У широкій 3-колонковій сітці (повний екран) правило вище не діє:
-   самотня картка лишається звичайного розміру */
-.locGridWide > .locTileWrap:nth-child(2n+1):last-child {
-  grid-column: auto;
-}
-
-/* Розтягнута картка майже вдвічі ширша за звичайну, тож обкладинці даємо
-   вдвічі «ширше» співвідношення — висота картки лишається як у сусідніх.
-   Лише для 2-колонкової сітки (на мобільному всі картки й так на всю ширину) */
-@media (min-width: 641px) {
-  .locGrid:not(.locGridWide) > .locTileWrap:nth-child(2n+1):last-child .locThumbArea {
-    aspect-ratio: 5 / 1;
-  }
-}
-
-/* Знімаємо внутрішній ліміт висоти спільного body */
-.locGrid.gridFull {
-  max-height: none;
-}
-
-.locGridWide {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.catChips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 12px;
-}
-
-.catChip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 13px;
-  border: none;
-  border-radius: 14px;
-  background: var(--card-tile);
-  color: var(--card-muted);
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    background 0.15s ease,
-    color 0.15s ease,
-    border-radius 0.25s ease-out;
-}
-
-.catChip:hover {
-  background: var(--card-tile-hover);
-  color: var(--card-ink);
-}
-
-.catChip:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.catChipActive {
-  background: var(--accent);
-  border-radius: 999px;
-  color: #ffffff;
-}
-
-.catChipActive:hover {
-  background: color-mix(in srgb, var(--accent) 88%, #000000);
-  color: #ffffff;
-}
-
-.headerActions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-/* Невидимий якір для модалки створення локації — без зсуву сітки */
-.createAnchor {
-  position: absolute;
-  top: 24px;
-  right: 24px;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-/* ---------- Картка ---------- */
-
-.locTile {
-  border-radius: 28px !important;
-  overflow: hidden;
-  background: var(--card-tile);
-  display: flex;
+.locTile.locTile {
   flex-direction: column;
-  height: 100%;
-  transition: background 0.15s ease, transform 0.15s ease;
-}
-
-.locTile:hover {
-  background: color-mix(in srgb, #000000 5%, var(--card-tile));
-}
-
-:global([data-theme='dark']) .locTile:hover {
-  background: rgba(0, 0, 0, 0.24);
-}
-
-.locThumbArea {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 5 / 2;
-  flex-shrink: 0;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
 }
 
 .locThumb {
-  position: absolute;
-  inset: 0;
   width: 100%;
-  height: 100%;
+  aspect-ratio: 2 / 1;
   object-fit: cover;
   display: block;
 }
 
 .locBody {
-  padding: 9px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
   min-width: 0;
-  flex: 1;
+  padding: 10px 14px 12px;
 }
 
-.locTopRow {
+.meta {
   display: flex;
-  align-items: flex-start;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 8px;
-}
-
-.locName {
-  font-family: inherit;
-  font-weight: 600;
-  font-size: 22px;
-  line-height: 1.25;
-  color: var(--card-ink);
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.catPill {
-  font-size: 12px;
-  font-weight: 600;
-  padding: 2px 8px;
-  margin-top: 3px;
-  border-radius: 999px;
-  background: var(--card-tile-hover);
-  color: var(--card-ink);
-  letter-spacing: -0.02em;
-  flex-shrink: 0;
-  white-space: nowrap;
+  gap: 0 12px;
+  font-size: 13.5px;
+  color: var(--card-muted);
 }
 
 .coords {
-  font-family: monospace;
-  font-size: 13px;
-  color: var(--card-muted);
+  font-variant-numeric: tabular-nums;
 }
 
-.desc {
-  font-size: 14px;
-  line-height: 1.35;
-  color: var(--card-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+@media (hover: none) {
+  .tileActions {
+    position: absolute;
+    right: 6px;
+    bottom: 8px;
+  }
+
+  .locBody {
+    padding-right: 56px;
+  }
 }
 
-.locSpacer {
-  flex: 1;
-}
+/* ---------- Відкрита локація ---------- */
 
-/* ---------- Нижня панель дій (футер) ---------- */
-
-.locFooter {
-  margin-top: auto;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 4px;
-  padding: 3px 8px;
-}
-
-.actionBtn {
-  color: var(--card-muted) !important;
-  min-width: 44px !important;
-  min-height: 44px !important;
-  border-radius: 999px !important;
-}
-
-.actionBtn:hover {
-  background: color-mix(in srgb, #000000 7%, transparent) !important;
-}
-
-:global([data-theme='dark']) .actionBtn:hover {
-  background: rgba(0, 0, 0, 0.22) !important;
-}
-
-/* ---------- Форма: прикріплення фото ---------- */
-
-.photoZone {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px;
-  border-radius: 18px;
-  border: 1.5px dashed transparent;
-  background: color-mix(in srgb, var(--card-tile) 65%, transparent);
-  transition: border-color 0.15s ease, background 0.15s ease;
-}
-
-.photoZoneDragging {
-  border-color: var(--accent);
-  background: var(--card-accent-soft);
-}
-
-.photoZoneHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.photoMeta {
-  font-size: 12px;
-  color: var(--card-subtle);
-}
-
-.attachPreviews {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-}
-
-.attachPreview {
-  position: relative;
-  width: 72px;
-  height: 72px;
-  border-radius: 12px;
-  overflow: hidden;
-  border: 1px solid var(--card-border-strong);
-  flex-shrink: 0;
-}
-
-.attachPreview img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.cover {
   display: block;
-}
-
-.attachRemove {
-  position: absolute !important;
-  top: 3px;
-  right: 3px;
-  width: 22px !important;
-  height: 22px !important;
-  padding: 0 !important;
-  background: rgba(13, 13, 15, 0.72) !important;
-  color: #ffffff !important;
-}
-
-.attachRemove:hover {
-  background: rgba(13, 13, 15, 0.9) !important;
-}
-
-/* ---------- Розгорнутий вигляд локації ---------- */
-
-.details {
-  gap: 14px;
-}
-
-/* Подвоєний клас для специфічності вище за sharedStyles.card,
-   який жорстко ставить height:100% — інакше високий контент обрізається */
-.details.details {
-  position: relative;
-  height: auto;
-  min-height: 100%;
-  max-height: none;
-  padding-top: 28px;
-  padding-bottom: 24px;
-}
-
-.detailsHead {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding-right: 44px;
-}
-
-.detailsName {
-  margin: 0;
-  font-weight: 500;
-  font-size: clamp(24px, 4vw, 36px);
-  letter-spacing: -0.03em;
-  line-height: 1.15;
-  color: var(--card-ink);
-  overflow-wrap: anywhere;
-}
-
-.detailsMeta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-/* Пігулка категорії в розгорнутому вигляді — більша за карткову (.catPill) */
-.detailsPill {
-  font-size: 14px;
-  padding: 3px 9px;
-}
-
-.detailsCoords {
-  font-family: monospace;
-  font-size: 15px;
-  color: var(--card-muted);
-}
-
-.detailsMainImg {
   width: 100%;
   aspect-ratio: 16 / 9;
+  max-height: 420px;
   object-fit: cover;
   border-radius: 18px;
-  display: block;
   flex-shrink: 0;
 }
 
@@ -381,8 +81,8 @@
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   border: none;
   background: rgba(13, 13, 15, 0.62);
@@ -414,7 +114,7 @@
   border-radius: 999px;
   background: rgba(13, 13, 15, 0.68);
   color: #ffffff;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 }
 
@@ -455,354 +155,53 @@
   display: block;
 }
 
-.detailsDesc {
-  margin: 0;
-  font-size: 15px;
-  line-height: 1.45;
-  color: var(--card-muted);
-  white-space: pre-wrap;
-}
+/* ---------- Фото у формі ---------- */
 
-.detailsFooter {
-  margin-top: auto;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.detailsFooter :global(.MuiButton-contained) {
-  background: var(--accent) !important;
-  color: #ffffff !important;
-  border-radius: 999px !important;
-  font-family: 'DM Sans', system-ui, -apple-system, sans-serif !important;
-  font-weight: 600 !important;
-  text-transform: none !important;
-  box-shadow: none !important;
-}
-
-.detailsFooter :global(.MuiButton-contained:hover) {
-  background: color-mix(in srgb, var(--accent) 88%, #000000) !important;
-}
-
-.detailsFooter :global(.MuiButton-contained.Mui-disabled) {
-  background: var(--card-tile-strong) !important;
-  color: var(--accent) !important;
-}
-
-/* ---------- Редактор локації ---------- */
-
-.editorForm {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  flex: 1;
-}
-
-.nameInputWrap {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.nameInput {
-  flex: 1;
-  min-width: 0;
-  width: 100%;
-  box-sizing: border-box;
-  border: none;
-  border-bottom: 2px solid transparent;
-  border-radius: 10px 10px 0 0;
-  background: transparent;
-  padding: 4px 2px 6px;
-  font-family: inherit;
-  font-size: clamp(22px, 3.6vw, 32px);
-  font-weight: 600;
-  letter-spacing: -0.025em;
-  line-height: 1.15;
-  color: var(--card-ink);
-  outline: none;
-  transition: border-color 0.15s ease;
-}
-
-.nameInput::placeholder {
-  color: var(--card-subtle);
-  font-weight: 500;
-}
-
-.nameInput:focus {
-  border-bottom-color: var(--accent);
-}
-
-.nameCounter {
-  font-size: 12px;
-  color: var(--card-subtle);
-  flex-shrink: 0;
-  font-variant-numeric: tabular-nums;
-}
-
-.fieldGroup {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.fieldLabelRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.fieldLabel {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--card-subtle);
-}
-
-.fieldHint {
-  font-size: 12px;
-  color: var(--card-subtle);
-}
-
-.fieldError {
-  font-size: 12px;
-  font-weight: 600;
-  color: #c62828;
-}
-
-:global([data-theme='dark']) .fieldError {
-  color: #ff8a80;
-}
-
-.fieldWarn {
-  font-size: 12px;
-  color: #b26a00;
-}
-
-:global([data-theme='dark']) .fieldWarn {
-  color: #ffcc80;
-}
-
-.catPickRow {
+.photoZone {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-}
-
-.editorCoords {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.coordBox {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.coordLabel {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--card-muted);
-}
-
-.coordInput {
-  width: 100%;
-  box-sizing: border-box;
-  border: 1.5px solid transparent;
-  border-radius: 14px;
-  background: var(--card-tile);
-  color: var(--card-ink);
-  font-family: monospace;
-  font-size: 15px;
-  font-weight: 600;
-  padding: 10px 12px;
-  outline: none;
-  transition: background 0.15s ease, border-color 0.15s ease;
-}
-
-.coordInput:focus {
-  background: var(--card-tile-hover);
-  border-color: var(--accent);
-}
-
-.coordInputInvalid {
-  border-color: #c62828;
-}
-
-:global([data-theme='dark']) .coordInputInvalid {
-  border-color: #ff8a80;
-}
-
-.portalPreview {
-  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--card-muted);
-}
-
-.portalPreviewCoords {
-  font-family: monospace;
-  font-weight: 600;
-  color: var(--card-ink);
-}
-
-.descBox {
-  border-radius: 16px;
-  background: var(--card-tile);
-  padding: 8px 12px;
-  border: 1.5px solid transparent;
-  transition: background 0.15s ease, border-color 0.15s ease;
-}
-
-.descBox:focus-within {
-  background: var(--card-tile-hover);
-  border-color: var(--accent);
-}
-
-.photoBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  border: none;
-  border-radius: 999px;
-  background: var(--card-tile);
-  color: var(--card-ink);
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  padding: 10px 16px;
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-
-.photoBtn:hover {
-  background: var(--card-tile-hover);
-}
-
-.photoBtn:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.discardBanner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   gap: 10px;
-  flex-wrap: wrap;
-  padding: 10px 14px;
+  padding: 12px;
+  border: 1.5px dashed var(--card-border-strong);
   border-radius: 16px;
-  background: color-mix(in srgb, #c62828 10%, var(--card-tile));
-  color: var(--card-ink);
-  font-size: 13px;
-  font-weight: 500;
 }
 
-.discardBannerActions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.photoZone > p {
+  flex-basis: 100%;
 }
 
-.discardConfirmBtn {
+.photoZoneDragging {
+  border-color: var(--accent);
+  background: var(--card-accent-soft);
+}
+
+.preview {
+  position: relative;
+  width: 96px;
+  height: 72px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.preview button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
   border: none;
-  background: #c62828;
+  border-radius: 50%;
+  background: rgba(13, 13, 15, 0.72);
   color: #ffffff;
-  font-family: inherit;
-  font-weight: 600;
-  font-size: 13px;
-  border-radius: 999px;
-  padding: 7px 14px;
   cursor: pointer;
-}
-
-.discardConfirmBtn:hover {
-  background: #a51d1d;
-}
-
-.editorFooter {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: auto;
-  padding-top: 4px;
-}
-
-.editorHint {
-  font-size: 12px;
-  color: var(--card-subtle);
-}
-
-.editorActions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-}
-
-.cancelBtn {
-  border: none;
-  background: var(--card-tile);
-  color: var(--card-ink);
-  font-family: inherit;
-  font-weight: 600;
-  font-size: 14px;
-  border-radius: 999px;
-  padding: 10px 20px;
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-
-.cancelBtn:hover {
-  background: var(--card-tile-hover);
-}
-
-.cancelBtn:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.saveBtn {
-  border: none;
-  background: var(--accent);
-  color: #ffffff;
-  font-family: inherit;
-  font-weight: 600;
-  font-size: 14px;
-  border-radius: 999px;
-  padding: 10px 24px;
-  cursor: pointer;
-  transition: background 0.15s ease, transform 0.12s ease;
-}
-
-.saveBtn:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--accent) 88%, #000000);
-}
-
-.saveBtn:active:not(:disabled) {
-  transform: scale(0.98);
-}
-
-.saveBtn:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.saveBtn:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-
-@media (max-width: 640px) {
-  .editorHint {
-    display: none;
-  }
 }

@@ -1,27 +1,36 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  GroupOutlined as GroupOutlinedIcon,
-  Search as SearchIcon,
-} from '../../../../shared/components/PixelIcon/icons'
+import { GroupOutlined as GroupOutlinedIcon } from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import { useExpandableCard } from '../shared/expandableCardContext'
-import SectionHeading, { SectionAddButton, SectionExpandButton } from '../shared/SectionHeading'
+import SectionHeading, { SectionAddButton } from '../shared/SectionHeading'
+import WindowHead from '../shared/WindowHead'
 import sharedStyles from '../shared/section.module.css'
 import { useUndo } from '../../../../shared/undo/undoContext'
 import { useFeedback } from '../../../../shared/feedback/feedbackContext'
 import { useLocations } from '../shared/locationData'
-import styles from './PlayersSection.module.css'
-import { playerStatus, entityTypes, empty, cleanName } from './playerMeta'
-import PlayerItemCard from './PlayerItemCard'
-import NewPlayerCard from './NewPlayerCard'
+import FilterBar, { FilterSelect } from '../shared/FilterBar'
+import ItemsView from '../shared/ItemsView'
+import { ListRow } from '../shared/SplitView'
+import { useItemPanel } from '../shared/useItemPanel'
+import {
+  playerStatus,
+  entityTypes,
+  empty,
+  cleanName,
+  getPlayerAvatarSrc,
+  playerSummary,
+  toForm,
+} from './playerMeta'
+import PlayerAvatar from './PlayerAvatar'
+import PlayerDetails from './PlayerDetails'
+import PlayerEditor from './PlayerEditor'
+import PlayerRow, { StatusBadge } from './PlayerRow'
 
 export default function PlayersSection({ worldId, accent, userRole }) {
   const qc = useQueryClient()
-  const [editingId, setEditingId] = useState(null)
-  const [creating, setCreating] = useState(false)
-  const [form, setForm] = useState(empty)
+  const panel = useItemPanel({ empty, toForm })
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState(null)
   const [typeFilter, setTypeFilter] = useState(null)
@@ -37,7 +46,7 @@ export default function PlayersSection({ worldId, accent, userRole }) {
     if (statusFilter && (p.status || 'alive') !== statusFilter) return false
     if (typeFilter && (p.entity_type || 'player') !== typeFilter) return false
     const q = search.trim().toLowerCase()
-    if (section.modal && q) {
+    if (q) {
       return `${p.nickname || ''} ${p.role_note || ''} ${p.faction || ''} ${p.minecraft_username || ''}`
         .toLowerCase()
         .includes(q)
@@ -93,147 +102,115 @@ export default function PlayersSection({ worldId, accent, userRole }) {
       nouns: ['персонаж', 'персонажі', 'персонажів'],
     })
 
-  const openNew = () => {
-    setEditingId(null)
-    setForm(empty)
-    setCreating(true)
-  }
-  const openEdit = (p) => {
-    setCreating(false)
-    setEditingId(p.id)
-    setForm({
-      nickname: p.nickname,
-      entity_type: p.entity_type || 'player',
-      minecraft_username: p.minecraft_username || '',
-      role_note: p.role_note || '',
-      bio: p.bio || '',
-      faction: p.faction || '',
-      home_location: p.home_location || '',
-      status: p.status || 'alive',
-      avatar: null,
-      clearAvatar: false,
-    })
-  }
-  const discardEdit = () => setEditingId(null)
-  const discardCreate = () => {
-    setCreating(false)
-    setForm(empty)
-  }
-  const saveEdit = () => {
-    if (!cleanName(form.nickname) || mutation.isPending) return
+  const save = (id, form, onDone) => {
+    if (mutation.isPending) return
     mutation.mutate(
-      { id: editingId, payload: buildPayload(form) },
-      { onSuccess: () => setEditingId(null) },
+      { id, payload: buildPayload(form) },
+      { onSuccess: (res) => onDone(res?.data?.id) },
     )
-  }
-  const saveCreate = (close) => {
-    if (!cleanName(form.nickname) || mutation.isPending) return
-    mutation.mutate({ id: null, payload: buildPayload(form) }, { onSuccess: () => close() })
   }
 
   return (
     <div className={sharedStyles.card} style={{ '--accent': accent }}>
-      <div className={sharedStyles.sectionHeader}>
-        <SectionHeading
-          icon={<GroupOutlinedIcon fontSize="small" />}
-          title="Персонажі"
-          count={players.length}
-        />
-        <div className={sharedStyles.sectionActions}>
-          {canEdit && <SectionAddButton label="Новий персонаж" onClick={openNew} />}
-          <SectionExpandButton />
+      <WindowHead>
+        <div className={sharedStyles.sectionHeader}>
+          <SectionHeading
+            icon={<GroupOutlinedIcon fontSize="small" />}
+            title="Персонажі"
+            count={players.length}
+          />
+          <div className={sharedStyles.sectionActions}>
+            {canEdit && <SectionAddButton label="Новий персонаж" onClick={() => panel.create()} />}
+          </div>
         </div>
-      </div>
 
-      {section.modal && (
-        <>
-          <div className={sharedStyles.searchWrap}>
-            <SearchIcon className={sharedStyles.searchIcon} aria-hidden="true" />
-            <input
-              type="search"
-              className={sharedStyles.wideSearch}
-              placeholder="Знайти персонажа, фракцію або MC-нік…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              aria-label="Пошук персонажа"
+        {section.modal && (
+          <FilterBar
+            search={search}
+            onSearch={setSearch}
+            placeholder="Знайти персонажа"
+            active={[statusFilter, typeFilter].filter(Boolean).length}
+          >
+            <FilterSelect
+              label="Статус"
+              allLabel="Будь-який статус"
+              value={statusFilter}
+              onChange={setStatusFilter}
+              options={Object.entries(playerStatus).map(([v, [, label]]) => [v, label])}
             />
-          </div>
-          <div className={styles.statusChips} role="group" aria-label="Фільтр за типом та статусом">
-            {Object.entries(entityTypes).map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={typeFilter === value}
-                className={`${styles.statusFilterChip} ${
-                  typeFilter === value ? styles.statusFilterChipActive : ''
-                }`}
-                onClick={() => setTypeFilter(typeFilter === value ? null : value)}
-              >
-                {label}
-              </button>
-            ))}
-            {Object.entries(playerStatus).map(([value, [color, label]]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={statusFilter === value}
-                className={`${styles.statusFilterChip} ${
-                  statusFilter === value ? styles.statusFilterChipActive : ''
-                }`}
-                onClick={() => setStatusFilter(statusFilter === value ? null : value)}
-              >
-                <span className={styles.statusDot} style={{ background: color }} />
-                {label}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
+            <FilterSelect
+              label="Тип"
+              allLabel="Гравці й NPC"
+              value={typeFilter}
+              onChange={setTypeFilter}
+              options={Object.entries(entityTypes)}
+            />
+          </FilterBar>
+        )}
+      </WindowHead>
 
-      <div
-        className={`${sharedStyles.body} ${styles.playerList} ${
-          section.modal ? styles.playerListFull : ''
-        } ${section.full ? styles.playerListWide : ''}`}
-      >
-        {canEdit && creating && (
-          <NewPlayerCard
-            worldId={worldId}
-            locations={locations}
-            accent={accent}
-            form={form}
-            setForm={setForm}
-            saving={mutation.isPending}
-            onSave={saveCreate}
-            onDiscard={discardCreate}
+      <ItemsView
+        panel={panel}
+        items={visiblePlayers}
+        windowLabel="Персонаж"
+        emptyText={
+          players.length === 0
+            ? 'Тут поки нікого немає. Додай першого персонажа світу.'
+            : 'Нічого не знайдено.'
+        }
+        renderRow={(p) => (
+          <PlayerRow
+            key={p.id}
+            player={p}
+            canEdit={canEdit}
+            onOpen={() => section.open({ selected: p.id })}
+            onEdit={() => section.open({ selected: p.id, editItem: p })}
+            onDelete={() => deletePlayer(p)}
           />
         )}
-        {visiblePlayers.map((p) => (
-          <PlayerItemCard
+        renderListRow={(p, row) => (
+          <ListRow
             key={p.id}
+            media={
+              <PlayerAvatar
+                src={getPlayerAvatarSrc(p)}
+                name={p.nickname}
+                dead={p.status === 'dead'}
+              />
+            }
+            title={p.nickname}
+            meta={playerSummary(p)}
+            badge={<StatusBadge status={p.status} />}
+            {...row}
+          />
+        )}
+        renderDetails={(p, { onEdit, close }) => (
+          <PlayerDetails
             player={p}
             worldId={worldId}
             locations={locations}
             accent={accent}
             canEdit={canEdit}
-            isEditing={editingId === p.id}
-            form={form}
-            setForm={setForm}
-            saving={mutation.isPending}
-            onEdit={openEdit}
-            onSave={saveEdit}
-            onCancelEdit={discardEdit}
-            onDelete={deletePlayer}
-            onDiscardEdit={discardEdit}
+            onEdit={onEdit}
+            onDelete={() => {
+              deletePlayer(p)
+              close()
+            }}
           />
-        ))}
-        {visiblePlayers.length === 0 && !creating && (
-          <p className={sharedStyles.emptyMsg}>
-            {players.length === 0
-              ? 'Тут поки нікого немає. Додай першого персонажа світу.'
-              : 'Нічого не знайдено.'}
-          </p>
         )}
-      </div>
+        renderEditor={(p, { key, onDone, ...editor }) => (
+          <PlayerEditor
+            key={key}
+            worldId={worldId}
+            locations={locations}
+            accent={accent}
+            saving={mutation.isPending}
+            currentAvatarUrl={editor.isNew ? null : p.avatar}
+            onSave={(form) => save(editor.isNew ? null : p.id, form, onDone)}
+            {...editor}
+          />
+        )}
+      />
     </div>
   )
 }

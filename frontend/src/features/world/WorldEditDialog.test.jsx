@@ -90,7 +90,7 @@ describe('WorldEditDialog & ThemeSelector', () => {
     // Switch to Cover tab
     fireEvent.click(coverTab)
     expect(coverTab.getAttribute('aria-selected')).toBe('true')
-    expect(screen.getByText('Готові стокові обкладинки')).not.toBeNull()
+    expect(screen.getByRole('group', { name: 'Готові обкладинки' })).not.toBeNull()
 
     // Canceling resets live preview
     fireEvent.click(screen.getByRole('button', { name: 'Скасувати' }))

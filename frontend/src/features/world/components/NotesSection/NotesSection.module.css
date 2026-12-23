@@ -1,286 +1,49 @@
-.noteList {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.noteList.noteListFull {
-  max-height: none;
-}
-
-.noteListWide {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-content: start;
-}
-
-.noteList > :global(*) {
-  height: auto !important;
-}
-
-.noteItem {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 10px 12px;
-  border-radius: 16px;
-  background: var(--card-tile);
-  transition: background 0.15s ease;
-}
-
-.noteContent {
-  flex: 1;
-  min-width: 0;
-}
-
-.noteItem:hover {
-  background: var(--card-tile-hover);
-}
-
-.noteTitle {
-  font-family: inherit;
-  font-weight: 700;
-  font-size: 16px;
-  color: var(--card-ink);
+.colorMark {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 3px;
 }
 
 .pinnedMark {
   display: inline-flex;
-  vertical-align: -0.2em;
+  vertical-align: -0.15em;
   margin-right: 6px;
-  color: var(--accent);
-  font-size: 18px;
-}
-
-.noteDesc {
-  font-size: 13px;
-  color: var(--card-muted);
-  margin-top: 2px;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.noteTags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 4px;
-}
-
-.noteTag {
-  font-size: 11px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--card-tile);
   color: var(--card-ink);
+  font-size: 17px;
+}
+
+.detailsContent {
+  margin: 0;
+  max-width: 68ch;
+  font-size: 15.5px;
+  line-height: 1.6;
+  color: var(--card-ink);
+  overflow-wrap: anywhere;
 }
 
 .colorRow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
 
 .colorSwatch {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  border: 2px solid var(--card-border-strong);
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--card-border-strong);
+  border-radius: 12px;
   background: var(--card-tile);
   padding: 0;
   cursor: pointer;
-  transition: transform 0.15s ease, border-color 0.15s ease;
 }
 
-.colorSwatch:hover {
-  transform: scale(1.1);
-}
-
-.colorSwatchActive {
-  border-color: var(--accent);
-  transform: scale(1.15);
-}
-
-.rowActions {
-  display: flex;
-  gap: 0;
-  flex-shrink: 0;
-}
-
-.rowActions :global(.MuiIconButton-root) {
-  color: var(--card-muted);
-  padding: 4px;
-}
-
-.rowActions :global(.MuiIconButton-root:hover) {
-  background: var(--card-tile);
-}
-
-/* ---------- Фільтр тегів ---------- */
-
-.tagFilter {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 12px;
-}
-
-.tagFilterBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border: none;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 12px 14px;
-  border-radius: 16px;
-  background: var(--card-tile);
-  color: var(--card-muted);
-  transition:
-    background 0.15s ease,
-    color 0.15s ease,
-    border-radius 0.25s ease-out;
-}
-
-.tagFilterBtn:hover {
-  background: var(--card-tile-hover);
-  color: var(--card-ink);
-}
-
-.tagFilterActive {
-  background: var(--accent) !important;
-  border-radius: 26px;
-  color: #ffffff !important;
-}
-
-.tagFilterActive:hover {
-  background: var(--accent) !important;
-  color: #ffffff !important;
-}
-
-/* ---------- Розгорнутий вигляд нотатки ---------- */
-
-.details {
-  gap: 14px;
-}
-
-.details.details {
-  position: relative;
-  height: auto;
-  min-height: 100%;
-  max-height: none;
-  padding-bottom: 24px;
-}
-
-.detailsFooter {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  /* Група дій завжди внизу модалки: при короткому контенті притискається
-     до низу, при довгому — липне до низу вікна й пливе над контентом. */
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-  margin-top: auto;
-  padding-bottom: 4px;
-}
-
-.actionBtns {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  background: var(--card-tile);
-  border-radius: 999px;
-  padding: 2px 6px;
-  box-shadow: 0 4px 16px rgba(13, 13, 15, 0.25);
-}
-
-.detailsClose {
-  position: absolute !important;
-  top: 14px;
-  right: 14px;
-  z-index: 6;
-  width: 44px !important;
-  height: 44px !important;
-  min-width: 44px !important;
-  padding: 0 !important;
-  border-radius: 50% !important;
-  background: var(--accent) !important;
-  color: #ffffff !important;
-  box-shadow: 0 1px 4px rgba(13, 13, 15, 0.28);
-}
-
-.detailsClose:hover {
-  background: #e9e9e9 !important;
-}
-
-.detailsHead {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-right: 64px;
-}
-
-.detailsFooter .actionBtn {
-  color: var(--card-muted) !important;
-  min-width: 44px !important;
-  min-height: 44px !important;
-  border-radius: 999px !important;
-}
-
-.detailsFooter .actionBtn:hover {
-  background: var(--card-tile) !important;
-}
-
-.detailsTitle {
-  margin: 0;
-  font-weight: 500;
-  font-size: clamp(24px, 4vw, 36px);
-  letter-spacing: -0.03em;
-  line-height: 1.15;
-  color: var(--card-ink);
-  overflow-wrap: anywhere;
-}
-
-.detailsTags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.detailsTag {
-  font-size: 13px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--card-tile-hover);
-  color: var(--card-ink);
-}
-
-.detailsContent {
-  margin: 0;
-  font-size: 15px;
-  line-height: 1.55;
-  color: var(--card-ink);
-  white-space: pre-wrap;
-}
-
-/* ---------- Редактор нотатки прямо в модалці (Notion/Apple Notes) ----------
-   Жодних рамок-інпутів: назва й зміст пишуться прямо в тексті нотатки. */
-
-.editorForm {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  flex: 1;
-}
-
-.editorBody {
-  flex: 1;
+.colorSwatch[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 2px var(--card-bg),
+    0 0 0 4px var(--card-ink);
 }
 
 /* ---------- Теги-бейджики в режимі редагування ---------- */
@@ -296,12 +59,12 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  height: 32px;
+  height: 36px;
   box-sizing: border-box;
   font-size: 13px;
   padding: 0 6px 0 12px;
   border-radius: 999px;
-  background: var(--card-tile-hover);
+  background: var(--card-tile-strong);
   color: var(--card-ink);
 }
 
@@ -313,7 +76,9 @@
   background: transparent;
   color: var(--card-muted);
   border-radius: 50%;
-  padding: 2px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
   cursor: pointer;
   transition:
     background 0.15s ease,
@@ -321,7 +86,7 @@
 }
 
 .tagRemove:hover {
-  background: var(--card-tile-hover);
+  background: var(--card-tile-strong);
   color: var(--card-ink);
 }
 
@@ -329,8 +94,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   box-sizing: border-box;
   border: none;
   border-radius: 50%;
@@ -344,12 +109,12 @@
 }
 
 .addTagBtn:hover {
-  background: var(--card-tile-hover);
+  background: var(--card-tile-strong);
   color: var(--card-ink);
 }
 
 .tagInput {
-  height: 32px;
+  height: 36px;
   box-sizing: border-box;
   border: none;
   background: var(--card-tile);
@@ -358,88 +123,9 @@
   font-size: 13px;
   border-radius: 999px;
   padding: 0 10px;
-  outline: none;
   min-width: 110px;
 }
 
 .tagInput::placeholder {
   color: var(--card-subtle);
-}
-
-.tagInput:focus {
-  background: var(--card-tile);
-}
-
-.editorFooter {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 2px;
-}
-
-.editorHint {
-  font-size: 12px;
-  color: var(--card-subtle);
-}
-
-.editorActions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-}
-
-.cancelBtn {
-  border: none;
-  background: var(--card-tile);
-  color: var(--card-ink);
-  font-family: inherit;
-  font-weight: 600;
-  font-size: 14px;
-  border-radius: 999px;
-  padding: 10px 20px;
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-
-.cancelBtn:hover {
-  background: var(--card-tile-hover);
-}
-
-.saveBtn {
-  border: none;
-  background: var(--accent);
-  color: #ffffff;
-  font-family: inherit;
-  font-weight: 600;
-  font-size: 14px;
-  border-radius: 999px;
-  padding: 10px 24px;
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-
-.saveBtn:hover:not(:disabled) {
-  background: var(--accent);
-}
-
-.saveBtn:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-
-.draftTitle {
-  color: var(--card-muted);
-  font-weight: 500;
-}
-
-@media (max-width: 640px) {
-  .noteListWide {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .editorHint {
-    display: none;
-  }
 }

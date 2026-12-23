@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
-import { StrictMode } from 'react'
-import { describe, it, expect, afterEach } from 'vitest'
+import { StrictMode, useState } from 'react'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, fireEvent, cleanup } from '@testing-library/react'
 import { segmentLocationText } from './locationSegments'
-import ExpandableCard, { AutoOpen } from './ExpandableCard'
-import { useExpandableCard } from './expandableCardContext'
+import ExpandableCard, { AutoOpen, ItemWindow } from './ExpandableCard'
+import { useExpandableCard, useUnsavedGuard } from './expandableCardContext'
 
 afterEach(() => {
   cleanup()
@@ -30,46 +30,50 @@ describe('segmentLocationText (A9 Unicode word boundaries)', () => {
   })
 })
 
-describe('ExpandableCard mobile close and filters (A2)', () => {
+describe('ExpandableCard window', () => {
   function Probe() {
-    const { full, modal } = useExpandableCard()
-    return (
-      <div>
-        <span>{modal ? 'MODAL' : 'CARD'}</span>
-        {full && <span>FILTERS_VISIBLE</span>}
-      </div>
-    )
+    const { modal } = useExpandableCard()
+    return <span>{modal ? 'MODAL' : 'CARD'}</span>
   }
 
-  it('renders close button on mobile and enables full filters', () => {
-    const origMatchMedia = window.matchMedia
-    window.matchMedia = (q) => ({
-      matches: q.includes('768px'),
-      media: q,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-    })
+  it('opens in one step and closes with the × button', () => {
+    render(
+      <ExpandableCard instant size="section">
+        <Probe />
+      </ExpandableCard>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Розгорнути картку' }))
+    expect(screen.getByRole('dialog')).not.toBeNull()
+    expect(screen.getByText('MODAL')).not.toBeNull()
 
-    try {
-      render(
-        <ExpandableCard instant>
-          <Probe />
-        </ExpandableCard>,
-      )
+    fireEvent.click(screen.getByRole('button', { name: 'Закрити' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.body.style.overflow).toBe('')
+  })
 
-      fireEvent.click(screen.getByRole('button', { name: 'Розгорнути картку' }))
-      expect(screen.getByRole('dialog')).not.toBeNull()
-      expect(screen.getByText('FILTERS_VISIBLE')).not.toBeNull()
-      expect(screen.queryByRole('button', { name: 'На весь екран' })).toBeNull()
-      const closeBtn = screen.getByRole('button', { name: 'Закрити' })
-      expect(closeBtn).not.toBeNull()
-
-      fireEvent.click(closeBtn)
-      expect(screen.queryByRole('dialog')).toBeNull()
-      expect(document.body.style.overflow).toBe('')
-    } finally {
-      window.matchMedia = origMatchMedia
+  it('keeps unsaved text until the user confirms', () => {
+    function Draft() {
+      const [text, setText] = useState('')
+      useUnsavedGuard(text !== '')
+      return <input aria-label="Чернетка" value={text} onChange={(e) => setText(e.target.value)} />
     }
+    const onClose = vi.fn()
+    render(
+      <ItemWindow ariaLabel="Форма" onClose={onClose}>
+        <Draft />
+      </ItemWindow>,
+    )
+    fireEvent.change(screen.getByLabelText('Чернетка'), { target: { value: 'Замок' } })
+    // Саме з поля: Esc має дійти до вікна крізь портал
+    fireEvent.keyDown(screen.getByLabelText('Чернетка'), { key: 'Escape' })
+    expect(screen.getByRole('alert').textContent).toContain('Є незбережені зміни')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Залишитись' }))
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByLabelText('Чернетка').value).toBe('Замок')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Закрити' }))
+    expect(screen.getByRole('alert')).not.toBeNull()
   })
 
   it('restores body scroll after closing AutoOpen modal under StrictMode', () => {
@@ -88,33 +92,5 @@ describe('ExpandableCard mobile close and filters (A2)', () => {
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(document.body.style.overflow).toBe('')
-  })
-
-  it('toggles fullscreen icon between expand and exit on desktop and hides close button', () => {
-    const origMatchMedia = window.matchMedia
-    window.matchMedia = () => ({
-      matches: false,
-      media: '',
-      addEventListener: () => {},
-      removeEventListener: () => {},
-    })
-
-    try {
-      render(
-        <ExpandableCard instant>
-          <Probe />
-        </ExpandableCard>,
-      )
-
-      fireEvent.click(screen.getByRole('button', { name: 'Розгорнути картку' }))
-      const fullBtn = screen.getByRole('button', { name: 'На весь екран' })
-      expect(screen.queryByRole('button', { name: 'Закрити' })).toBeNull()
-
-      fireEvent.click(fullBtn)
-      expect(screen.getByRole('button', { name: 'Згорнути з повного екрана' })).not.toBeNull()
-      expect(screen.queryByRole('button', { name: 'Закрити' })).toBeNull()
-    } finally {
-      window.matchMedia = origMatchMedia
-    }
   })
 })

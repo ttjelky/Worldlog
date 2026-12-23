@@ -89,11 +89,6 @@ export function dayParts(dateValue) {
   }
 }
 
-export function initial(name) {
-  const c = (name || '').trim()[0]
-  return (c || '?').toUpperCase()
-}
-
 export function emptyEventForm(presetEpochId = '') {
   return {
     title: '',
@@ -108,4 +103,27 @@ export function emptyEventForm(presetEpochId = '') {
     coord_z: '',
     participants: [],
   }
+}
+
+export const toForm = (h) => ({
+  title: h.title,
+  description: h.description || '',
+  date: h.date,
+  event_type: h.event_type,
+  is_important: Boolean(h.is_important),
+  game_day: h.game_day ?? '',
+  epoch: h.epoch ?? '',
+  coord_x: h.coordinates?.x ?? '',
+  coord_y: h.coordinates?.y ?? '',
+  coord_z: h.coordinates?.z ?? '',
+  participants: h.participants_list || [],
+})
+
+// Координати події: або всі три цілі числа, або жодної. null — помилка.
+export function eventCoords(form) {
+  const raw = [form.coord_x, form.coord_y, form.coord_z].map((v) => String(v).trim())
+  if (raw.every((v) => v === '')) return [null, null, null]
+  if (raw.some((v) => v === '')) return null
+  const nums = raw.map(Number)
+  return nums.every(Number.isInteger) ? nums : null
 }

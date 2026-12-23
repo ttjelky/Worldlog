@@ -1,9 +1,11 @@
-import { Checkbox, IconButton } from '@mui/material'
+import { Checkbox } from '@mui/material'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import { DragIndicator as DragIndicatorIcon } from '../../../../shared/components/PixelIcon/icons'
 import { formatLocalDate, isOverdueDate } from '../../../../shared/utils/dates'
+import { RowActions } from '../shared/ItemActions'
 import LocationBadgeText from '../shared/LocationBadgeText'
+import ui from '../shared/window.module.css'
 import { priorities } from './projectMeta'
 import styles from './ProjectsSection.module.css'
 
@@ -18,11 +20,12 @@ export default function ProjectTodoRow({
   onDelete,
 }) {
   const [dot, label] = priorities[t.priority] || priorities.medium
-  const showPriority = t.priority && t.priority !== 'medium'
+  const showPriority = t.priority === 'high' || t.priority === 'urgent'
   const overdue = !t.is_done && isOverdueDate(t.due_date)
 
   return (
     <div
+      data-row=""
       data-slot-id={t.id}
       className={`${styles.todoItem} ${t.is_done ? styles.todoItemDone : ''} ${
         dnd.drag?.id === t.id ? styles.todoDragging : ''
@@ -40,6 +43,7 @@ export default function ProjectTodoRow({
       onKeyDown={
         canEdit
           ? (e) => {
+              if (e.target !== e.currentTarget) return
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault()
                 onToggle()
@@ -62,61 +66,44 @@ export default function ProjectTodoRow({
           <LocationBadgeText text={t.title} worldId={worldId} locations={locations} small />
         </span>
         {t.description && (
-          <span className={styles.todoMeta} style={{ opacity: 0.78 }}>
+          <span className={styles.todoMeta}>
             <LocationBadgeText text={t.description} worldId={worldId} locations={locations} small />
           </span>
         )}
-        {(showPriority || t.due_date || t.assigned_player_name) && (
+        {!t.is_done && (showPriority || t.due_date || t.assigned_player_name) && (
           <span className={styles.todoMeta}>
             {showPriority && (
-              <span className={styles.miniChip}>
+              <span className={styles.priority}>
                 <span className={styles.miniDot} style={{ background: dot }} />
                 {label}
               </span>
             )}
-            {t.assigned_player_name && (
-              <span className={styles.miniChip}>@{t.assigned_player_name}</span>
-            )}
             {t.due_date && (
-              <span
-                className={`${styles.miniChip} ${overdue ? styles.dueOverdue : ''}`}
-                title={
-                  overdue
-                    ? `Прострочено: ${formatLocalDate(t.due_date)}`
-                    : formatLocalDate(t.due_date)
-                }
-              >
+              <span className={overdue ? ui.error : undefined}>
+                {overdue ? 'Прострочено: ' : 'До '}
                 {formatLocalDate(t.due_date, { day: 'numeric', month: 'short' })}
               </span>
             )}
+            {t.assigned_player_name && <span>{t.assigned_player_name}</span>}
           </span>
         )}
       </div>
       {canEdit && (
-        <>
-          <IconButton
-            size="small"
-            className={styles.todoDelete}
-            aria-label="Редагувати завдання"
-            onClick={(e) => {
-              e.stopPropagation()
-              onEdit()
-            }}
-          >
-            <EditOutlinedIcon fontSize="small" />
-          </IconButton>
-          <IconButton
-            size="small"
-            className={styles.todoDelete}
-            aria-label="Видалити завдання"
-            onClick={(e) => {
-              e.stopPropagation()
-              onDelete()
-            }}
-          >
-            <DeleteOutlinedIcon fontSize="small" />
-          </IconButton>
-        </>
+        <RowActions
+          actions={[
+            {
+              label: 'Редагувати задачу',
+              icon: <EditOutlinedIcon fontSize="small" />,
+              onClick: onEdit,
+            },
+            {
+              label: 'Видалити задачу',
+              icon: <DeleteOutlinedIcon fontSize="small" />,
+              onClick: onDelete,
+              danger: true,
+            },
+          ]}
+        />
       )}
     </div>
   )

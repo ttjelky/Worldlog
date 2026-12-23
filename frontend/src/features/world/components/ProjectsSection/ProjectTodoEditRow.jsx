@@ -15,11 +15,13 @@ export default function ProjectTodoEditRow({ form, setForm, saving, onSave, onCa
           if (e.key === 'Enter' && form.title.trim()) {
             onSave()
           } else if (e.key === 'Escape') {
+            // Esc скасовує лише цей рядок, вікно лишається
+            e.preventDefault()
             onCancel()
           }
         }}
         autoFocus
-        aria-label="Назва завдання"
+        aria-label="Назва задачі"
       />
       <button
         type="button"
@@ -38,13 +40,13 @@ export default function ProjectTodoEditRow({ form, setForm, saving, onSave, onCa
         className={styles.quickDue}
         value={form.due_date}
         onChange={(e) => setForm((f) => ({ ...f, due_date: e.target.value }))}
-        aria-label="Дедлайн завдання"
+        aria-label="Дедлайн задачі"
       />
       <IconButton
         size="small"
         className={styles.todoAddBtn}
         disabled={!form.title.trim() || saving}
-        aria-label="Зберегти завдання"
+        aria-label="Зберегти задачу"
         onClick={onSave}
       >
         <CheckIcon fontSize="small" />

@@ -25,6 +25,9 @@ function mockApi(locations = []) {
   api.patch.mockResolvedValue({ data: { id: 1 } })
 }
 
+// Поля, крім назви, відкриваються кнопками «+ Координати», «+ Фото»…
+const openField = async (name) => fireEvent.click(await screen.findByRole('button', { name }))
+
 function setup({ userRole = 'owner', locations = [] } = {}) {
   mockApi(locations)
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -33,7 +36,7 @@ function setup({ userRole = 'owner', locations = [] } = {}) {
       <QueryClientProvider client={qc}>
         <FeedbackProvider>
           <UndoProvider>
-            <ExpandableCard>
+            <ExpandableCard size="section" showExpandBtn={false}>
               <LocationsSection worldId="1" accent="#a33" userRole={userRole} />
             </ExpandableCard>
           </UndoProvider>
@@ -100,6 +103,7 @@ describe('LocationsSection editor & flows', () => {
   it('supports Smart Paste of F3+C coordinates and shows live portal preview', async () => {
     setup()
     fireEvent.click(screen.getByRole('button', { name: 'Нова локація' }))
+    await openField('Координати')
     const xInput = await screen.findByLabelText('Координата X')
 
     fireEvent.paste(xInput, {
@@ -121,6 +125,7 @@ describe('LocationsSection editor & flows', () => {
     const nameInput = await screen.findByLabelText('Назва локації')
     fireEvent.change(nameInput, { target: { value: 'База' } })
 
+    await openField('Координати')
     const zInput = screen.getByLabelText('Координата Z')
     fireEvent.keyDown(zInput, { key: 'Enter' })
 
@@ -131,6 +136,7 @@ describe('LocationsSection editor & flows', () => {
     setup()
     fireEvent.click(screen.getByRole('button', { name: 'Нова локація' }))
     fireEvent.change(await screen.findByLabelText('Назва локації'), { target: { value: 'Край' } })
+    await openField('Координати')
     fireEvent.change(screen.getByLabelText('Координата X'), { target: { value: '40000000' } })
 
     expect(screen.getByRole('alert').textContent).toContain('±30 000 000')
@@ -146,6 +152,7 @@ describe('LocationsSection editor & flows', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Нова локація' }))
     fireEvent.change(await screen.findByLabelText('Назва локації'), { target: { value: 'Форт' } })
 
+    await openField('Фото')
     const fileInput = screen.getByLabelText('Обрати фото')
     const file = new File(['img'], 'shot.png', { type: 'image/png' })
     fireEvent.change(fileInput, { target: { files: [file] } })

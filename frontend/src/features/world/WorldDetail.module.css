@@ -526,7 +526,7 @@
   grid-template-columns: minmax(0, 1.15fr) minmax(300px, 1fr);
   gap: 0;
   align-items: stretch;
-  min-height: 440px;
+  min-height: 400px;
 }
 
 .heroGridSingle {
@@ -582,12 +582,6 @@
   opacity: 1;
 }
 
-.statsSecondary {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
-  margin-top: 10px;
-}
 
 @media (max-width: 768px) {
   .page {
@@ -636,9 +630,6 @@
     border-radius: 0 0 24px 24px;
   }
 
-  .statsSecondary {
-    grid-template-columns: repeat(2, 1fr);
-  }
 }
 
 .infoCard.infoCard {
@@ -767,7 +758,7 @@
 
 .infoDesc {
   font-size: clamp(16px, 1.35vw, 18px);
-  color: rgba(255, 255, 255, 0.86);
+  color: rgba(255, 255, 255, 0.95);
   margin: 10px 0 0;
   line-height: 1.45;
 }
@@ -776,155 +767,169 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin-top: 20px;
+  gap: 10px;
+  margin-top: 22px;
 }
 
-.metaChip {
+.worldDay {
+  margin-right: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+}
+
+.heroBtn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 14px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
   border: none;
-  font-family: inherit;
-  font-size: 13.5px;
-  font-weight: 500;
-  line-height: 1.25;
-  color: rgba(255, 255, 255, 0.92);
-}
-
-.metaMono {
-  font-variant-numeric: tabular-nums;
-}
-
-.metaChipBtn,
-.metaChipAction {
-  cursor: pointer;
-  background: rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.2);
   color: #ffffff;
-  transition: background 0.16s ease, scale 0.14s ease;
-}
-
-.metaChipAction {
-  background: rgba(255, 255, 255, 0.22);
+  font-family: inherit;
+  font-size: 14px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background 0.16s ease;
 }
 
-.metaChipBtn:hover,
-.metaChipAction:hover {
-  background: rgba(255, 255, 255, 0.3);
+.heroBtn:hover,
+.heroBtn[aria-expanded='true'] {
+  background: rgba(0, 0, 0, 0.34);
 }
 
-.metaChipBtn:active,
-.metaChipAction:active {
-  scale: 0.96;
-}
-
-.metaChipBtn:focus-visible,
-.metaChipAction:focus-visible {
+.heroBtn:focus-visible,
+.statTile:focus-visible {
   outline: 2px solid #ffffff;
   outline-offset: 2px;
 }
 
-.metaChipIcon {
-  font-size: 14px !important;
-  opacity: 0.85;
-}
-
-.metaChipChevron {
+.heroBtnIcon {
   font-size: 16px !important;
-  margin-left: -2px;
-  opacity: 0.85;
-  transition: transform 0.16s ease;
 }
 
-.metaChipAction:hover .metaChipChevron {
-  transform: translateX(2px);
+/* Довідка «Про світ» */
+.aboutPaper {
+  width: 340px;
+  max-width: calc(100vw - 32px);
+  margin-top: 8px;
+  border-radius: 22px !important;
+  background: var(--biome-tile, #ffffff) !important;
+  color: var(--biome-ink, #171d11) !important;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.24) !important;
 }
 
+.aboutList {
+  margin: 0;
+  padding: 12px 20px;
+}
+
+.aboutList > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 40px;
+  font-size: 14.5px;
+}
+
+.aboutList dt {
+  flex-shrink: 0;
+  color: var(--biome-muted, #444d3c);
+}
+
+.aboutList dd {
+  margin: 0;
+  min-width: 0;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.aboutList button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  margin-right: -10px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: right;
+  cursor: pointer;
+}
+
+.aboutList button:hover {
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+
+.aboutList button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+.aboutList svg {
+  flex-shrink: 0;
+  font-size: 15px;
+}
+
+/* Лічильники без плиток: число й підпис, клік веде до розділу */
 .statsMini {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 36px;
   margin-top: auto;
-  padding-top: 24px;
-}
-
-@media (max-width: 560px) {
-  .statsMini {
-    grid-template-columns: repeat(2, 1fr);
-  }
+  padding-top: 36px;
 }
 
 .statTile {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  text-align: left;
-  font-family: inherit;
-  background: rgba(255, 255, 255, 0.14);
+  gap: 4px;
+  min-height: 44px;
+  padding: 0;
   border: none;
-  border-radius: 18px;
-  padding: 15px 18px;
+  border-radius: 8px;
+  background: none;
+  color: #ffffff;
+  font-family: inherit;
+  text-align: left;
   cursor: pointer;
-  transition: background 0.18s ease, scale 0.14s ease;
-}
-
-.statTile:hover {
-  background: rgba(255, 255, 255, 0.22);
-}
-
-.statTile:active {
-  scale: 0.97;
-}
-
-.statTile:focus-visible {
-  outline: 2px solid #ffffff;
-  outline-offset: 2px;
 }
 
 .statValue {
-  display: block;
-  font-family: inherit;
-  font-weight: 500;
-  font-size: clamp(30px, 2.6vw, 36px);
-  letter-spacing: -0.03em;
-  line-height: 1.08;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
   font-variant-numeric: tabular-nums;
-  color: #ffffff;
-}
-
-.statLabelRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  gap: 6px;
-  margin-top: 5px;
 }
 
 .statLabel {
-  display: block;
+  font-size: 14px;
   font-weight: 500;
-  font-size: 15px;
-  letter-spacing: -0.02em;
-  color: rgba(255, 255, 255, 0.8);
 }
 
-.statArrow {
-  font-size: 14px !important;
-  color: rgba(255, 255, 255, 0.55);
-  opacity: 0;
-  transform: translate(-2px, 2px);
-  transition: opacity 0.16s ease, transform 0.16s ease;
+.statTile:hover .statLabel {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
-.statTile:hover .statArrow,
-.statTile:focus-visible .statArrow {
-  opacity: 1;
-  transform: translate(0, 0);
+@media (max-width: 560px) {
+  .statsMini {
+    justify-content: space-between;
+    gap: 8px 16px;
+    padding-top: 28px;
+  }
 }
 
 /* ---------- «Показати більше» (коли контент не влазить) ---------- */
@@ -1069,8 +1074,7 @@
   .page,
   .topBackBtn,
   .topIconBtn,
-  .metaChipBtn,
-  .metaChipAction,
+  .heroBtn,
   .statTile {
     transition: none !important;
   }

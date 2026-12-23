@@ -4,14 +4,13 @@ import { getWorldCoverUrl } from '../../stockImages'
 import { plural } from '../../utils/plural'
 import styles from './WorldCard.module.css'
 
+// Чужий світ: лише чий він. Свій: скільки зроблено і чи бачать його інші
 function describe(world, showOwner) {
+  if (showOwner) return world.owner_username
   return [
-    showOwner && world.owner_username,
-    world.game_version,
     world.todos_count > 0 &&
       `${world.todos_done} з ${world.todos_count} ${plural(world.todos_count, ['задачі', 'задач', 'задач'])}`,
-    // Чужі світи й так видно лише публічні
-    !showOwner && world.is_public && 'публічний',
+    world.is_public && 'публічний',
   ]
     .filter(Boolean)
     .join(' · ')

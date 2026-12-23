@@ -1,82 +1,35 @@
-import { IconButton } from '@mui/material'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import {
   ArrowUpward as ArrowUpwardIcon,
-  AutoAwesome as AutoAwesomeIcon,
+  Check as CheckIcon,
+  Close as CloseIcon,
+  FolderOutlined as FolderOutlinedIcon,
 } from '../../../../shared/components/PixelIcon/icons'
-import sharedStyles from '../shared/section.module.css'
-import RelationshipButton from '../shared/RelationshipButton'
+import cardStyles from '../shared/section.module.css'
+import ui from '../shared/window.module.css'
+import { ItemFooter } from '../shared/ItemActions'
+import RelationshipList from '../shared/RelationshipList'
 import LocationBadgeText from '../shared/LocationBadgeText'
 import styles from './IdeasSection.module.css'
 import { ideaStatus } from './ideaMeta'
 
-export function StatusPill({ status, canEdit, onCycle, large }) {
-  const [dot, label] = ideaStatus[status] || ideaStatus.open
-  const style = { background: `${dot}33`, color: dot }
-  const className = large ? styles.detailsStatus : styles.rowStatus
-  const dotClass = large ? styles.statusDotLg : styles.statusDotSm
-  if (!canEdit) {
-    return (
-      <span className={className} style={style}>
-        <span className={dotClass} style={{ background: dot }} />
-        {label}
-      </span>
-    )
-  }
+export function VoteButton({ idea, onToggle }) {
+  const voted = Boolean(idea.voted_by_me)
+  const label = voted ? 'Прибрати голос' : 'Голосувати за ідею'
   return (
     <button
       type="button"
-      className={className}
-      style={style}
-      title={`Статус: ${label}. Натисни, щоб змінити`}
-      aria-label={`Статус: ${label}. Натисни, щоб змінити`}
-      onClick={(e) => {
-        e.stopPropagation()
-        onCycle()
-      }}
-    >
-      <span className={dotClass} style={{ background: dot }} />
-      {label}
-    </button>
-  )
-}
-
-export function VoteButton({ idea, voted, onToggle, small }) {
-  return (
-    <button
-      type="button"
-      className={`${styles.voteBtn} ${voted ? styles.voteActive : ''} ${
-        small ? styles.voteSmall : ''
-      }`}
+      className={styles.voteBtn}
       aria-pressed={voted}
-      aria-label={voted ? 'Прибрати голос' : 'Голосувати за ідею'}
-      title={voted ? 'Прибрати голос' : 'Голосувати за ідею'}
+      aria-label={label}
+      title={label}
       onClick={(e) => {
         e.stopPropagation()
-        onToggle(idea)
+        onToggle()
       }}
     >
-      <ArrowUpwardIcon sx={{ fontSize: 14 }} />
+      <ArrowUpwardIcon sx={{ fontSize: 16 }} />
       {idea.votes ?? 0}
-    </button>
-  )
-}
-
-export function ConvertButton({ idea, armed, busy, onClick }) {
-  return (
-    <button
-      type="button"
-      className={`${styles.convertBtn} ${armed ? styles.convertArmed : ''}`}
-      onClick={(e) => {
-        e.stopPropagation()
-        onClick(idea)
-      }}
-      disabled={busy}
-      title="Перетворити ідею на проєкт"
-    >
-      <AutoAwesomeIcon sx={{ fontSize: 14, mr: 0.5 }} />
-      {busy ? 'Перетворення…' : armed ? 'Точно перетворити?' : 'Перетворити на проєкт'}
     </button>
   )
 }
@@ -87,73 +40,80 @@ export default function IdeaDetails({
   locations,
   accent,
   canEdit,
-  voted,
   onToggleVote,
+  onSetStatus,
   convertArmed,
   convertBusy,
   onConvert,
-  onCycleStatus,
   onEdit,
   onDelete,
 }) {
+  const status = idea.status || 'open'
+  const statusActions = [
+    ['accepted', 'Прийняти ідею', CheckIcon],
+    ['rejected', 'Відхилити ідею', CloseIcon],
+    ['open', 'Повернути до обговорення', ArrowUpwardIcon],
+  ]
+    .filter(([value]) => value !== status)
+    .map(([value, label, Icon]) => ({
+      label,
+      icon: <Icon fontSize="small" />,
+      onClick: () => onSetStatus(value),
+    }))
+
   return (
-    <div className={`${sharedStyles.card} ${styles.details}`} style={{ '--accent': accent }}>
-      <div className={styles.detailsHead}>
-        <h3 className={styles.detailsTitle}>
-          <LocationBadgeText text={idea.title} worldId={worldId} locations={locations} />
-        </h3>
+    <div className={`${cardStyles.card} ${ui.detail}`} style={{ '--accent': accent }}>
+      <div className={ui.head}>
+        <VoteButton idea={idea} onToggle={onToggleVote} />
+        <div>
+          <p className={ui.kicker}>{ideaStatus[status][1]}</p>
+          <h3 className={ui.title}>
+            <LocationBadgeText text={idea.title} worldId={worldId} locations={locations} />
+          </h3>
+        </div>
       </div>
 
       {idea.content && (
-        <p className={styles.detailsContent}>
-          <LocationBadgeText text={idea.content} worldId={worldId} locations={locations} small />
+        <p className={ui.text}>
+          <LocationBadgeText text={idea.content} worldId={worldId} locations={locations} />
         </p>
       )}
 
-      <div className={styles.detailsActions}>
-        <VoteButton idea={idea} voted={voted} onToggle={onToggleVote} />
-        {canEdit && idea.status !== 'rejected' && (
-          <ConvertButton idea={idea} armed={convertArmed} busy={convertBusy} onClick={onConvert} />
-        )}
-        <StatusPill
-          status={idea.status || 'open'}
-          canEdit={canEdit}
-          onCycle={() => onCycleStatus(idea)}
-          large
-        />
-      </div>
+      <RelationshipList
+        worldId={worldId}
+        sourceType="idea"
+        sourceId={idea.id}
+        accent={accent}
+        canEdit={canEdit}
+      />
 
-      <div className={styles.detailsFooter}>
-        <div className={styles.actionBtns}>
-          <RelationshipButton
-            worldId={worldId}
-            sourceType="idea"
-            sourceId={idea.id}
-            name={idea.title}
-            accent={accent}
-            canEdit={canEdit}
-            className={styles.actionBtn}
-          />
-          {canEdit && (
-            <>
-              <IconButton
-                className={styles.actionBtn}
-                aria-label="Редагувати ідею"
-                onClick={onEdit}
-              >
-                <EditOutlinedIcon fontSize="small" />
-              </IconButton>
-              <IconButton
-                className={styles.actionBtn}
-                aria-label="Видалити ідею"
-                onClick={onDelete}
-              >
-                <DeleteOutlinedIcon fontSize="small" />
-              </IconButton>
-            </>
+      {canEdit && (
+        <ItemFooter
+          onEdit={onEdit}
+          menu={[
+            ...statusActions,
+            {
+              label: 'Видалити ідею',
+              icon: <DeleteOutlinedIcon fontSize="small" />,
+              onClick: onDelete,
+              danger: true,
+            },
+          ]}
+        >
+          {status !== 'rejected' && (
+            <button
+              type="button"
+              className={ui.quiet}
+              disabled={convertBusy}
+              title="Перетворити ідею на проєкт"
+              onClick={onConvert}
+            >
+              <FolderOutlinedIcon fontSize="small" />
+              {convertBusy ? 'Створюємо…' : convertArmed ? 'Точно в проєкт?' : 'У проєкт'}
+            </button>
           )}
-        </div>
-      </div>
+        </ItemFooter>
+      )}
     </div>
   )
 }

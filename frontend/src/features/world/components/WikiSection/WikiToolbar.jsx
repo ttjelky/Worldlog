@@ -44,19 +44,6 @@ export default function WikiToolbar({
           )}
         </label>
 
-        <select
-          className={styles.sortSelect}
-          value={sort}
-          onChange={(e) => onSortChange(e.target.value)}
-          aria-label="Сортування сторінок"
-        >
-          {SORT_OPTIONS.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-
         <button
           type="button"
           className={`${styles.filterToggleBtn} ${showChips ? styles.filterToggleBtnActive : ''}`}
@@ -68,7 +55,19 @@ export default function WikiToolbar({
       </div>
 
       {showChips && (
-        <div className={styles.filterChips} role="group" aria-label="Фільтр за типом">
+        <div className={styles.filterChips} role="group" aria-label="Сортування й типи сторінок">
+          <select
+            className={styles.sortSelect}
+            value={sort}
+            onChange={(e) => onSortChange(e.target.value)}
+            aria-label="Сортування сторінок"
+          >
+            {SORT_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
           {PAGE_TYPES.map(([value, label]) => (
             <button
               key={value}

@@ -6,6 +6,10 @@ const REQUIRED_KEYS = [
   'name',
   'tagline',
   'pageBg',
+  'cardBg',
+  'tileBg',
+  'cardMuted',
+  'cardSubtle',
   'accentRed',
   'accentGreen',
   'cover',
@@ -95,6 +99,30 @@ describe('world themes', () => {
         contrastRatio(theme.activeInk, theme.activeBg),
         `${theme.id}.activeInk on activeBg`,
       ).toBeGreaterThanOrEqual(7.0)
+    }
+  })
+
+  it('keeps page, card and tile apart and their captions readable', () => {
+    for (const theme of Object.values(WORLD_THEMES)) {
+      expect(
+        contrastRatio(theme.cardBg, theme.pageBg),
+        `${theme.id}: card on page`,
+      ).toBeGreaterThanOrEqual(1.18)
+      expect(
+        contrastRatio(theme.tileBg, theme.cardBg),
+        `${theme.id}: tile on card`,
+      ).toBeGreaterThanOrEqual(1.15)
+      for (const surface of [theme.cardBg, theme.tileBg]) {
+        expect(contrastRatio(theme.ink, surface), `${theme.id}: ink`).toBeGreaterThanOrEqual(9)
+        expect(
+          contrastRatio(theme.cardMuted, surface),
+          `${theme.id}: muted`,
+        ).toBeGreaterThanOrEqual(7)
+        expect(
+          contrastRatio(theme.cardSubtle, surface),
+          `${theme.id}: subtle`,
+        ).toBeGreaterThanOrEqual(5.9)
+      }
     }
   })
 })

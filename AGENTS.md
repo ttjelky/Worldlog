@@ -66,7 +66,7 @@ worldlog/
 
 | Model | Fields | Notes |
 |-------|--------|-------|
-| `World` | owner (FK User), name, description, seed, start_date, game_version, server_address, cover_image, is_public, theme (TextChoices), created_at, updated_at | Ordering: `-created_at`. 9 Theme choices: `sulfur_caves`, `amethyst`, `trial_palace`, `dappled_forest`, `cherry_grove`, `skies`, `desert`, `warm_ocean`, `pale_garden` |
+| `World` | owner (FK User), name, description, seed, start_date, game_version, server_address, cover_image, is_public, theme (TextChoices), created_at, updated_at | Ordering: `-created_at`. 8 Theme choices: `sulfur_caves`, `amethyst`, `trial_palace`, `dappled_forest`, `cherry_grove`, `skies`, `desert`, `pale_garden` |
 | `Player` | world (FK World), nickname, role_note, status (alive/dead/missing), avatar, created_at | Ordering: `nickname` |
 | `Location` | world (FK World), name, description, x, y, z, category (TextChoices), created_at | Category: farm/mine/town/base/structure/biome/build/poi/other |
 | `LocationScreenshot` | location (FK Location), image, created_at | Ordering: `['-created_at', '-id']`. Up to 8 screenshots per location (gallery) |
@@ -169,9 +169,23 @@ worldlog/
 ### WorldDetail (`frontend/src/features/world/`)
 Decomposed into `WorldDetail.jsx`, `useWorldLayout.js`, `WorldTopBar.jsx`, `InfoCard.jsx`, `CoverImageCard.jsx`, `WorldEditDialog.jsx`, `ThemeDialog.jsx`:
 - 14 cards (`info`, `cover`, `players`, `locations`, `todos`, `history`, `notes`, `projects`, `planner`, `bookmarks`, `ideas`, `wiki`, `progress`, `relationships`).
-- 9 biome themes (`themes.js`): `sulfur_caves`, `amethyst`, `trial_palace`, `dappled_forest`, `cherry_grove`, `skies`, `desert`, `warm_ocean`, `pale_garden`.
+- 8 biome themes (`themes.js`): `sulfur_caves`, `amethyst`, `trial_palace`, `dappled_forest`, `cherry_grove`, `skies`, `desert`, `pale_garden`.
+- The header (`InfoCard`) stays minimal: name, description, world day, team, four plain counters. Seed, version, server, start date, owner and visibility live in the «Про світ» popover (`WorldAbout.jsx`); do not bring them back as chips.
 - Owner-only controls: «Світ», «Тема», cover image edit/delete (`userRole === 'owner'`).
 - Editor+ controls: content CRUD (`canEdit = userRole && userRole !== 'viewer'`).
+
+### Cards, windows and forms (`features/world/components/shared/`)
+Every section opens, adds and edits the same way. Reuse these parts instead of writing new dialogs:
+- `ExpandableCard` — card on the board plus its window. `size="section"` is the large window of a whole section (one click, no fullscreen step), `size="item"` fits its content. `ItemWindow` is a window without a board card. A window always closes with ×, Esc or a click outside; `useUnsavedGuard(dirty)` makes it ask before losing text, `guard(action)` protects any other navigation.
+- `WindowHead` — wraps the section header, filters (and the todo composer). On the board it renders nothing extra; in the window it floats over the content without a background strip and publishes its height as `--head-h`, which the list uses as top padding. Do not add header or footer bars with a background: `ItemFooter` / form buttons also float (opaque, with `--float-shadow`).
+- `useItemPanel({ empty, toForm })` + `ItemsView` — what is open now (view / edit / create). On the board an item opens in `ItemWindow`; in the section window `SplitView` shows the list on the left and the item on the right (one at a time on phones). `groups` adds subheadings to the list (history chapters).
+- `EditorForm` — the only create/edit form: title first, «Створити», other fields hidden behind «+ Поле» chips until needed, four at a time, so put frequent fields first (`fields: [{ id, label, filled, render }]`). Helpers: `TitleInput`, `RichField`, `ChoiceChips`. Editors keep their own form state and call `onSave(payload)`. Only todos also have a quick-add row.
+- `FilterBar` + `FilterSelect` — search plus one «Фільтри» button (`active` = how many filters narrow the list); a single filter stays inline. Shown only in the section window.
+- Keep cards quiet: a board row shows a title and at most one line of details; in an open item the type, status and date go in the `ui.kicker` line above the title, chips are only for things you can press, rare actions live in «⋯», empty blocks are not drawn. Finished todos (also inside a project) are folded under «Виконані (N)» (`ui.fold`).
+- The team (`TeamWindow`) and the new world form (`WorldForm`) use the same windows and `EditorForm`. Changing a status or a role is a «⋯» action, not a row of chips. In `Налаштування світу` cards are toggled with a plain list of switches, covers are shown without captions.
+- `BoardRow`, `ListRow`, `RowActions` (icons on hover, «⋯» on touch), `ItemFooter` («Редагувати», at most one frequent action, the rest in «⋯»).
+- Theme colours: every theme in `themes.js` has three levels, `pageBg` → `cardBg` → `tileBg`, plus `ink`, `cardMuted`, `cardSubtle`; `themes.test.js` checks that the levels stay apart and captions stay readable. `useBiomeVars` puts them on `body` as `--biome-*` (windows and menus are portals), `.card` maps them to `--card-*`. Never hardcode white or `#1d1a22` for a card surface or text, and do not dim text with `opacity`.
+- Shared styles live in `window.module.css` (imported as `ui`) and `section.module.css`; use `--card-*` variables so all 8 themes stay readable (text contrast at least 4.5).
 
 ### File conventions (keep Fast Refresh working)
 - A `.jsx` file exports **only components**. Constants, helpers and form defaults live next to it in `*Meta.js` / `*Form.js` (e.g. `playerMeta.js`, `noteMeta.js`, `todoMeta.js`, `locationMeta.js`, `wikiSchemas.js`).
@@ -196,7 +210,7 @@ Decomposed into `WorldDetail.jsx`, `useWorldLayout.js`, `WorldTopBar.jsx`, `Info
 ## Design Philosophy
 
 **Modern UI with subtle Minecraft character** — clean, contemporary layouts (Material 3 Expressive geometry: generous rounded surfaces `24px–32px`, pill controls, clean typography, uncluttered spacing, ultrawide-aware containers) paired with unmistakable Minecraft identity conveyed through **color palettes, fonts, and restrained UI motifs** rather than heavy skeuomorphic textures:
-- **Color & Biome Identity**: World pages use 9 curated biome color palettes (`themes.js`), while dedicated thematic surfaces (such as the full-bleed Wiki section at the bottom of `WorldDetail`) can use their own fixed Minecraft-inspired solid palette (e.g., Book & Quill parchment `#FFFAEE` + warm sepia ink `#7B583D`) independent of the world theme.
+- **Color & Biome Identity**: World pages use 8 curated biome color palettes (`themes.js`), while dedicated thematic surfaces (such as the full-bleed Wiki section at the bottom of `WorldDetail`) can use their own fixed Minecraft-inspired solid palette (e.g., Book & Quill parchment `#FFFAEE` + warm sepia ink `#7B583D`) independent of the world theme.
 - **Typography**: `Inter` is the main interface font. `'Minecraft Ten'` is a rare accent: world titles, profile names, the main headline of a page. `'Minecraft 1.1'` is for card and section headings only (plus thematic surfaces like Wiki). Keep `line-height` at 1.45 for multi-line `'Minecraft Ten'`, otherwise Й/Ї collide with the line above.
 - **Avoid heavy pixel-art chrome**: Prefer solid surfaces, rounded corners, dotted dividers, and subtle pixel icons over literal raster game frames, wood/stone backgrounds, or skeuomorphic borders that add visual noise or clash with modern layouts.
 

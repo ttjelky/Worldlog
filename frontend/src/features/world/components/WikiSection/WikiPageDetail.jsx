@@ -30,20 +30,25 @@ export function WikiPageDetailLeft({
   nestedChildren,
   referencedBy,
   backTargetTitle = null,
-  positionLabel = null,
   onBack,
   onBackToToc = null,
   onEdit,
   onDelete,
   onOpenPage,
 }) {
-  const TypeIcon = PAGE_TYPE_ICONS[page.page_type] || DescriptionIcon
   const inf = page.infobox || {}
   const infoboxEntries = (INFOBOX_SCHEMAS[page.page_type] || [])
     .map((field) => ({ field, value: inf[field.key] }))
     .filter(({ value }) => String(value || '').trim() !== '')
   const statusValue = inf.status
-  const statusColor = STATUS_COLORS[statusValue]
+  const updated = formatWikiDate(page.updated_at)
+  const meta = [
+    PAGE_TYPE_LABELS[page.page_type] || page.page_type,
+    STATUS_OPTIONS[statusValue],
+    page.world_date,
+  ]
+    .filter(Boolean)
+    .join(' · ')
   const tags = (page.tags || '')
     .split(',')
     .map((t) => t.trim())
@@ -100,11 +105,6 @@ export function WikiPageDetailLeft({
           )}
         </div>
         <div className={styles.pageDetailActions}>
-          {positionLabel && (
-            <span className={styles.pagePositionBadge} aria-label={`Стаття ${positionLabel}`}>
-              {positionLabel}
-            </span>
-          )}
           {canEdit && (
             <>
               <button
@@ -142,23 +142,9 @@ export function WikiPageDetailLeft({
         </span>
         <div className={styles.pageDetailHeadingText}>
           <h3 className={styles.pageDetailTitle}>{page.title}</h3>
-          <div className={styles.pageDetailMeta}>
-            <span className={styles.pageDetailTypeChip}>
-              <TypeIcon sx={{ fontSize: 13 }} />
-              {PAGE_TYPE_LABELS[page.page_type] || page.page_type}
-            </span>
-            {statusColor && (
-              <span className={styles.statusBadge} style={{ backgroundColor: `${statusColor}45` }}>
-                {STATUS_OPTIONS[statusValue]}
-              </span>
-            )}
-            {page.world_date && <span className={styles.pageDetailDate}>{page.world_date}</span>}
-            {page.updated_at && formatWikiDate(page.updated_at) && (
-              <span className={styles.pageDetailDates}>
-                Оновлено: {formatWikiDate(page.updated_at)}
-              </span>
-            )}
-          </div>
+          <p className={styles.pageDetailMeta} title={updated ? `Оновлено: ${updated}` : undefined}>
+            {meta}
+          </p>
         </div>
       </div>
 
@@ -206,7 +192,7 @@ export function WikiPageDetailLeft({
 
       {referencedBy.length > 0 && (
         <div className={styles.nestedBlock}>
-          <h4 className={styles.nestedBlockTitle}>Згадується у ({referencedBy.length})</h4>
+          <h4 className={styles.nestedBlockTitle}>Згадується у</h4>
           <div className={styles.nestedLinks}>
             {referencedBy.map((ref) => (
               <button

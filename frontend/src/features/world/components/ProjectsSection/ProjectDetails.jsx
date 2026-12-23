@@ -1,21 +1,21 @@
 import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { IconButton } from '@mui/material'
 import CheckIcon from '@mui/icons-material/Check'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import { Search as SearchIcon } from '../../../../shared/components/PixelIcon/icons'
+import { ChevronRight as ChevronRightIcon } from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import { useFlipList } from '../../../../shared/hooks/useFlipList'
 import { formatLocalDate, isOverdueDate } from '../../../../shared/utils/dates'
 import { useUndo } from '../../../../shared/undo/undoContext'
 import { useFeedback } from '../../../../shared/feedback/feedbackContext'
-import sharedStyles from '../shared/section.module.css'
-import { useExpandableCard } from '../shared/expandableCardContext'
-import RelationshipButton from '../shared/RelationshipButton'
+import cardStyles from '../shared/section.module.css'
+import ui from '../shared/window.module.css'
+import FilterBar from '../shared/FilterBar'
+import { ItemFooter } from '../shared/ItemActions'
+import RelationshipList from '../shared/RelationshipList'
 import LocationBadgeText from '../shared/LocationBadgeText'
-import { calcStatus, statusColors, statusLabels } from './projectMeta'
+import { calcStatus, statusLabels } from './projectMeta'
 import ProjectTodoAdd from './ProjectTodoAdd'
 import ProjectTodoEditRow from './ProjectTodoEditRow'
 import ProjectTodoRow from './ProjectTodoRow'
@@ -37,12 +37,12 @@ export default function ProjectDetails({
   const [editingTodoId, setEditingTodoId] = useState(null)
   const [editTodoForm, setEditTodoForm] = useState({ title: '', priority: 'medium', due_date: '' })
   const [todoSearch, setTodoSearch] = useState('')
+  const [showDone, setShowDone] = useState(false)
   const [bulkBusy, setBulkBusy] = useState(false)
   const [drag, setDrag] = useState(null)
   const listRef = useRef(null)
   const undo = useUndo()
   const { notify } = useFeedback()
-  const { full: isFullScreen } = useExpandableCard()
 
   const todosKey = queryKeys.todos(worldId)
   const projectsKey = queryKeys.projects(worldId)
@@ -63,6 +63,10 @@ export default function ProjectDetails({
   const visibleTodos = q
     ? sortedTodos.filter((t) => (t.title || '').toLowerCase().includes(q))
     : sortedTodos
+  const openTodos = visibleTodos.filter((t) => !t.is_done)
+  const doneTodos = visibleTodos.filter((t) => t.is_done)
+  // Пошук шукає і серед виконаних
+  const doneShown = showDone || q !== ''
   const dndEnabled = canEdit && !q
   const snapshotTodoRects = useFlipList(listRef, [todos])
 
@@ -78,7 +82,7 @@ export default function ProjectDetails({
       setNewTodo('')
       invalidateAll()
     },
-    onError: () => notify('Не вдалося додати завдання'),
+    onError: () => notify('Не вдалося додати задачу'),
   })
 
   const updateTodo = useMutation({
@@ -87,7 +91,7 @@ export default function ProjectDetails({
       setEditingTodoId(null)
       invalidateAll()
     },
-    onError: () => notify('Не вдалося оновити завдання'),
+    onError: () => notify('Не вдалося оновити задачу'),
   })
 
   const toggleTodo = useMutation({
@@ -115,7 +119,7 @@ export default function ProjectDetails({
     onError: (_err, _vars, ctx) => {
       if (ctx?.prevTodos) qc.setQueryData(todosKey, ctx.prevTodos)
       if (ctx?.prevProjects) qc.setQueryData(projectsKey, ctx.prevProjects)
-      notify('Не вдалося оновити завдання')
+      notify('Не вдалося оновити задачу')
     },
     onSettled: invalidateAll,
   })
@@ -126,8 +130,8 @@ export default function ProjectDetails({
       id,
       url: `/worlds/${worldId}/todos/${id}/`,
       queryKeys: [todosKey, projectsKey, worldKey],
-      message: `Завдання «${t?.title || 'завдання'}» видалено`,
-      nouns: ['завдання', 'завдання', 'завдань'],
+      message: `Задачу «${t?.title || ''}» видалено`,
+      nouns: ['задача', 'задачі', 'задач'],
     })
   }
 
@@ -148,7 +152,7 @@ export default function ProjectDetails({
         is_done: target,
       })
     } catch {
-      notify('Не вдалося оновити завдання')
+      notify('Не вдалося оновити задачу')
     } finally {
       setBulkBusy(false)
       invalidateAll()
@@ -179,7 +183,7 @@ export default function ProjectDetails({
       await api.post(`/worlds/${worldId}/todos/reorder/`, { project: project.id, ids })
     } catch {
       if (prev) qc.setQueryData(todosKey, prev)
-      notify('Не вдалося змінити порядок завдань')
+      notify('Не вдалося змінити порядок задач')
     } finally {
       invalidateAll()
     }
@@ -253,54 +257,69 @@ export default function ProjectDetails({
   const projectOverdue =
     project.due_date && status !== 'completed' && isOverdueDate(project.due_date)
 
+  const renderTodo = (t) =>
+    editingTodoId === t.id && canEdit ? (
+      <ProjectTodoEditRow
+        key={t.id}
+        form={editTodoForm}
+        setForm={setEditTodoForm}
+        saving={updateTodo.isPending}
+        onSave={() => saveTodoEdit(t.id)}
+        onCancel={() => setEditingTodoId(null)}
+      />
+    ) : (
+      <ProjectTodoRow
+        key={t.id}
+        todo={t}
+        worldId={worldId}
+        locations={locations}
+        canEdit={canEdit}
+        dnd={dnd}
+        onToggle={() => toggleTodo.mutate({ id: t.id, is_done: t.is_done })}
+        onEdit={() => startTodoEdit(t)}
+        onDelete={() => deleteTodo(t.id)}
+      />
+    )
+
   return (
-    <div className={`${sharedStyles.card} ${styles.details}`} style={{ '--accent': accent }}>
-      <div className={styles.detailsHead}>
-        <h3 className={styles.detailsTitle}>
-          <LocationBadgeText text={project.title} worldId={worldId} locations={locations} />
-          <span
-            className={styles.statusBadge}
-            style={{ background: statusColors[status] + '80', color: 'var(--card-ink)' }}
-          >
+    <div className={`${cardStyles.card} ${ui.detail}`} style={{ '--accent': accent }}>
+      <div className={ui.head}>
+        <div>
+          <p className={ui.kicker}>
             {statusLabels[status]}
-          </span>
-        </h3>
-        {project.due_date && (
-          <span
-            className={`${styles.dueChip} ${projectOverdue ? styles.dueOverdue : ''}`}
-            title={projectOverdue ? 'Прострочено' : `Дедлайн: ${formatLocalDate(project.due_date)}`}
-          >
-            {projectOverdue ? 'Прострочено · ' : 'Дедлайн: '}
-            {formatLocalDate(project.due_date)}
-          </span>
-        )}
+            {project.due_date && status !== 'completed' && (
+              <span className={projectOverdue ? ui.error : undefined}>
+                {projectOverdue ? ', прострочено: ' : ', до '}
+                {formatLocalDate(project.due_date)}
+              </span>
+            )}
+          </p>
+          <h3 className={ui.title}>
+            <LocationBadgeText text={project.title} worldId={worldId} locations={locations} />
+          </h3>
+        </div>
       </div>
 
       {project.description && (
-        <p className={styles.detailsDesc}>
-          <LocationBadgeText
-            text={project.description}
-            worldId={worldId}
-            locations={locations}
-            small
-          />
+        <p className={ui.text}>
+          <LocationBadgeText text={project.description} worldId={worldId} locations={locations} />
         </p>
       )}
 
-      {todos.length > 0 ? (
-        <div className={styles.detailsProgress}>
+      <div className={styles.todosSection}>
+        <div className={styles.todosHead}>
+          <h4 className={ui.label}>Задачі</h4>
+          {todos.length > 0 && (
+            <span className={ui.hint}>
+              {doneCount} з {todos.length}
+            </span>
+          )}
+        </div>
+        {todos.length > 0 && (
           <div className={styles.progressBar}>
             <div className={styles.progressFill} style={{ width: `${progress}%` }} />
           </div>
-          <span className={styles.progressText}>
-            {doneCount} із {todos.length} завдань ({progress}%)
-          </span>
-        </div>
-      ) : (
-        <p className={styles.noTodos}>Завдань ще немає</p>
-      )}
-
-      <div className={styles.todosSection}>
+        )}
         {canEdit && (
           <ProjectTodoAdd
             title={newTodo}
@@ -313,118 +332,80 @@ export default function ProjectDetails({
             onAdd={handleAddTodo}
           />
         )}
-
-        {todos.length > 0 && (
-          <div className={styles.todoTools}>
-            {todos.length >= 4 && (
-              <div className={styles.toolSearchWrap}>
-                <SearchIcon className={sharedStyles.searchIcon} aria-hidden="true" />
-                <input
-                  type="search"
-                  className={styles.toolSearch}
-                  placeholder="Знайти завдання…"
-                  aria-label="Пошук завдання в проєкті"
-                  value={todoSearch}
-                  onChange={(e) => setTodoSearch(e.target.value)}
-                />
-              </div>
-            )}
-            {canEdit && (
-              <>
-                <button
-                  type="button"
-                  className={styles.toolBtn}
-                  onClick={toggleAll}
-                  disabled={bulkBusy}
-                >
-                  {allDone ? 'Зняти всі' : 'Позначити всі'}
-                </button>
-                {doneCount > 0 && (
-                  <button
-                    type="button"
-                    className={styles.filterBtnDeleteDone}
-                    onClick={deleteDone}
-                    title="Видалити виконані"
-                    aria-label="Видалити виконані"
-                  >
-                    <span className={styles.deleteDoneIcon}>
-                      <DeleteOutlinedIcon fontSize="small" />
-                      <CheckIcon className={styles.deleteDoneCheck} />
-                    </span>
-                  </button>
-                )}
-              </>
-            )}
-          </div>
+        {todos.length >= 8 && (
+          <FilterBar
+            search={todoSearch}
+            onSearch={setTodoSearch}
+            placeholder="Знайти задачу в проєкті"
+          />
         )}
 
         <div
           ref={listRef}
-          className={`${styles.todoList} ${isFullScreen ? styles.todoListTwoCol : ''}`}
+          className={styles.todoList}
           onDragOver={dndEnabled ? (e) => e.preventDefault() : undefined}
           onDrop={dndEnabled ? onTodoDropEnd : undefined}
         >
-          {visibleTodos.map((t) =>
-            editingTodoId === t.id && canEdit ? (
-              <ProjectTodoEditRow
-                key={t.id}
-                form={editTodoForm}
-                setForm={setEditTodoForm}
-                saving={updateTodo.isPending}
-                onSave={() => saveTodoEdit(t.id)}
-                onCancel={() => setEditingTodoId(null)}
-              />
-            ) : (
-              <ProjectTodoRow
-                key={t.id}
-                todo={t}
-                worldId={worldId}
-                locations={locations}
-                canEdit={canEdit}
-                dnd={dnd}
-                onToggle={() => toggleTodo.mutate({ id: t.id, is_done: t.is_done })}
-                onEdit={() => startTodoEdit(t)}
-                onDelete={() => deleteTodo(t.id)}
-              />
-            ),
+          {openTodos.map(renderTodo)}
+          {doneTodos.length > 0 && (
+            <button
+              type="button"
+              className={`${ui.fold} ${styles.doneFold}`}
+              aria-expanded={doneShown}
+              onClick={() => setShowDone((v) => !v)}
+            >
+              <ChevronRightIcon fontSize="small" />
+              Виконані ({doneTodos.length})
+            </button>
           )}
+          {doneShown && doneTodos.map(renderTodo)}
           {todos.length > 0 && visibleTodos.length === 0 && (
-            <p className={styles.noTodos}>Нічого не знайдено.</p>
+            <p className={ui.hint}>Нічого не знайдено.</p>
           )}
         </div>
       </div>
 
-      <div className={styles.detailsFooter}>
-        <div className={styles.actionBtns}>
-          <RelationshipButton
-            worldId={worldId}
-            sourceType="project"
-            sourceId={project.id}
-            name={project.title}
-            accent={accent}
-            canEdit={canEdit}
-            className={styles.actionBtn}
-          />
-          {canEdit && (
-            <>
-              <IconButton
-                className={styles.actionBtn}
-                aria-label="Редагувати проєкт"
-                onClick={onEdit}
-              >
-                <EditOutlinedIcon fontSize="small" />
-              </IconButton>
-              <IconButton
-                className={styles.actionBtn}
-                aria-label="Видалити проєкт"
-                onClick={onDelete}
-              >
-                <DeleteOutlinedIcon fontSize="small" />
-              </IconButton>
-            </>
-          )}
-        </div>
-      </div>
+      <RelationshipList
+        worldId={worldId}
+        sourceType="project"
+        sourceId={project.id}
+        accent={accent}
+        canEdit={canEdit}
+      />
+
+      {canEdit && (
+        <ItemFooter
+          onEdit={onEdit}
+          menu={[
+            ...(todos.length > 0
+              ? [
+                  {
+                    label: allDone ? 'Зняти всі позначки' : 'Позначити всі виконаними',
+                    icon: <CheckIcon fontSize="small" />,
+                    onClick: toggleAll,
+                    disabled: bulkBusy,
+                  },
+                ]
+              : []),
+            ...(doneCount > 0
+              ? [
+                  {
+                    label: 'Видалити виконані задачі',
+                    icon: <DeleteOutlinedIcon fontSize="small" />,
+                    onClick: deleteDone,
+                    danger: true,
+                  },
+                ]
+              : []),
+            {
+              label: 'Видалити проєкт',
+              icon: <DeleteOutlinedIcon fontSize="small" />,
+              onClick: onDelete,
+              danger: true,
+            },
+          ]}
+        />
+      )}
     </div>
   )
 }

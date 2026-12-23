@@ -43,12 +43,12 @@ export default function ThemeSelector({
       {!compact && (
         <div
           className={styles.stage}
-          data-stage-dark={activeTheme.isDark ? 'true' : 'false'}
           style={{
             '--stage-bg': activeTheme.pageBg,
             '--stage-ink': activeTheme.ink,
+            '--stage-card': activeTheme.cardBg,
+            '--stage-tile': activeTheme.tileBg,
             '--stage-red': activeTheme.accentRed,
-            '--stage-green': activeTheme.accentGreen,
             '--stage-cover': activeTheme.cover,
             '--stage-active-bg': activeTheme.activeBg,
             '--stage-active-ink': activeTheme.activeInk,
@@ -148,7 +148,7 @@ export default function ThemeSelector({
                 '--ts-selected': theme.accentRed,
                 '--card-page-bg': theme.pageBg,
                 '--card-red': theme.accentRed,
-                '--card-green': theme.accentGreen,
+                '--card-surface': theme.cardBg,
                 '--card-cover': theme.cover,
               }}
               onClick={() => onChange(theme.id)}

@@ -12,19 +12,17 @@ import {
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import {
-  ChevronRightRounded as ChevronRightRoundedIcon,
-  ContentCopyRounded as ContentCopyRoundedIcon,
   GroupOutlined as GroupOutlinedIcon,
-  NorthEastRounded as NorthEastRoundedIcon,
   PhotoCameraOutlined as PhotoCameraOutlinedIcon,
 } from '../../shared/components/PixelIcon/icons'
 import api from '../../api'
 import { queryKeys } from '../../shared/api/queryKeys'
-import { formatLocalDate, parseLocalDate } from '../../shared/utils/dates'
+import { parseLocalDate } from '../../shared/utils/dates'
 import { getWorldCoverUrl } from '../../shared/stockImages'
 import { useFeedback } from '../../shared/feedback/feedbackContext'
-import { WorldAccessList } from './components/ParticipantsSection/ParticipantsSection'
+import TeamWindow from './components/ParticipantsSection/TeamWindow'
 import sharedStyles from './components/shared/section.module.css'
+import WorldAbout from './WorldAbout'
 import styles from './WorldDetail.module.css'
 
 export default function InfoCard({ world, worldId, userRole, accent, onJumpToSection }) {
@@ -108,70 +106,15 @@ export default function InfoCard({ world, worldId, userRole, accent, onJumpToSec
       <div className={`${styles.heroGrid} ${!showCoverPanel ? styles.heroGridSingle : ''}`}>
         <div className={styles.heroMain}>
           <h2 className={styles.infoTitle}>{world.name}</h2>
-          <p className={styles.infoDesc}>{world.description || 'Немає опису'}</p>
+          {world.description && <p className={styles.infoDesc}>{world.description}</p>}
           <div className={styles.metaRow}>
-            {world.seed && (
-              <button
-                type="button"
-                className={`${styles.metaChip} ${styles.metaChipBtn}`}
-                title="Натисни, щоб скопіювати сід"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  navigator.clipboard
-                    ?.writeText(String(world.seed))
-                    .then(() => {
-                      notify('Сід скопійовано')
-                    })
-                    .catch(() => {})
-                }}
-              >
-                <span className={styles.metaMono}>Сід: {world.seed}</span>
-                <ContentCopyRoundedIcon className={styles.metaChipIcon} aria-hidden="true" />
-              </button>
-            )}
-            {world.game_version && (
-              <span className={styles.metaChip}>Версія: {world.game_version}</span>
-            )}
-            {world.server_address && (
-              <button
-                type="button"
-                className={`${styles.metaChip} ${styles.metaChipBtn}`}
-                title="Натисни, щоб скопіювати адресу сервера"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  navigator.clipboard
-                    ?.writeText(String(world.server_address))
-                    .then(() => {
-                      notify('Адресу сервера скопійовано')
-                    })
-                    .catch(() => {})
-                }}
-              >
-                <span className={styles.metaMono}>Сервер: {world.server_address}</span>
-                <ContentCopyRoundedIcon className={styles.metaChipIcon} aria-hidden="true" />
-              </button>
-            )}
-            {world.start_date && (
-              <span className={styles.metaChip}>
-                Початок: {formatLocalDate(world.start_date)}
-                {worldDays ? ` · День ${worldDays}` : ''}
-              </span>
-            )}
-            <span className={styles.metaChip}>{world.is_public ? 'Публічний' : 'Приватний'}</span>
-            <span className={styles.metaChip}>Власник: {world.owner_username}</span>
-            <button
-              type="button"
-              className={`${styles.metaChip} ${styles.metaChipAction}`}
-              title="Переглянути команду та доступи"
-              onClick={() => setTeamOpen(true)}
-            >
-              <GroupOutlinedIcon className={styles.metaChipIcon} aria-hidden="true" />
-              <span>
-                Команда: {members.length + 1}
-                {pendingRequestsCount > 0 ? ` (+${pendingRequestsCount})` : ''}
-              </span>
-              <ChevronRightRoundedIcon className={styles.metaChipChevron} aria-hidden="true" />
+            {worldDays && <span className={styles.worldDay}>День {worldDays}</span>}
+            <button type="button" className={styles.heroBtn} onClick={() => setTeamOpen(true)}>
+              <GroupOutlinedIcon className={styles.heroBtnIcon} aria-hidden="true" />
+              Команда: {members.length + 1}
+              {pendingRequestsCount > 0 ? ` (+${pendingRequestsCount})` : ''}
             </button>
+            <WorldAbout world={world} />
           </div>
           <div className={styles.statsMini}>
             {primaryStats.map(([sectionId, label, value]) => (
@@ -183,10 +126,7 @@ export default function InfoCard({ world, worldId, userRole, accent, onJumpToSec
                 aria-label={`Перейти до секції ${label}: ${value}`}
               >
                 <span className={styles.statValue}>{value}</span>
-                <span className={styles.statLabelRow}>
-                  <span className={styles.statLabel}>{label}</span>
-                  <NorthEastRoundedIcon className={styles.statArrow} aria-hidden="true" />
-                </span>
+                <span className={styles.statLabel}>{label}</span>
               </button>
             ))}
           </div>
@@ -258,31 +198,15 @@ export default function InfoCard({ world, worldId, userRole, accent, onJumpToSec
         )}
       </div>
 
-      <Dialog
-        open={teamOpen}
-        onClose={() => setTeamOpen(false)}
-        maxWidth="sm"
-        fullWidth
-        slotProps={{
-          paper: { className: sharedStyles.dialogPaper, style: { '--accent': accent } },
-        }}
-      >
-        <DialogTitle>Команда та доступ ({members.length + 1})</DialogTitle>
-        <DialogContent>
-          <WorldAccessList
-            worldId={worldId}
-            userRole={userRole}
-            world={world}
-            accent={accent}
-            hideHeader
-          />
-        </DialogContent>
-        <DialogActions className={sharedStyles.dialogActions}>
-          <Button onClick={() => setTeamOpen(false)} className={sharedStyles.dialogBtnSubmit}>
-            Закрити
-          </Button>
-        </DialogActions>
-      </Dialog>
+      {teamOpen && (
+        <TeamWindow
+          worldId={worldId}
+          userRole={userRole}
+          world={world}
+          accent={accent}
+          onClose={() => setTeamOpen(false)}
+        />
+      )}
 
       <Dialog
         open={confirmDeleteCover}

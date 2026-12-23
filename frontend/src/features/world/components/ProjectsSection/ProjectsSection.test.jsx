@@ -51,7 +51,7 @@ function setup() {
     <MemoryRouter>
       <QueryClientProvider client={qc}>
         <UndoProvider>
-          <ExpandableCard>
+          <ExpandableCard size="section" showExpandBtn={false}>
             <ProjectsSection worldId="1" accent="#a33" userRole="owner" />
           </ExpandableCard>
         </UndoProvider>
@@ -60,46 +60,44 @@ function setup() {
   )
 }
 
-async function openFullscreen() {
+async function openSection() {
   fireEvent.click(screen.getByLabelText('Розгорнути картку'))
-  const dialog = await screen.findByRole('dialog')
-  fireEvent.click(within(dialog).getByLabelText('На весь екран'))
-  return dialog
+  return screen.findByRole('dialog')
 }
 
-describe('ProjectsSection fullscreen filters', () => {
+describe('ProjectsSection filters', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockApi()
   })
   afterEach(() => cleanup())
 
-  it('status chips filter the list in fullscreen', async () => {
+  it('status filter narrows the list', async () => {
     setup()
-    const dialog = await openFullscreen()
-    expect(within(dialog).queryByPlaceholderText('Знайти проєкт…')).not.toBeNull()
+    const dialog = await openSection()
+    expect(within(dialog).queryByPlaceholderText('Знайти проєкт')).not.toBeNull()
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Завершено' }))
+    fireEvent.change(within(dialog).getByLabelText('Статус'), { target: { value: 'completed' } })
     await waitFor(() => {
       expect(within(dialog).queryByText('Міст')).toBeNull()
     })
-    expect(within(dialog).queryByText('Фортеця')).not.toBeNull()
+    expect(within(dialog).getAllByText('Фортеця').length).toBeGreaterThan(0)
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Завершено' }))
+    fireEvent.change(within(dialog).getByLabelText('Статус'), { target: { value: '' } })
     await waitFor(() => {
-      expect(within(dialog).queryByText('Міст')).not.toBeNull()
+      expect(within(dialog).getAllByText('Міст').length).toBeGreaterThan(0)
     })
   })
 
-  it('search filters the list in fullscreen', async () => {
+  it('search filters the list in the window', async () => {
     setup()
-    const dialog = await openFullscreen()
-    fireEvent.change(within(dialog).getByPlaceholderText('Знайти проєкт…'), {
+    const dialog = await openSection()
+    fireEvent.change(within(dialog).getByPlaceholderText('Знайти проєкт'), {
       target: { value: 'міст' },
     })
     await waitFor(() => {
       expect(within(dialog).queryByText('Фортеця')).toBeNull()
     })
-    expect(within(dialog).queryByText('Міст')).not.toBeNull()
+    expect(within(dialog).getAllByText('Міст').length).toBeGreaterThan(0)
   })
 })

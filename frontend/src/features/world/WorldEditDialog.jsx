@@ -53,8 +53,6 @@ export default function WorldEditDialog({
   editMode,
   onToggleEditMode,
   onResetLayout,
-  accentRed,
-  accentGreen,
   onPreviewTheme,
 }) {
   const qc = useQueryClient()
@@ -271,16 +269,15 @@ export default function WorldEditDialog({
   // Поточне прев'ю обкладинки у вкладці «Обкладинка»
   const resolvedCover = (() => {
     if (coverFile && coverPreviewUrl) {
-      return { url: coverPreviewUrl, label: `Новий файл: ${coverFile.name}` }
+      return { url: coverPreviewUrl }
     }
     if (coverRemoved) return null
     if (form.stock_cover) {
-      const stockItem = STOCK_WORLD_COVER_ITEMS.find((i) => i.id === form.stock_cover)
       const url = stockCoverByKey(form.stock_cover)
-      if (url) return { url, label: `Стокова: ${stockItem?.label || form.stock_cover}` }
+      if (url) return { url }
     }
     if (world?.cover_image_url) {
-      return { url: world.cover_image_url, label: 'Завантажена обкладинка' }
+      return { url: world.cover_image_url }
     }
     return null
   })()
@@ -306,18 +303,7 @@ export default function WorldEditDialog({
       >
         <form onSubmit={submit} className={styles.formShell} noValidate>
           <div className={styles.header}>
-            <div className={styles.headerTitleGroup}>
-              <div className={styles.headerTitleRow}>
-                <h2 className={styles.title}>Налаштування світу</h2>
-                {isDirty && (
-                  <span className={styles.dirtyBadge} role="status">
-                    <span className={styles.dirtyDot} aria-hidden="true" />
-                    Незбережені зміни
-                  </span>
-                )}
-              </div>
-              {world?.name && <p className={styles.subtitle}>{world.name}</p>}
-            </div>
+            <h2 className={styles.title}>Налаштування світу</h2>
             <IconButton
               type="button"
               className={styles.closeBtn}
@@ -386,7 +372,6 @@ export default function WorldEditDialog({
                 <WorldCoverPanel
                   coverAlt={form.name || world?.name || 'Обкладинка світу'}
                   resolvedCover={resolvedCover}
-                  coverFile={coverFile}
                   selectedStockId={!coverFile && !coverRemoved ? form.stock_cover : null}
                   dragOver={dragOverCover}
                   setDragOver={setDragOverCover}
@@ -399,7 +384,6 @@ export default function WorldEditDialog({
               {tab === 'cards' && layout && onToggleCard && (
                 <div className={styles.panelInner}>
                   <CardsPanel
-                    world={world}
                     layout={layout}
                     onToggle={onToggleCard}
                     editMode={editMode}
@@ -412,8 +396,6 @@ export default function WorldEditDialog({
                         : undefined
                     }
                     onResetLayout={onResetLayout}
-                    accentRed={activeThemeObj.accentRed || accentRed}
-                    accentGreen={activeThemeObj.accentGreen || accentGreen}
                   />
                 </div>
               )}
