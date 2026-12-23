@@ -13,7 +13,6 @@ from .common import (
     validate_image_file,
 )
 from .content import (
-    BookmarkSerializer,
     EpochSerializer,
     HistoryEventSerializer,
     IdeaSerializer,
@@ -43,7 +42,6 @@ __all__ = [
     'RELATION_MODEL_MAP',
     'USERNAME_RE',
     'AbsoluteURLImageField',
-    'BookmarkSerializer',
     'CustomTokenObtainSerializer',
     'EpochSerializer',
     'FriendshipSerializer',

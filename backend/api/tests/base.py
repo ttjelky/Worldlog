@@ -6,7 +6,6 @@ from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
 from api.views import (
-    BookmarkViewSet,
     RegisterView,
     ThrottledTokenObtainPairView,
     WorldAccessRequestViewSet,
@@ -26,7 +25,6 @@ class APITestCaseBase(TestCase):
         RegisterView,
         ThrottledTokenObtainPairView,
         WorldAccessRequestViewSet,
-        BookmarkViewSet,
     )
 
     @classmethod

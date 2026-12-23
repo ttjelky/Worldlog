@@ -1,7 +1,6 @@
 from django.contrib import admin
 
 from .models import (
-    Bookmark,
     Epoch,
     Friendship,
     HistoryEvent,
@@ -72,7 +71,6 @@ admin.site.register(Epoch)
 admin.site.register(Membership)
 admin.site.register(Note)
 admin.site.register(Project)
-admin.site.register(Bookmark)
 admin.site.register(Idea)
 admin.site.register(WikiPage)
 admin.site.register(Relationship)

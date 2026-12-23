@@ -1,5 +1,4 @@
 from .content import (
-    Bookmark,
     Epoch,
     HistoryEvent,
     Idea,
@@ -23,7 +22,6 @@ from .social import (
 from .world import Membership, World, WorldAccessRequest
 
 __all__ = [
-    'Bookmark',
     'Epoch',
     'Friendship',
     'HistoryEvent',

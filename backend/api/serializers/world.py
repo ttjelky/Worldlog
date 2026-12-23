@@ -15,7 +15,6 @@ class WorldSerializer(serializers.ModelSerializer):
     epochs_count = serializers.IntegerField(read_only=True)
     notes_count = serializers.IntegerField(read_only=True)
     projects_count = serializers.IntegerField(read_only=True)
-    bookmarks_count = serializers.IntegerField(read_only=True)
     ideas_count = serializers.IntegerField(read_only=True)
     wiki_count = serializers.IntegerField(read_only=True)
     cover_image_url = serializers.SerializerMethodField()
@@ -49,7 +48,6 @@ class WorldSerializer(serializers.ModelSerializer):
             'epochs_count',
             'notes_count',
             'projects_count',
-            'bookmarks_count',
             'ideas_count',
             'wiki_count',
             'current_user_role',

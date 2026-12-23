@@ -1,6 +1,4 @@
-from concurrent.futures import ThreadPoolExecutor, wait
 from datetime import date
-import time
 
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Min, Prefetch, Q
@@ -10,11 +8,9 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
-from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from ..models import (
-    Bookmark,
     Epoch,
     HistoryEvent,
     Idea,
@@ -31,7 +27,6 @@ from ..models import (
 )
 from ..permissions import IsOwnerOrMember, IsWorldEditorOrAbove
 from ..serializers import (
-    BookmarkSerializer,
     EpochSerializer,
     HistoryEventSerializer,
     IdeaSerializer,
@@ -45,7 +40,7 @@ from ..serializers import (
     TodoItemSerializer,
     WikiPageSerializer,
 )
-from ..services import build_safe_opener, build_wiki_graph, check_url, is_url_allowed
+from ..services import build_wiki_graph
 from .mixins import RelatedViewSetMixin
 
 ENTITY_NAME_FIELDS = {
@@ -56,7 +51,6 @@ ENTITY_NAME_FIELDS = {
     'todo': 'title',
     'event': 'title',
     'note': 'title',
-    'bookmark': 'title',
     'idea': 'title',
 }
 
@@ -331,64 +325,6 @@ class ProjectViewSet(RelatedViewSetMixin, viewsets.ModelViewSet):
         )
 
 
-class BookmarkViewSet(RelatedViewSetMixin, viewsets.ModelViewSet):
-    queryset = Bookmark.objects.all()
-    serializer_class = BookmarkSerializer
-
-    _is_url_allowed = staticmethod(is_url_allowed)
-    _build_safe_opener = staticmethod(build_safe_opener)
-    _check_url = staticmethod(check_url)
-
-    def get_permissions(self):
-        if self.action == 'check':
-            return [permissions.IsAuthenticated(), IsOwnerOrMember()]
-        return super().get_permissions()
-
-    def get_throttles(self):
-        if self.action == 'check':
-            self.throttle_scope = 'linkcheck'
-            return [ScopedRateThrottle()]
-        return super().get_throttles()
-
-    @action(detail=False, methods=['post'], url_path='check')
-    def check(self, request, world_id=None):
-        """Перевірити доступність посилань (до 20 ID за раз)."""
-        ids = request.data.get('ids') or []
-        qs = self.get_queryset()
-        if ids:
-            try:
-                ids = [int(i) for i in ids]
-            except (TypeError, ValueError):
-                ids = []
-            qs = qs.filter(pk__in=ids)
-        targets = list(qs[:20])
-        if not targets:
-            return Response({})
-        # Загальний бюджет часу (12 с), щоб ніколи не блокувати WSGI-воркер до таймауту.
-        deadline = time.monotonic() + 12.0
-        results = {}
-        pool = ThreadPoolExecutor(max_workers=min(8, len(targets)))
-        try:
-            future_to_bookmark = {
-                pool.submit(self._check_url, b.url): b for b in targets
-            }
-            remaining = max(0.1, deadline - time.monotonic())
-            done, not_done = wait(future_to_bookmark.keys(), timeout=remaining)
-            for fut in done:
-                b = future_to_bookmark[fut]
-                try:
-                    results[b.pk] = fut.result()
-                except Exception:
-                    results[b.pk] = {'ok': False, 'status': 0}
-            for fut in not_done:
-                fut.cancel()
-                b = future_to_bookmark[fut]
-                results[b.pk] = {'ok': False, 'status': 0, 'timeout': True}
-        finally:
-            pool.shutdown(wait=False, cancel_futures=True)
-        return Response(results)
-
-
 class IdeaViewSet(RelatedViewSetMixin, viewsets.ModelViewSet):
     queryset = Idea.objects.all()
     serializer_class = IdeaSerializer
@@ -498,7 +434,11 @@ class WikiPageViewSet(RelatedViewSetMixin, viewsets.ModelViewSet):
 
 
 class RelationshipViewSet(RelatedViewSetMixin, viewsets.ModelViewSet):
-    queryset = Relationship.objects.all()
+    # Зв'язки з видаленими типами (закладки) лишились у БД, але не показуються
+    queryset = Relationship.objects.filter(
+        source_type__in=Relationship.SourceType.values,
+        target_type__in=Relationship.SourceType.values,
+    )
     serializer_class = RelationshipSerializer
 
     def get_queryset(self):

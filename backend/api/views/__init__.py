@@ -12,7 +12,6 @@ from .auth import (
 )
 from .content import (
     ENTITY_NAME_FIELDS,
-    BookmarkViewSet,
     EpochViewSet,
     HistoryEventViewSet,
     IdeaViewSet,
@@ -57,7 +56,6 @@ __all__ = [
     'EXTERNAL_EMOJI',
     'AcceptFriendRequestView',
     'AcceptWorldAccessRequestView',
-    'BookmarkViewSet',
     'CancelFriendRequestView',
     'ChangePasswordView',
     'DeleteAccountView',

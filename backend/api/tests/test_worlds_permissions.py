@@ -1,13 +1,10 @@
 import os
-import urllib.error
-import urllib.request
 
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework import status
 
 from api.models import Idea, Location, Membership, Note, Player, Project, Relationship, TodoItem
-from api.views import BookmarkViewSet
 from .base import APITestCaseBase, GIF_1PX, MediaTestMixin
 
 
@@ -66,15 +63,6 @@ class UserWorldsTests(APITestCaseBase):
 
 
 class SecurityHardeningTests(APITestCaseBase):
-    def test_bookmark_safe_redirect_blocks_loopback(self):
-        opener = BookmarkViewSet._build_safe_opener()
-        handler = next(
-            h for h in opener.handlers if isinstance(h, urllib.request.HTTPRedirectHandler)
-        )
-        req = urllib.request.Request('https://example.com')
-        with self.assertRaises(urllib.error.URLError):
-            handler.redirect_request(req, None, 302, 'Found', {}, 'http://127.0.0.1/admin')
-
     def test_user_public_profile_hides_private_worlds_count_from_others(self):
         owner = User.objects.create_user(
             username='cntowner', email='cntowner@test.com', password='Str0ng!Pass1'

@@ -140,7 +140,6 @@ REST_FRAMEWORK = {
         'user': '3000/hour',
         'auth': '10/minute',
         'token_refresh': '300/hour',
-        'linkcheck': '20/hour',
         'friend': '30/hour',
         'search': '600/hour',
         'access_request': '20/hour',

@@ -5,7 +5,6 @@ from rest_framework import permissions
 from rest_framework.exceptions import NotFound
 
 from ..models import (
-    Bookmark,
     Epoch,
     Friendship,
     HistoryEvent,
@@ -59,7 +58,6 @@ def world_list_queryset(user):
             epochs_count=_world_count_subquery(Epoch),
             notes_count=_world_count_subquery(Note),
             projects_count=_world_count_subquery(Project),
-            bookmarks_count=_world_count_subquery(Bookmark),
             ideas_count=_world_count_subquery(Idea),
             wiki_count=_world_count_subquery(WikiPage),
         )

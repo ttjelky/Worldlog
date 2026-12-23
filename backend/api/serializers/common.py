@@ -3,7 +3,6 @@ import re
 from rest_framework import serializers
 
 from ..models import (
-    Bookmark,
     HistoryEvent,
     Idea,
     Location,
@@ -23,7 +22,6 @@ RELATION_MODEL_MAP = {
     'todo': TodoItem,
     'event': HistoryEvent,
     'note': Note,
-    'bookmark': Bookmark,
     'idea': Idea,
 }
 

@@ -6,7 +6,6 @@ from django.db.models.signals import post_delete, pre_delete
 from django.dispatch import receiver
 
 from .models import (
-    Bookmark,
     HistoryEvent,
     Idea,
     Location,
@@ -31,7 +30,6 @@ _MODEL_TO_RELATION_TYPE = {
     TodoItem: Relationship.SourceType.TODO,
     HistoryEvent: Relationship.SourceType.EVENT,
     Note: Relationship.SourceType.NOTE,
-    Bookmark: Relationship.SourceType.BOOKMARK,
     Idea: Relationship.SourceType.IDEA,
 }
 

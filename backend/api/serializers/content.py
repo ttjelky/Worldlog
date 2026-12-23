@@ -1,11 +1,7 @@
-from urllib.parse import urlparse
 
-from django.core.exceptions import ValidationError as DjangoValidationError
-from django.core.validators import URLValidator
 from rest_framework import serializers
 
 from ..models import (
-    Bookmark,
     Epoch,
     HistoryEvent,
     Idea,
@@ -350,31 +346,6 @@ class ProjectSerializer(serializers.ModelSerializer):
             done = obj.todos.filter(is_done=True).count()
         return round(done / total * 100) if total else 0
 
-
-class BookmarkSerializer(serializers.ModelSerializer):
-    # Перевизначаємо URLField на CharField, щоб validate_url() встиг додати https://
-    # до запуску URLValidator.
-    url = serializers.CharField(max_length=500)
-
-    class Meta:
-        model = Bookmark
-        fields = ('id', 'world', 'title', 'url', 'description', 'tags', 'is_pinned', 'created_at')
-        read_only_fields = ('world',)
-
-    def validate_url(self, value):
-        url = (value or '').strip()
-        if not url:
-            raise serializers.ValidationError('URL не може бути порожнім.')
-        if '://' not in url:
-            url = 'https://' + url
-        parsed = urlparse(url)
-        if parsed.scheme not in ('http', 'https') or not parsed.hostname:
-            raise serializers.ValidationError('Дозволені лише http(s) URL.')
-        try:
-            URLValidator(schemes=['http', 'https'])(url)
-        except DjangoValidationError:
-            raise serializers.ValidationError('Введіть коректне http(s) посилання.')
-        return url
 
 
 class IdeaSerializer(serializers.ModelSerializer):

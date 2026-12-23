@@ -11,7 +11,6 @@ EXTERNAL_EMOJI = {
     'todo': '✅',
     'event': '📅',
     'note': '📝',
-    'bookmark': '🔖',
     'idea': '💡',
 }
 

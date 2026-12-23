@@ -4,7 +4,6 @@ from rest_framework.routers import DefaultRouter
 from .views import (
     AcceptFriendRequestView,
     AcceptWorldAccessRequestView,
-    BookmarkViewSet,
     CancelFriendRequestView,
     ChangePasswordView,
     DeleteAccountView,
@@ -78,9 +77,6 @@ router.register(
 )
 router.register(
     r'worlds/(?P<world_id>\d+)/projects', ProjectViewSet, basename='world-project'
-)
-router.register(
-    r'worlds/(?P<world_id>\d+)/bookmarks', BookmarkViewSet, basename='world-bookmark'
 )
 router.register(
     r'worlds/(?P<world_id>\d+)/ideas', IdeaViewSet, basename='world-idea'

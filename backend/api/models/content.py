@@ -256,22 +256,6 @@ class Note(models.Model):
         return self.title
 
 
-class Bookmark(models.Model):
-    world = models.ForeignKey(World, on_delete=models.CASCADE, related_name='bookmarks')
-    title = models.CharField(max_length=200)
-    url = models.URLField(max_length=500)
-    description = models.TextField(blank=True)
-    tags = models.CharField(max_length=500, blank=True)
-    is_pinned = models.BooleanField(default=False)
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        ordering = ['-created_at']
-
-    def __str__(self):
-        return self.title
-
-
 class Idea(models.Model):
     class Status(models.TextChoices):
         OPEN = 'open', 'Open'
@@ -353,7 +337,6 @@ class Relationship(models.Model):
         TODO = 'todo', 'Todo'
         EVENT = 'event', 'Event'
         NOTE = 'note', 'Note'
-        BOOKMARK = 'bookmark', 'Bookmark'
         IDEA = 'idea', 'Idea'
 
     world = models.ForeignKey(World, on_delete=models.CASCADE, related_name='relationships')
