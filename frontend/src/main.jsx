@@ -7,7 +7,10 @@ import App from './App'
 import { AuthProvider } from './auth'
 import ErrorBoundary from './shared/components/ErrorBoundary/ErrorBoundary'
 import theme from './theme'
+import { recoverFromChunkError } from './shared/utils/recoverChunks'
 import './shared/styles/global.css'
+
+window.addEventListener('vite:preloadError', () => recoverFromChunkError())
 
 const queryClient = new QueryClient({
   defaultOptions: {

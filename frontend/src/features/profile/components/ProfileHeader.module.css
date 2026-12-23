@@ -1,449 +1,262 @@
-.header {
-  display: flex;
-  flex-direction: column;
-  background: #f9faf6;
-  border-radius: 28px;
-  margin-bottom: 20px;
+.cover {
+  position: relative;
+  height: 200px;
   overflow: hidden;
-  box-shadow: 0 2px 14px rgba(43, 46, 38, 0.08);
-  transition: background 0.25s ease;
+  border-radius: 0 0 32px 32px;
+  background: var(--page-accent);
 }
 
-.headerBody {
+.coverWithImage {
+  height: clamp(240px, 38vh, 380px);
+}
+
+.cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.coverWithImage::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 130px;
+  background: linear-gradient(to bottom, rgba(12, 12, 16, 0.62), rgba(12, 12, 16, 0));
+}
+
+.coverControls {
+  position: absolute;
+  right: var(--page-px);
+  bottom: 20px;
   display: flex;
-  align-items: flex-start;
-  gap: 32px;
-  padding: 28px 28px 32px;
+  gap: 8px;
 }
 
-.headerEditing {
+.coverControls button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--page-ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.coverControls button:hover {
   background: #ffffff;
 }
 
-.avatarWrap {
+.body {
   position: relative;
-  flex-shrink: 0;
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 20px 28px;
+  max-width: var(--wl-content-max);
+  margin: 0 auto;
+  padding: 0 var(--page-px);
 }
 
+/* Квадратна «голова гравця», що заходить на обкладинку */
 .avatar {
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+  width: 160px !important;
+  height: 160px !important;
+  border: 6px solid var(--page-bg);
+  border-radius: 34px;
 }
 
-.avatarImg {
-  width: 120px;
-  height: 120px;
-  border-radius: 50%;
-  object-fit: cover;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+.avatar img {
+  border-radius: 28px;
 }
 
-.avatarFileInput {
-  position: absolute;
-  width: 0;
-  height: 0;
-  opacity: 0;
-  pointer-events: none;
+.body > .avatar,
+.avatarButton,
+.avatarEditor {
+  flex-shrink: 0;
+  margin-top: -64px;
 }
 
-.avatarEditOverlay {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  padding: 12px 0;
-  background: rgba(0, 0, 0, 0.55);
-  border: none;
-  border-radius: 0 0 60px 60px;
-  color: #ffffff;
-  cursor: pointer;
-  opacity: 0;
-  transition: opacity 0.2s ease;
-}
-
-.avatarWrap:hover .avatarEditOverlay,
-.avatarEditOverlay:focus-visible {
-  opacity: 1;
-}
-
-/* На тач-пристроях hover немає — кнопка видима завжди */
-@media (hover: none) {
-  .avatarEditOverlay {
-    opacity: 1;
-  }
-}
-
-.previewWrap {
+.avatarEditor {
   position: relative;
-  display: inline-block;
 }
 
-.avatarRemoveBtn {
+.avatarEditor .avatarButton {
+  margin-top: 0;
+}
+
+.avatarButton {
+  position: relative;
+  display: block;
+  border-radius: 34px;
+}
+
+.avatarOverlay {
   position: absolute;
-  top: -6px;
-  right: -6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  border: none;
-  background: #ef5350;
+  inset: 6px;
+  display: grid;
+  place-items: center;
+  border-radius: 28px;
+  background: rgba(12, 12, 16, 0.4);
   color: #ffffff;
-  cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
 }
 
-.avatarError {
-  margin: 8px 0 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: #b3261e;
-  max-width: 160px;
+.avatarButton:hover .avatarOverlay {
+  background: rgba(12, 12, 16, 0.55);
 }
 
-.avatarEditLabel {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+.avatarRemove {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--page-ink);
+  color: var(--page-bg);
 }
 
 .info {
-  flex: 1;
+  flex: 1 1 300px;
   min-width: 0;
+  padding-top: 16px;
 }
 
-.nameRow {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.displayName {
+.name {
   font-family: var(--font-display);
-  font-size: clamp(28px, 3vw, 36px);
+  font-size: clamp(34px, 4.6vw, 60px);
   font-weight: 400;
-  color: #2b2e26;
-  letter-spacing: 0.02em;
-  line-height: 1.1;
+  letter-spacing: 0.01em;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
-.badge {
-  padding: 4px 14px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 600;
-  color: #4E4A44;
-  background: rgba(78, 74, 68, 0.12);
+.longName {
+  font-size: clamp(27px, 3vw, 40px);
 }
 
-.username {
-  font-family: var(--font-accent);
+.facts {
+  color: var(--page-muted);
   font-size: 15px;
-  font-weight: 400;
-  color: rgba(43, 46, 38, 0.62);
-  margin-top: 4px;
 }
 
 .bio {
-  font-size: 15px;
-  font-weight: 400;
-  color: rgba(46, 43, 39, 0.8);
-  margin-top: 8px;
-  line-height: 1.5;
+  max-width: 65ch;
+  margin-top: 12px;
+  font-size: 16.5px;
+  line-height: 1.55;
   overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 
-.displayName {
-  overflow-wrap: anywhere;
-}
-
-.actionArea {
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 10px;
-}
-
-.coverWrap {
-  position: relative;
-  width: 100%;
-  overflow: hidden;
-  min-height: 150px;
-  max-height: 220px;
-  background: rgba(46, 43, 39, 0.07);
-}
-
-.coverImg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  max-height: 220px;
-  min-height: 140px;
-  object-fit: cover;
-}
-
-.coverEmpty {
-  min-height: 140px;
-}
-
-.coverActions {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  display: flex;
-  gap: 8px;
-}
-
-.coverBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 16px;
-  border-radius: 999px;
-  border: none;
-  font-size: 13px;
+.bio a {
+  color: var(--page-accent-ink);
   font-weight: 600;
-  color: #ffffff;
-  background: rgba(0, 0, 0, 0.55);
-  cursor: pointer;
-}
-
-.coverBtn:hover {
-  background: rgba(0, 0, 0, 0.7);
-}
-
-.coverError {
-  margin: 12px 28px 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: #b3261e;
-}
-
-.bioLink {
-  color: #4E4A44;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.bioLink:hover {
   text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-.shareBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  border: 1.5px solid rgba(46, 43, 39, 0.3);
-  background: transparent;
-  color: #2E2B27;
-  cursor: pointer;
-}
-
-.shareBtn:hover {
-  background: rgba(46, 43, 39, 0.07);
-}
-
-.avatarViewBtn {
-  background: none;
-  border: none;
-  padding: 0;
-  cursor: zoom-in;
-  border-radius: 50%;
-}
-
-.avatarViewBtn:focus-visible {
-  outline: 2px solid #2E2B27;
-  outline-offset: 2px;
-}
-
-.lightboxContent {
+.actions {
   display: flex;
-  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 24px;
+}
+
+.form {
+  --dialog-ink: var(--page-ink);
+  --dialog-muted: var(--page-muted);
+  --accent: var(--page-accent);
+  display: flex;
+  flex: 1 1 300px;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 560px;
+  min-width: 0;
+  padding-top: 24px;
+}
+
+.form :global(.MuiOutlinedInput-root) {
+  background: var(--page-surface) !important;
+}
+
+.form :global(.MuiOutlinedInput-root.Mui-focused) {
+  background: var(--page-surface-hover) !important;
+}
+
+.form :global(.MuiInputBase-multiline) {
+  padding: 0 !important;
+}
+
+.formActions {
+  display: flex;
+  gap: 6px;
+}
+
+.error {
+  color: #a3211b;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.lightbox {
   padding: 16px !important;
 }
 
-.lightboxImg {
-  max-width: 100%;
-  max-height: 70vh;
-  border-radius: 16px;
-  object-fit: contain;
-}
-
-/* Аватар-лайтбокс: мобільна адаптивність.
-   Десктоп — без змін (клас паперу має правила лише на вузьких екранах). */
-@media (max-width: 600px) {
-  .lightboxPaper {
-    margin: 12px !important;
-    max-height: calc(100vh - 24px) !important;
-    max-height: calc(100dvh - 24px) !important;
-  }
-
-  .lightboxContent {
-    padding: 12px !important;
-    overflow-x: hidden;
-  }
-
-  .lightboxImg {
-    max-height: 75vh;
-    max-height: 75dvh;
-    border-radius: 12px;
-  }
-}
-
-@media (max-width: 360px) {
-  .lightboxPaper {
-    margin: 8px !important;
-    max-height: calc(100vh - 16px) !important;
-    max-height: calc(100dvh - 16px) !important;
-  }
-
-  .lightboxContent {
-    padding: 8px !important;
-  }
-
-  .lightboxImg {
-    max-height: 80vh;
-    max-height: 80dvh;
-  }
-}
-
-/* Action buttons */
-.editBtn {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 24px;
-  min-height: 44px;
-  border-radius: 999px;
-  font-size: 15px;
-  font-weight: 600;
-  color: #2E2B27;
-  background: transparent;
-  border: 1.5px solid rgba(46, 43, 39, 0.3);
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-}
-
-.editBtn:hover {
-  background: rgba(46, 43, 39, 0.06);
-  border-color: rgba(46, 43, 39, 0.5);
-}
-
-.editActions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.cancelBtn {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 20px;
-  min-height: 44px;
-  border-radius: 999px;
-  font-size: 14px;
-  font-weight: 600;
-  color: rgba(46, 43, 39, 0.65);
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-}
-
-.cancelBtn:hover {
-  background: rgba(46, 43, 39, 0.07);
-  color: #2E2B27;
-}
-
-.cancelBtn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.saveBtn {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 24px;
-  min-height: 44px;
-  border-radius: 999px;
-  font-size: 14px;
-  font-weight: 600;
-  color: #ffffff;
-  background: #2E2B27;
-  border: none;
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-
-.saveBtn:hover {
-  background: #4A4540;
-}
-
-.saveBtn:disabled {
-  background: rgba(46, 43, 39, 0.3);
-  cursor: not-allowed;
-}
-
-.saveSpinner {
-  color: #ffffff;
+.lightbox img {
+  max-height: 75vh;
+  border-radius: 20px;
 }
 
 @media (max-width: 700px) {
-  .headerBody {
+  .cover {
+    height: 160px;
+    border-radius: 0 0 28px 28px;
+  }
+
+  .coverWithImage {
+    height: 240px;
+  }
+
+  .coverControls {
+    right: auto;
+    left: 160px;
+    bottom: 16px;
+  }
+
+  .coverControls button {
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  .body {
     flex-direction: column;
-    align-items: stretch;
-    text-align: center;
-    gap: 20px;
-    padding: 24px 20px 28px;
+    gap: 0;
   }
 
-  .coverError {
-    margin: 10px 20px 0;
+  .avatar {
+    width: 128px !important;
+    height: 128px !important;
+    border-radius: 30px;
   }
 
-  .avatarWrap {
-    align-self: center;
+  .avatar img,
+  .avatarOverlay {
+    border-radius: 24px;
   }
 
-  .nameRow {
-    justify-content: center;
-  }
-
-  .quickStats {
-    justify-content: center;
-  }
-
-  .actionArea {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-  }
-
-  .displayName {
-    font-size: 26px;
-  }
-
-  .editActions {
-    flex-direction: column;
+  .info,
+  .form {
+    flex: none;
     width: 100%;
   }
 
-  .cancelBtn,
-  .saveBtn {
-    width: 100%;
-    justify-content: center;
+  .actions {
+    padding-top: 16px;
   }
 }

@@ -104,10 +104,8 @@ export function NotificationProvider({ children }) {
         notification.world_id
       ) {
         navigate(`/app/worlds/${notification.world_id}`)
-      } else if (notification.notification_type.startsWith('world_access')) {
-        navigate('/app/worlds')
       } else {
-        navigate('/app/worlds')
+        navigate('/app')
       }
     },
     [navigate, markAsRead],

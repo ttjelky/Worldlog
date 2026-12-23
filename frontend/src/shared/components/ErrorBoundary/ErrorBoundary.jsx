@@ -1,5 +1,5 @@
 import { Component } from 'react'
-import styles from './ErrorBoundary.module.css'
+import StatusScreen from '../StatusScreen/StatusScreen'
 
 /**
  * Ловить краші рендеру всього дерева і показує запасний екран
@@ -21,34 +21,17 @@ export default class ErrorBoundary extends Component {
     if (!error) return this.props.children
 
     return (
-      <div className={styles.page}>
-        <div className={styles.card}>
-          <span className={styles.logo}>WL</span>
-          <h1 className={styles.title}>Щось пішло не так</h1>
-          <p className={styles.text}>
-            Сторінка не змогла відобразитись. Спробуй оновити або повернутися на головну.
-          </p>
-          <div className={styles.actions}>
-            <button
-              type="button"
-              className={styles.primaryBtn}
-              onClick={() => window.location.reload()}
-            >
-              Оновити сторінку
-            </button>
-            <button
-              type="button"
-              className={styles.ghostBtn}
-              onClick={() => {
-                this.setState({ error: null })
-                window.location.href = '/'
-              }}
-            >
-              На головну
-            </button>
-          </div>
-        </div>
-      </div>
+      <StatusScreen
+        title="Тут щось вибухнуло"
+        text="Сторінка не відкрилась. Усе, що ти зберіг у своїх світах, на місці. Онови сторінку, найчастіше це допомагає."
+      >
+        <button type="button" onClick={() => window.location.reload()}>
+          Оновити сторінку
+        </button>
+        <button type="button" onClick={() => window.location.assign('/app')}>
+          До моїх світів
+        </button>
+      </StatusScreen>
     )
   }
 }

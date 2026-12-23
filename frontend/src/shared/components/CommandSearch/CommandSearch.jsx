@@ -1,25 +1,73 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useNavigate } from 'react-router-dom'
+import { useMatch, useNavigate } from 'react-router-dom'
 import SearchIcon from '@mui/icons-material/Search'
 import CloseIcon from '@mui/icons-material/Close'
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
 import api from '../../../api'
 import { queryKeys } from '../../api/queryKeys'
-import { Globe, Group, Person, Star } from '../PixelIcon/icons'
+import {
+  Book,
+  CheckCircleOutline as CheckCircle,
+  History as Clock,
+  Folder,
+  Globe,
+  Group,
+  StickyNote2Outlined as Note,
+  Person,
+  Place,
+  Add,
+  Star,
+} from '../PixelIcon/icons'
 import { getWorldTheme } from '../../../features/world/themes'
 import UserAvatar from '../UserAvatar/UserAvatar'
 import styles from './CommandSearch.module.css'
 
+const WORLD_SECTIONS = [
+  { id: 'locations', label: 'Локації', icon: Place },
+  { id: 'todos', label: 'Задачі', icon: CheckCircle },
+  { id: 'history', label: 'Історія світу', icon: Clock },
+  { id: 'notes', label: 'Нотатки', icon: Note },
+  { id: 'players', label: 'Персонажі', icon: Group },
+  { id: 'projects', label: 'Проєкти та ідеї', icon: Folder },
+  { id: 'wiki', label: 'Вікі', icon: Book },
+]
+
 const QUICK_ROUTES = [
-  { id: 'home', label: 'Головна', hint: 'Огляд світів та активності', path: '/app', icon: Star },
-  { id: 'worlds', label: 'Мої світи', hint: 'Усі ваші та спільні світи', path: '/app/worlds', icon: Globe },
-  { id: 'friends', label: 'Друзі', hint: 'Список друзів і запити', path: '/app/friends', icon: Group },
-  { id: 'profile', label: 'Мій профіль', hint: 'Аватар, біо та налаштування', path: '/app/profile', icon: Person },
+  {
+    id: 'new-world',
+    label: 'Новий світ',
+    hint: 'Створити світ',
+    path: '/app?new=1',
+    icon: Add,
+  },
+  { id: 'worlds', label: 'Світи', hint: 'Твої та спільні світи', path: '/app', icon: Globe },
+  {
+    id: 'public',
+    label: 'Публічні світи',
+    hint: 'Світи інших гравців',
+    path: '/app/search',
+    icon: Star,
+  },
+  {
+    id: 'friends',
+    label: 'Друзі',
+    hint: 'Список друзів і запити',
+    path: '/app/friends',
+    icon: Group,
+  },
+  {
+    id: 'profile',
+    label: 'Мій профіль',
+    hint: 'Аватар, опис та акаунт',
+    path: '/app/profile',
+    icon: Person,
+  },
 ]
 
 export default function CommandSearch({ open, onClose }) {
   const navigate = useNavigate()
+  const openWorldId = useMatch('/app/worlds/:worldId')?.params.worldId
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
   const inputRef = useRef(null)
@@ -51,7 +99,21 @@ export default function CommandSearch({ open, onClose }) {
   const items = useMemo(() => {
     const list = []
 
+    if (openWorldId) {
+      for (const s of WORLD_SECTIONS) {
+        if (trimmed && !s.label.toLowerCase().includes(trimmed)) continue
+        list.push({
+          key: `section-${s.id}`,
+          group: 'У цьому світі',
+          title: s.label,
+          icon: s.icon,
+          onSelect: () => navigate(`/app/worlds/${openWorldId}?section=${s.id}`, { replace: true }),
+        })
+      }
+    }
+
     const matchedWorlds = worlds
+      .filter((w) => String(w.id) !== openWorldId)
       .filter((w) => !trimmed || w.name?.toLowerCase().includes(trimmed))
       .slice(0, 5)
     for (const w of matchedWorlds) {
@@ -67,6 +129,8 @@ export default function CommandSearch({ open, onClose }) {
     }
 
     const matchedFriends = friends
+      .filter((f) => f.status === 'accepted' && f.other_user)
+      .map((f) => f.other_user)
       .filter(
         (f) =>
           !trimmed ||
@@ -86,7 +150,10 @@ export default function CommandSearch({ open, onClose }) {
     }
 
     const matchedRoutes = QUICK_ROUTES.filter(
-      (r) => !trimmed || r.label.toLowerCase().includes(trimmed) || r.hint.toLowerCase().includes(trimmed),
+      (r) =>
+        !trimmed ||
+        r.label.toLowerCase().includes(trimmed) ||
+        r.hint.toLowerCase().includes(trimmed),
     )
     for (const r of matchedRoutes) {
       list.push({
@@ -111,7 +178,7 @@ export default function CommandSearch({ open, onClose }) {
     }
 
     return list
-  }, [worlds, friends, trimmed, query, navigate])
+  }, [worlds, friends, trimmed, query, navigate, openWorldId])
 
   useEffect(() => {
     setActiveIndex(0)
@@ -220,7 +287,7 @@ export default function CommandSearch({ open, onClose }) {
                     )}
                     <span className={styles.itemText}>
                       <span className={styles.itemTitle}>{item.title}</span>
-                      <span className={styles.itemSub}>{item.subtitle}</span>
+                      {item.subtitle && <span className={styles.itemSub}>{item.subtitle}</span>}
                     </span>
                     <ArrowForwardIcon className={styles.itemArrow} fontSize="small" />
                   </button>

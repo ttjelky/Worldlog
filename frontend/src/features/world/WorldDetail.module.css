@@ -1043,6 +1043,22 @@
   }
 }
 
+@media (max-width: 480px) {
+  .topBar {
+    flex-wrap: nowrap;
+  }
+
+  .topBackLabel {
+    display: none;
+  }
+
+  .topBackBtn {
+    width: 40px !important;
+    height: 40px !important;
+    padding: 0 !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .slotHighlighted {
     animation: none;

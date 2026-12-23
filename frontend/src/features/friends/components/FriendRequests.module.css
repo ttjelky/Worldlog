@@ -1,0 +1,75 @@
+.requests {
+  --button-bg: #ffffff;
+  --button-ink: var(--hero-color);
+  --page-ink: #ffffff;
+  --page-muted: rgba(255, 255, 255, 0.84);
+  --page-tint: rgba(255, 255, 255, 0.14);
+  flex: 0 1 460px;
+  min-width: 0;
+}
+
+.requests h2 {
+  margin-bottom: 4px;
+  font-family: var(--font-accent);
+  font-size: 20px;
+  font-weight: 400;
+}
+
+.requests ul {
+  max-height: 214px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.requests li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 0;
+}
+
+.requests li + li {
+  border-top: 2px dotted rgba(255, 255, 255, 0.3);
+}
+
+.person {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.person span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.avatar,
+.avatar img {
+  border-radius: 12px;
+}
+
+@media (max-width: 860px) {
+  .requests {
+    flex: none;
+  }
+
+  .requests ul {
+    max-height: none;
+  }
+}
+
+/* Імʼя отримує весь рядок, відповідь стоїть під ним */
+@media (max-width: 480px) {
+  .requests li {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+
+  .person {
+    flex-basis: 100%;
+  }
+}

@@ -1,318 +1,249 @@
-import { useState, useEffect } from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import {
   Button,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
-  LinearProgress,
+  Menu,
+  MenuItem,
 } from '@mui/material'
-import CloseIcon from '@mui/icons-material/Close'
-import SearchIcon from '@mui/icons-material/Search'
+import MoreHorizIcon from '@mui/icons-material/MoreHoriz'
+import { useNavigate } from 'react-router-dom'
 import api from '../../api'
 import { useAuth } from '../../authContext'
 import { queryKeys } from '../../shared/api/queryKeys'
+import { Group, History, Search } from '../../shared/components/PixelIcon/icons'
 import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue'
-import { getFriendshipAction } from '../../shared/utils/friendship'
-import Navbar from '../../shared/components/Navbar/Navbar'
-import { goSection } from '../../shared/utils/navigation'
 import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle'
-import { useFeedback } from '../../shared/feedback/feedbackContext'
-import { PageHero, SegmentedPills, shellStyles } from '../../shared/ui'
-import UserAvatar from '../../shared/components/UserAvatar/UserAvatar'
-import FriendsList from './components/FriendsList'
-import FriendRequestsList from './components/FriendRequestsList'
-import FriendsSkeleton from './components/FriendsSkeleton'
+import { useFriendActions } from '../../shared/hooks/useFriendActions'
+import {
+  AppPage,
+  EmptyNote,
+  FriendshipActions,
+  PageHero,
+  PersonGrid,
+  PersonCard,
+  SearchField,
+  Section,
+  controls,
+  paletteVars,
+} from '../../shared/ui'
+import { getFriendshipAction } from '../../shared/utils/friendship'
+import FriendRequests from './components/FriendRequests'
+import InviteToWorldDialog from './components/InviteToWorldDialog'
 import styles from './FriendsPage.module.css'
 
 export default function FriendsPage() {
   useDocumentTitle('Друзі')
   const navigate = useNavigate()
-  const [searchParams, setSearchParams] = useSearchParams()
-  const qc = useQueryClient()
   const { user: currentUser } = useAuth()
-  const [tab, setTab] = useState(searchParams.get('tab') === 'requests' ? 1 : 0)
-  const [confirmRemove, setConfirmRemove] = useState(null)
-  const { notify } = useFeedback()
-  const [userSearch, setUserSearch] = useState('')
-  const debouncedSearch = useDebouncedValue(userSearch.trim(), 300)
+  const [search, setSearch] = useState('')
+  const [menu, setMenu] = useState(null) // { anchor, friendship }
+  const [invitee, setInvitee] = useState(null)
+  const [toRemove, setToRemove] = useState(null)
+  const actions = useFriendActions()
 
-  const { data: searchUsers = [] } = useQuery({
-    queryKey: queryKeys.userSearch(debouncedSearch),
-    queryFn: () =>
-      api.get('/users/search/', { params: { q: debouncedSearch } }).then((r) => r.data),
-    enabled: debouncedSearch.length >= 2,
+  const query = search.trim()
+  const debounced = useDebouncedValue(query, 300)
+  const searching = query.length >= 2
+
+  const { data: found = [], isFetching: finding } = useQuery({
+    queryKey: queryKeys.userSearch(debounced),
+    queryFn: () => api.get('/users/search/', { params: { q: debounced } }).then((r) => r.data),
+    enabled: debounced.length >= 2,
     staleTime: 5000,
   })
 
-  const refresh = () => {
-    qc.invalidateQueries({ queryKey: queryKeys.friends() })
-    qc.invalidateQueries({ queryKey: queryKeys.userSearch() })
-  }
-
-  const sendRequest = useMutation({
-    mutationFn: (userId) => api.post('/friends/send/', { user_id: userId }),
-    onSuccess: () => {
-      refresh()
-      notify('Запит надіслано')
-    },
-    onError: (err) => {
-      notify(err.response?.data?.detail || 'Не вдалося надіслати запит')
-    },
-  })
-
-  const cancelRequest = useMutation({
-    mutationFn: (id) => api.post(`/friends/${id}/cancel/`),
-    onSuccess: () => {
-      refresh()
-      notify('Запит скасовано')
-    },
-    onError: (err) => {
-      notify(err.response?.data?.detail || 'Не вдалося скасувати запит')
-    },
-  })
-
-  useEffect(() => {
-    if (searchParams.get('tab') === 'requests') {
-      setTab(1)
-      // Зберігаємо решту query-параметрів, чистимо лише tab.
-      setSearchParams(
-        (prev) => {
-          const next = new URLSearchParams(prev)
-          next.delete('tab')
-          return next
-        },
-        { replace: true },
-      )
-    }
-  }, [searchParams, setSearchParams])
-
-  const { data: friendships = [], isLoading } = useQuery({
+  const {
+    data: friendships = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: queryKeys.friends(),
     queryFn: () => api.get('/friends/').then((r) => r.data),
   })
 
-  const acceptRequest = useMutation({
-    mutationFn: (id) => api.post(`/friends/${id}/accept/`),
-    onSuccess: () => {
-      refresh()
-      notify('Запит прийнято')
-    },
-    onError: (err) => {
-      notify(err.response?.data?.detail || 'Не вдалося прийняти запит')
-    },
-  })
-
-  const rejectRequest = useMutation({
-    mutationFn: (id) => api.post(`/friends/${id}/reject/`),
-    onSuccess: () => {
-      refresh()
-      notify('Запит відхилено')
-    },
-    onError: (err) => {
-      notify(err.response?.data?.detail || 'Не вдалося відхилити запит')
-    },
-  })
-
-  const removeFriend = useMutation({
-    mutationFn: (id) => api.delete(`/friends/${id}/`),
-    onSuccess: () => {
-      refresh()
-      notify('Користувача видалено з друзів')
-    },
-    onError: (err) => {
-      notify(err.response?.data?.detail || 'Не вдалося видалити з друзів')
-    },
-  })
-
-  const friends = friendships.filter((f) => f.status === 'accepted')
-  // Напрямок заявки визначає поле sender (з fallback на user_a для старих даних).
-  const isSentByMe = (f) => (f.sender ?? f.user_a) === currentUser?.id
-  const receivedRequests = friendships.filter(
-    (f) => f.status === 'pending' && currentUser && !isSentByMe(f),
-  )
-  const sentRequests = friendships.filter(
-    (f) => f.status === 'pending' && currentUser && isSentByMe(f),
-  )
-
-  // Стан кнопки в результатах пошуку за наявною дружбою
-  const searchAction = (u) => getFriendshipAction(u.friendship, currentUser?.id)
-
-  const searchBusy = sendRequest.isPending || cancelRequest.isPending
+  // Напрямок заявки визначає поле sender (user_a для старих даних).
+  const isMine = (f) => (f.sender ?? f.user_a) === currentUser?.id
+  const known = friendships.filter((f) => f.other_user)
+  const friends = known.filter((f) => f.status === 'accepted')
+  const received = known.filter((f) => f.status === 'pending' && !isMine(f))
+  const sent = known.filter((f) => f.status === 'pending' && isMine(f))
 
   return (
-    <div className={shellStyles.shell}>
-      <Navbar
-        activePage="friends"
-        onNavigate={(id) => goSection(id, navigate)}
-      />
-
-      <PageHero
-        compact
-        title="Друзі"
-        actions={
-          <SegmentedPills
-            tone="glass"
-            ariaLabel="Розділи друзів"
-            value={tab}
-            onChange={setTab}
-            options={[
-              { value: 0, label: 'Друзі', count: friends.length },
-              { value: 1, label: 'Запити', count: receivedRequests.length },
-            ]}
-          />
-        }
-      />
-
-      <main id="main-content" className={shellStyles.content}>
-
-        {isLoading ? (
-          <>
-            <LinearProgress className={styles.loader} />
-            <FriendsSkeleton />
-          </>
-        ) : tab === 0 ? (
-          <>
-            <div className={styles.searchWrap}>
-              <label className={styles.searchPill}>
-                <SearchIcon className={styles.searchIcon} />
-                <input
-                  type="text"
-                  className={styles.searchInput}
-                  placeholder="Знайти гравця за нікнеймом…"
-                  aria-label="Знайти користувача"
-                  value={userSearch}
-                  onChange={(e) => setUserSearch(e.target.value)}
-                />
-                {userSearch && (
-                  <button
-                    type="button"
-                    className={styles.searchClearBtn}
-                    aria-label="Очистити пошук"
-                    onClick={() => setUserSearch('')}
-                  >
-                    <CloseIcon fontSize="small" />
-                  </button>
-                )}
-              </label>
-              {userSearch.trim().length === 1 && (
-                <p className={styles.searchHint}>Введи мінімум 2 символи</p>
-              )}
-              {debouncedSearch.length >= 2 && (
-                <div className={styles.searchResults}>
-                  {userSearch.trim() !== debouncedSearch ? (
-                    <p className={styles.searchHint}>Пошук…</p>
-                  ) : searchUsers.length === 0 ? (
-                    <p className={styles.searchHint}>Нічого не знайдено</p>
-                  ) : (
-                    searchUsers.map((u) => {
-                      const action = searchAction(u)
-                      return (
-                        <div key={u.id} className={styles.searchResult}>
-                          <button
-                            type="button"
-                            className={styles.searchUserLink}
-                            onClick={() => navigate(`/app/profile/${u.username}`)}
-                          >
-                            <UserAvatar username={u.username} avatarUrl={u.avatar_url} size="sm" />
-                            <span className={styles.searchResultName}>@{u.username}</span>
-                          </button>
-                          {action.kind === 'add' && (
-                            <button
-                              type="button"
-                              className={styles.addBtn}
-                              onClick={() => sendRequest.mutate(u.id)}
-                              disabled={searchBusy}
-                            >
-                              Додати
-                            </button>
-                          )}
-                          {action.kind === 'cancel' && (
-                            <button
-                              type="button"
-                              className={styles.cancelBtn}
-                              onClick={() => cancelRequest.mutate(action.id)}
-                              disabled={searchBusy}
-                            >
-                              Скасувати
-                            </button>
-                          )}
-                          {action.kind === 'friends' && (
-                            <span className={styles.stateBadge}>У друзях</span>
-                          )}
-                          {action.kind === 'accept' && (
-                            <button
-                              type="button"
-                              className={styles.addBtn}
-                              onClick={() => acceptRequest.mutate(action.id)}
-                              disabled={searchBusy || acceptRequest.isPending}
-                            >
-                              Прийняти
-                            </button>
-                          )}
-                        </div>
-                      )
-                    })
-                  )}
-                </div>
-              )}
-            </div>
-            <FriendsList
-              friends={friends}
-              onRemove={(friendship) => setConfirmRemove(friendship)}
-              loading={removeFriend.isPending}
+    <AppPage
+      vars={paletteVars('moss')}
+      hero={
+        <PageHero
+          compact
+          label="Пошук гравців"
+          cover="/world-covers/mangrove-swamp.jpg"
+          color="#3F5C27"
+          aside={
+            <FriendRequests
+              requests={received}
+              busy={actions.busy}
+              onAccept={actions.accept.mutate}
+              onReject={actions.reject.mutate}
             />
-          </>
-        ) : (
-          <FriendRequestsList
-            received={receivedRequests}
-            sent={sentRequests}
-            onAccept={acceptRequest.mutate}
-            onReject={rejectRequest.mutate}
-            onCancel={cancelRequest.mutate}
-            loading={acceptRequest.isPending || rejectRequest.isPending || cancelRequest.isPending}
-          />
-        )}
-      </main>
+          }
+        >
+          <div className={styles.search}>
+            <SearchField
+              large
+              value={search}
+              onChange={setSearch}
+              placeholder="Знайти гравця"
+              label="Знайти гравця"
+            />
+          </div>
+        </PageHero>
+      }
+    >
+      {searching && (
+        <Section icon={Search} title="Знайдені гравці">
+          {query !== debounced || (finding && found.length === 0) ? (
+            <p className={styles.hint}>Шукаємо…</p>
+          ) : found.length === 0 ? (
+            <EmptyNote>Гравця «{query}» не знайдено.</EmptyNote>
+          ) : (
+            <PersonGrid>
+              {found.map((u) => {
+                const action = getFriendshipAction(u.friendship, currentUser?.id)
+                return (
+                  <PersonCard
+                    key={u.id}
+                    user={u}
+                    note={action.kind === 'friends' ? 'Ви друзі' : undefined}
+                  >
+                    <FriendshipActions
+                      action={action}
+                      busy={actions.busy}
+                      onAdd={() => actions.send.mutate(u.id)}
+                      onCancel={actions.cancel.mutate}
+                      onAccept={actions.accept.mutate}
+                    />
+                  </PersonCard>
+                )
+              })}
+            </PersonGrid>
+          )}
+        </Section>
+      )}
+
+      {!searching && (
+        <Section icon={Group} title="Мої друзі">
+          {isLoading ? (
+            <p className={styles.hint}>Завантаження…</p>
+          ) : isError ? (
+            <EmptyNote
+              action={
+                <button type="button" className={controls.primary} onClick={() => refetch()}>
+                  Спробувати ще
+                </button>
+              }
+            >
+              Не вдалося завантажити друзів.
+            </EmptyNote>
+          ) : friends.length === 0 ? (
+            <EmptyNote>Поки нікого немає. Знайди гравця за нікнеймом угорі.</EmptyNote>
+          ) : (
+            <PersonGrid>
+              {friends.map((f) => (
+                <PersonCard
+                  key={f.id}
+                  user={f.other_user}
+                  corner={
+                    <button
+                      type="button"
+                      className={controls.icon}
+                      aria-label={`Дії з гравцем ${f.other_user.username}`}
+                      aria-haspopup="menu"
+                      onClick={(e) => setMenu({ anchor: e.currentTarget, friendship: f })}
+                    >
+                      <MoreHorizIcon />
+                    </button>
+                  }
+                />
+              ))}
+            </PersonGrid>
+          )}
+        </Section>
+      )}
+
+      {!searching && sent.length > 0 && (
+        <Section icon={History} title="Чекають на відповідь">
+          <PersonGrid>
+            {sent.map((f) => (
+              <PersonCard key={f.id} user={f.other_user}>
+                <button
+                  type="button"
+                  className={controls.quiet}
+                  disabled={actions.busy}
+                  onClick={() => actions.cancel.mutate(f.id)}
+                >
+                  Скасувати запит
+                </button>
+              </PersonCard>
+            ))}
+          </PersonGrid>
+        </Section>
+      )}
+
+      <Menu anchorEl={menu?.anchor} open={Boolean(menu)} onClose={() => setMenu(null)}>
+        <MenuItem onClick={() => navigate(`/app/profile/${menu.friendship.other_user.username}`)}>
+          Відкрити профіль
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            setInvitee(menu.friendship.other_user)
+            setMenu(null)
+          }}
+        >
+          Запросити у світ
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            setToRemove(menu.friendship)
+            setMenu(null)
+          }}
+        >
+          Видалити з друзів
+        </MenuItem>
+      </Menu>
+
+      {invitee && <InviteToWorldDialog friend={invitee} onClose={() => setInvitee(null)} />}
 
       <Dialog
-        open={Boolean(confirmRemove)}
-        onClose={() => !removeFriend.isPending && setConfirmRemove(null)}
+        open={Boolean(toRemove)}
+        onClose={() => !actions.remove.isPending && setToRemove(null)}
         maxWidth="xs"
         fullWidth
-        slotProps={{
-          paper: { className: styles.confirmPaper },
-        }}
       >
-        <DialogTitle className={styles.confirmTitle}>Видалити з друзів?</DialogTitle>
+        <DialogTitle>Видалити з друзів?</DialogTitle>
         <DialogContent>
-          Ви впевнені, що хочете видалити <strong>@{confirmRemove?.other_user?.username}</strong> зі
-          списку друзів?
+          {toRemove?.other_user?.display_name || toRemove?.other_user?.username} зникне з твого
+          списку друзів. Доступ до спільних світів залишиться.
         </DialogContent>
-        <DialogActions className={styles.confirmActions}>
-          <Button
-            className={styles.confirmCancelBtn}
-            onClick={() => setConfirmRemove(null)}
-            disabled={removeFriend.isPending}
-          >
+        <DialogActions sx={{ p: 2 }}>
+          <Button onClick={() => setToRemove(null)} disabled={actions.remove.isPending}>
             Скасувати
           </Button>
           <Button
-            className={styles.confirmDangerBtn}
-            disabled={removeFriend.isPending}
-            onClick={() => {
-              if (!confirmRemove) return
-              removeFriend.mutate(confirmRemove.id, {
-                onSettled: () => setConfirmRemove(null),
-              })
-            }}
+            variant="contained"
+            color="error"
+            disabled={actions.remove.isPending}
+            onClick={() =>
+              actions.remove.mutate(toRemove.id, { onSettled: () => setToRemove(null) })
+            }
           >
-            {removeFriend.isPending ? 'Видалення…' : 'Видалити'}
+            Видалити
           </Button>
         </DialogActions>
       </Dialog>
-    </div>
+    </AppPage>
   )
 }

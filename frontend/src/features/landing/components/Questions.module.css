@@ -1,0 +1,32 @@
+.questions {
+  padding: clamp(64px, 9vw, 140px) var(--land-px);
+  background: #e8f3df;
+  color: #16302b;
+}
+
+.questions dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(28px, 3.4vw, 56px) clamp(28px, 6vw, 110px);
+  margin-top: clamp(32px, 4vw, 60px);
+}
+
+.questions dt {
+  font-size: clamp(18px, 1.5vw, 22px);
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.questions dd {
+  max-width: 52ch;
+  margin-top: 8px;
+  font-size: 17px;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+@media (max-width: 760px) {
+  .questions dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

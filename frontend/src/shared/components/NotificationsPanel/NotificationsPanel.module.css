@@ -237,3 +237,11 @@
 .rejectBtn:active {
   transform: scale(0.93);
 }
+
+/* На телефоні в шапці лишаються назва і дії: кількість видно на дзвіночку */
+@media (max-width: 480px) {
+  .titleIcon,
+  .count {
+    display: none;
+  }
+}

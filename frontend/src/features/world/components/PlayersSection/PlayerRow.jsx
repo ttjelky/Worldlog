@@ -32,7 +32,10 @@ export default function PlayerRow({ player: p, worldId, accent, canEdit, onEdit,
         <div className={styles.playerRole}>{subtitleParts.join(' · ') || 'Немає опису'}</div>
       </div>
       {status !== 'alive' && (
-        <span className={styles.statusChip} style={{ background: `${dot}33`, color: dot }}>
+        <span
+          className={styles.statusChip}
+          style={{ background: `${dot}80`, color: 'var(--card-ink)' }}
+        >
           {label}
         </span>
       )}

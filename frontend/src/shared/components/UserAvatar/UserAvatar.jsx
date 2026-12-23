@@ -1,5 +1,5 @@
-import { useEffect, useState, useMemo } from 'react'
-import { stockAvatarFor } from '../../stockImages'
+import { useEffect, useState } from 'react'
+import { avatarColor } from './avatarColor'
 import styles from './UserAvatar.module.css'
 
 const SIZE_MAP = {
@@ -10,14 +10,7 @@ const SIZE_MAP = {
   xl: 120,
 }
 
-const FONT_SIZE_MAP = {
-  xs: 11,
-  sm: 15,
-  md: 20,
-  lg: 32,
-  xl: 48,
-}
-
+/** Аватар гравця. Без картинки: перша літера імені на кольоровому тлі. */
 export default function UserAvatar({
   user,
   src,
@@ -26,45 +19,42 @@ export default function UserAvatar({
   displayName,
   size = 'md',
   className = '',
-  stockFallback = true,
 }) {
   const [imgError, setImgError] = useState(false)
 
   const resolvedUsername = username || user?.username || ''
-  const resolvedLabel = displayName || user?.display_name || resolvedUsername
-  const resolvedSrc = src || avatarUrl || user?.avatar_url || null
-  const stockSrc = useMemo(() => stockAvatarFor(resolvedUsername), [resolvedUsername])
-  const fallbackSrc = stockFallback ? stockSrc : null
-  const imgSrc = resolvedSrc || fallbackSrc
-  const initial = (resolvedLabel || '?')[0].toUpperCase()
+  const label = displayName || user?.display_name || resolvedUsername
+  const imgSrc = src || avatarUrl || user?.avatar_url || null
   const px = SIZE_MAP[size] || SIZE_MAP.md
-  const fontSize = FONT_SIZE_MAP[size] || FONT_SIZE_MAP.md
 
   // Якщо src змінився (напр. завантажили новий аватар) — даємо картинці ще шанс.
   useEffect(() => {
     setImgError(false)
-  }, [resolvedSrc, stockSrc])
+  }, [imgSrc])
 
   const showImage = imgSrc && !imgError
 
   return (
     <div
       className={`${styles.avatar} ${className}`}
-      style={{ width: px, height: px }}
-      aria-label={`Avatar ${resolvedLabel}`}
+      style={{
+        width: px,
+        height: px,
+        background: showImage ? undefined : avatarColor(resolvedUsername),
+      }}
+      role={showImage ? undefined : 'img'}
+      aria-label={showImage ? undefined : `Аватар ${label}`}
     >
       {showImage ? (
         <img
           src={imgSrc}
-          alt={resolvedLabel}
+          alt={`Аватар ${label}`}
           className={styles.img}
           onError={() => setImgError(true)}
           loading="lazy"
         />
       ) : (
-        <span className={styles.initial} style={{ fontSize }}>
-          {initial}
-        </span>
+        <span className={styles.initial}>{[...(label || '?')][0].toUpperCase()}</span>
       )}
     </div>
   )

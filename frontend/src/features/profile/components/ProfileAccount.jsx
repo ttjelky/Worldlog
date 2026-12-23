@@ -10,17 +10,17 @@ import {
   TextField,
   useMediaQuery,
 } from '@mui/material'
-import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
-import DeleteForeverOutlinedIcon from '@mui/icons-material/DeleteForeverOutlined'
 import api, { auth } from '../../../api'
 import { useAuth } from '../../../authContext'
 import { useFeedback } from '../../../shared/feedback/feedbackContext'
+import { Settings } from '../../../shared/components/PixelIcon/icons'
+import { Section } from '../../../shared/ui'
 import styles from './ProfileAccount.module.css'
 
 /**
  * Керування акаунтом на своєму профілі: зміна пароля та видалення акаунта.
  */
-export default function ProfileAccount({ username }) {
+export default function ProfileAccount({ username, email }) {
   const navigate = useNavigate()
   const { logout } = useAuth()
   const { notify } = useFeedback()
@@ -96,19 +96,14 @@ export default function ProfileAccount({ username }) {
   }
 
   return (
-    <section id="account" className={styles.card} aria-label="Безпека акаунта">
-      <h3 className={styles.title}>Безпека</h3>
-      <div className={styles.row}>
-        <button type="button" className={styles.action} onClick={() => setPassOpen(true)}>
-          <LockOutlinedIcon fontSize="small" />
+    <Section icon={Settings} title="Акаунт">
+      <p className={styles.label}>Пошта для входу</p>
+      <p className={styles.email}>{email}</p>
+      <div className={styles.buttons}>
+        <button type="button" className={styles.password} onClick={() => setPassOpen(true)}>
           Змінити пароль
         </button>
-        <button
-          type="button"
-          className={`${styles.action} ${styles.danger}`}
-          onClick={() => setDelOpen(true)}
-        >
-          <DeleteForeverOutlinedIcon fontSize="small" />
+        <button type="button" className={styles.danger} onClick={() => setDelOpen(true)}>
           Видалити акаунт
         </button>
       </div>
@@ -218,6 +213,6 @@ export default function ProfileAccount({ username }) {
           </DialogActions>
         </form>
       </Dialog>
-    </section>
+    </Section>
   )
 }

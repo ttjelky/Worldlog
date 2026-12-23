@@ -260,7 +260,7 @@ export default function ProjectDetails({
           <LocationBadgeText text={project.title} worldId={worldId} locations={locations} />
           <span
             className={styles.statusBadge}
-            style={{ background: statusColors[status] + '33', color: statusColors[status] }}
+            style={{ background: statusColors[status] + '80', color: 'var(--card-ink)' }}
           >
             {statusLabels[status]}
           </span>

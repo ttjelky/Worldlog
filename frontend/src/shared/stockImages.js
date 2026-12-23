@@ -1,14 +1,4 @@
 // WorldLog — безкоштовні стокові картинки (Unsplash License = free commercial use)
-export const STOCK_AVATARS = [
-  'https://images.unsplash.com/photo-1474511320723-9a56873867b5?q=80&w=256&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1546182990-dffeafbe841d?q=80&w=256&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1437622368342-7a3d73a34c8f?q=80&w=256&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?q=80&w=256&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1484406566174-9da000fda645?q=80&w=256&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1497752531616-c3afd9760a11?q=80&w=256&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1425082661705-1834bfd09dca?q=80&w=256&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1564349683136-77e08dba1ef7?q=80&w=256&auto=format&fit=crop',
-]
 export const STOCK_WORLD_COVER_ITEMS = [
   { id: 'frozen-shipwreck', url: '/world-covers/frozen-shipwreck.jpg', label: 'Крижаний корабель' },
   { id: 'ancient-ruins', url: '/world-covers/ancient-ruins.jpg', label: 'Моховий ліс' },
@@ -60,9 +50,6 @@ export function stockFor(id, arr) {
   const s = String(id ?? '')
   for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0
   return arr[h % arr.length]
-}
-export function stockAvatarFor(id) {
-  return stockFor(id, STOCK_AVATARS)
 }
 export function stockCoverFor(id) {
   return stockFor(id, STOCK_WORLD_COVERS)

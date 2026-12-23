@@ -8,21 +8,21 @@ import {
   useNavigate,
   useParams,
 } from 'react-router-dom'
-import { Button, LinearProgress } from '@mui/material'
+import { LinearProgress } from '@mui/material'
 import { auth } from './api'
 import { useAuth } from './authContext'
 import UndoProvider from './shared/undo/UndoProvider'
 import FeedbackProvider from './shared/feedback/FeedbackProvider'
 import { NotificationProvider } from './shared/notifications/NotificationProvider'
 import ToastNotification from './shared/notifications/ToastNotification'
+import StatusScreen from './shared/components/StatusScreen/StatusScreen'
 import ScrollToTop from './shared/components/ScrollToTop/ScrollToTop'
 
 // Код-спліт за роутами: кожна сторінка вантажиться окремим чанком
 const Landing = lazy(() => import('./features/landing/Landing'))
 const Auth = lazy(() => import('./features/auth/Auth').then((m) => ({ default: m.Login })))
 const Register = lazy(() => import('./features/auth/Auth').then((m) => ({ default: m.Register })))
-const Dashboard = lazy(() => import('./features/dashboard/Dashboard'))
-const MyWorlds = lazy(() => import('./features/myworlds/MyWorlds'))
+const WorldsPage = lazy(() => import('./features/worlds/WorldsPage'))
 const WorldDetail = lazy(() => import('./features/world/WorldDetail'))
 const ProfilePage = lazy(() => import('./features/profile/ProfilePage'))
 const NotFoundPage = lazy(() => import('./features/notfound/NotFoundPage'))
@@ -44,32 +44,17 @@ function PrivateRoute({ children }) {
   }
   if (hydrationError && !user) {
     return (
-      <div
-        role="alert"
-        style={{
-          minHeight: '100vh',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 12,
-          padding: 24,
-          textAlign: 'center',
-        }}
+      <StatusScreen
+        title="Сервер не відповідає"
+        text="Можливо, зник інтернет або сервер перезапускається. Спробуй ще раз за кілька секунд."
       >
-        <h2 style={{ margin: 0 }}>Не вдалося завантажити профіль</h2>
-        <p style={{ margin: 0, opacity: 0.75, maxWidth: 420 }}>
-          Сервер тимчасово недоступний або зник інтернет. Спробуй повторити запит.
-        </p>
-        <div style={{ display: 'flex', gap: 10, marginTop: 8 }}>
-          <Button variant="contained" onClick={retryAuth}>
-            Спробувати ще
-          </Button>
-          <Button variant="outlined" onClick={logout}>
-            Вийти
-          </Button>
-        </div>
-      </div>
+        <button type="button" onClick={retryAuth}>
+          Спробувати ще
+        </button>
+        <button type="button" onClick={logout}>
+          Вийти
+        </button>
+      </StatusScreen>
     )
   }
   return children
@@ -118,6 +103,9 @@ function WorldDetailRoute({ onBack }) {
 function PublicWorldRoute() {
   const { worldId } = useParams()
   const navigate = useNavigate()
+  const { user } = useAuth()
+  // Гравець із акаунтом бачить той самий світ із повним меню
+  if (user) return <Navigate to={`/app/worlds/${worldId}`} replace />
   return (
     <FeedbackProvider>
       <UndoProvider>
@@ -162,8 +150,8 @@ function AppRoutes({ start, back }) {
               </PrivateRoute>
             }
           >
-            <Route index element={<Dashboard />} />
-            <Route path="worlds" element={<MyWorlds />} />
+            <Route index element={<WorldsPage />} />
+            <Route path="worlds" element={<Navigate to="/app" replace />} />
             <Route path="worlds/:worldId" element={<WorldDetailRoute onBack={back} />} />
             <Route path="friends" element={<FriendsPage />} />
             <Route path="search" element={<SearchPage />} />

@@ -1,0 +1,68 @@
+.finale {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: linear-gradient(#0d1330 0 24%, #131b40 0 42%, #1b2550 0 58%, #263363 0);
+  color: #ffffff;
+}
+
+.moon {
+  position: absolute;
+  top: clamp(56px, 9vw, 130px);
+  right: 12%;
+  width: clamp(56px, 7vw, 120px);
+  aspect-ratio: 1;
+  background: #e9ecf5;
+}
+
+.copy {
+  position: relative;
+  padding: clamp(72px, 10vw, 150px) var(--land-px) 24px;
+}
+
+.copy button {
+  min-height: 58px;
+  margin-top: 26px;
+  padding: 0 32px;
+  border-radius: 999px;
+  background: #ffd662;
+  color: #1d1a22;
+  font-size: 17px;
+  font-weight: 600;
+  transition: background 0.15s ease;
+}
+
+.copy button:hover {
+  background: #ffe28a;
+}
+
+.scene {
+  height: clamp(340px, 38vw, 720px);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 32px;
+  padding: 12px var(--land-px) 40px;
+  background: #12172f;
+  color: #c3c9e6;
+  font-size: 15px;
+}
+
+.footer a {
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 860px) {
+  .moon {
+    top: 28px;
+    right: 24px;
+    width: 44px;
+  }
+}

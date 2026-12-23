@@ -1,0 +1,78 @@
+.field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  width: 280px;
+  min-width: 0;
+  height: 42px;
+  padding: 0 14px;
+  border-radius: 16px;
+  background: var(--page-surface);
+  color: var(--page-ink);
+  cursor: text;
+  transition: background 0.15s ease;
+}
+
+.field:hover,
+.field:focus-within {
+  background: var(--page-surface-hover);
+}
+
+.field:focus-within {
+  outline: 2px solid var(--page-accent-ink);
+  outline-offset: 0;
+}
+
+.icon {
+  flex-shrink: 0;
+  color: var(--page-muted);
+}
+
+.field input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font-size: 14.5px;
+  text-overflow: ellipsis;
+}
+
+.field input::placeholder {
+  color: var(--page-muted);
+  opacity: 1;
+}
+
+.field button {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: 4px;
+  color: var(--page-muted);
+}
+
+.large {
+  flex: none;
+  width: 100%;
+  max-width: 720px;
+  height: 56px;
+  padding: 0 20px;
+  border-radius: 20px;
+}
+
+.large input {
+  font-size: 17px;
+}
+
+@media (max-width: 600px) {
+  .field:not(.large) {
+    flex: 1 1 160px;
+    width: auto;
+  }
+
+  /* 16px, щоб iOS не масштабував сторінку при фокусі */
+  .field input {
+    font-size: 16px;
+  }
+}

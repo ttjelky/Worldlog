@@ -1,5 +1,6 @@
 .avatar {
   position: relative;
+  container-type: size;
   border-radius: 50%;
   background: #434343;
   display: flex;
@@ -20,7 +21,9 @@
 
 .initial {
   color: #ffffff;
-  font-weight: 800;
+  font-family: var(--font-ui);
+  font-size: 46cqw;
+  font-weight: 600;
   line-height: 1;
   user-select: none;
 }

@@ -1,0 +1,102 @@
+.hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: min(100svh, 1200px);
+  overflow: hidden;
+  background: linear-gradient(#a9daee 0 24%, #bce3ef 0 42%, #d2ecec 0 58%, #e8f3df 0);
+  color: #16302b;
+}
+
+.header {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px var(--land-px);
+}
+
+.header a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.header a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.sun {
+  position: absolute;
+  top: 36%;
+  right: 12%;
+  width: clamp(64px, 8.5vw, 150px);
+  aspect-ratio: 1;
+  background: #ffe28a;
+  animation: rise 1.4s var(--ease-out) backwards;
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(38vh);
+  }
+}
+
+.copy {
+  position: relative;
+  z-index: 1;
+  padding: clamp(24px, 6vh, 80px) var(--land-px) 32px;
+}
+
+.copy h1 {
+  margin-left: -0.03em;
+  font-family: var(--font-display);
+  font-size: clamp(40px, 7.1vw, 128px);
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+.copy p {
+  max-width: 44ch;
+  font-size: clamp(17px, 1.45vw, 22px);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.copy button {
+  min-height: 58px;
+  margin-top: 26px;
+  padding: 0 32px;
+  border-radius: 999px;
+  background: #16302b;
+  color: #ffffff;
+  font-size: 17px;
+  font-weight: 600;
+  transition: background 0.15s ease;
+}
+
+.copy button:hover {
+  background: #24493f;
+}
+
+.scene {
+  flex: 1 1 auto;
+  height: 0;
+  min-height: 280px;
+}
+
+@media (max-width: 700px) {
+  .sun {
+    top: 78px;
+    right: 24px;
+  }
+
+  .copy h1 {
+    max-width: 8ch;
+    font-size: clamp(38px, 12vw, 64px);
+  }
+}

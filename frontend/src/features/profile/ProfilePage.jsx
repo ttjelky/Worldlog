@@ -1,32 +1,30 @@
-import { useMemo, useCallback, useEffect } from 'react'
+import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useLocation, useNavigate, useParams } from 'react-router-dom'
-import { Dialog, DialogTitle, DialogContent, DialogActions, Button } from '@mui/material'
+import { Link, useParams } from 'react-router-dom'
+import {
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Button,
+  LinearProgress,
+} from '@mui/material'
 import api from '../../api'
 import { useAuth } from '../../authContext'
 import { queryKeys } from '../../shared/api/queryKeys'
-import Navbar from '../../shared/components/Navbar/Navbar'
-import { goSection } from '../../shared/utils/navigation'
 import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle'
-import { shellStyles } from '../../shared/ui'
+import { AppPage, EmptyNote, Section, controls, paletteVars } from '../../shared/ui'
 import ProfileHeader from './components/ProfileHeader'
-import ProfileStats from './components/ProfileStats'
 import ProfileWorlds from './components/ProfileWorlds'
 import ProfileFriends from './components/ProfileFriends'
-import ProfileMutual from './components/ProfileMutual'
-import ProfileQuickActions from './components/ProfileQuickActions'
 import ProfileAccount from './components/ProfileAccount'
-import ProfileAbout from './components/ProfileAbout'
-import ProfileSkeleton from './components/ProfileSkeleton'
 import { useFriendshipActions } from './useFriendshipActions'
 import { useProfileEditor } from './useProfileEditor'
 import styles from './ProfilePage.module.css'
 
 export default function ProfilePage() {
   const { username } = useParams()
-  const location = useLocation()
   const { user: currentUser, updateUser, hydrating } = useAuth()
-  const navigate = useNavigate()
   // Поки сесія гідрується — не вирішуємо свій/чужий, щоб не миготіти.
   const authReady = !username || !hydrating
   const isOwnProfile = authReady && (!username || username === currentUser?.username)
@@ -35,6 +33,7 @@ export default function ProfilePage() {
     data: profileData,
     isLoading,
     error,
+    refetch,
   } = useQuery({
     queryKey: isOwnProfile ? queryKeys.me() : queryKeys.userProfile(username),
     queryFn: () =>
@@ -46,10 +45,10 @@ export default function ProfilePage() {
 
   const profileName = isOwnProfile ? currentUser?.username : username
   useDocumentTitle(profileName ? `Профіль @${profileName}` : 'Профіль')
-  const { data: profileWorlds = [] } = useQuery({
-    queryKey: queryKeys.userWorlds(profileName),
-    queryFn: () => api.get(`/users/${profileName}/worlds/`).then((r) => r.data),
-    enabled: !!profileName && (!!profileData || isOwnProfile),
+  const { data: profileWorlds = [], isLoading: worldsLoading } = useQuery({
+    queryKey: queryKeys.userWorlds(username),
+    queryFn: () => api.get(`/users/${username}/worlds/`).then((r) => r.data),
+    enabled: !isOwnProfile && !!profileData,
     staleTime: 30000,
   })
 
@@ -76,19 +75,6 @@ export default function ProfilePage() {
 
   const friendship = useMemo(() => profileData?.friendship || null, [profileData])
 
-  const scrollToSection = useCallback((id) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }, [])
-
-  useEffect(() => {
-    if (location.hash && profileData) {
-      const targetId = location.hash.slice(1)
-      if (targetId) {
-        requestAnimationFrame(() => scrollToSection(targetId))
-      }
-    }
-  }, [location.hash, profileData, scrollToSection])
-
   const friendshipActions = useFriendshipActions({
     username,
     profileId: profileData?.id,
@@ -96,59 +82,47 @@ export default function ProfilePage() {
     onEdit: enterEditMode,
   })
 
+  const vars = paletteVars('ocean')
+
   if (isLoading || (username && hydrating)) {
     return (
-      <div className={shellStyles.shell}>
-        <Navbar activePage="profile" onNavigate={(id) => goSection(id, navigate)} />
-        <div className={styles.heroBand} />
-        <div className={styles.page}>
-          <ProfileSkeleton />
-        </div>
-      </div>
+      <AppPage vars={vars}>
+        <LinearProgress color="inherit" aria-label="Завантаження профілю" />
+      </AppPage>
     )
   }
 
   if (error || !profileData) {
-    const status = error?.response?.status
-    const notFound = status === 404 || (!error && !profileData)
+    const notFound = error?.response?.status === 404 || !error
     return (
-      <div className={shellStyles.shell}>
-        <Navbar activePage="profile" onNavigate={(id) => goSection(id, navigate)} />
-        <div className={styles.heroBand} />
-        <div className={styles.page}>
-          <div className={styles.errorState}>
-            <h2 className={styles.errorTitle}>
-              {notFound ? 'Профіль не знайдено' : 'Не вдалося завантажити профіль'}
-            </h2>
-            <p className={styles.errorText}>
-              {notFound
-                ? 'Користувача з таким іменем не існує.'
-                : 'Сталася помилка мережі або сервера. Перевір зʼєднання і спробуй ще раз.'}
-            </p>
-            {!notFound && (
-              <Button className={styles.errorBackBtn} onClick={() => window.location.reload()}>
-                Спробувати ще
-              </Button>
-            )}
-            <Button
-              className={styles.errorBackBtn}
-              onClick={() => navigate('/app')}
-              variant={notFound ? undefined : 'text'}
-            >
-              На головну
-            </Button>
-          </div>
-        </div>
-      </div>
+      <AppPage vars={vars}>
+        <Section title={notFound ? 'Такого гравця немає' : 'Не вдалося завантажити профіль'}>
+          <EmptyNote
+            action={
+              notFound ? (
+                <Link to="/app/friends" className={controls.primary}>
+                  Знайти гравця
+                </Link>
+              ) : (
+                <button type="button" className={controls.primary} onClick={() => refetch()}>
+                  Спробувати ще
+                </button>
+              )
+            }
+          >
+            {notFound
+              ? 'Можливо, імʼя змінилося або посилання неточне.'
+              : 'Перевір зʼєднання і спробуй ще раз.'}
+          </EmptyNote>
+        </Section>
+      </AppPage>
     )
   }
 
   return (
-    <div className={shellStyles.shell}>
-      <Navbar activePage="profile" onNavigate={(id) => goSection(id, navigate)} />
-      <div className={styles.heroBand} aria-hidden="true" />
-
-      <main id="main-content" className={styles.page}>
+    <AppPage
+      vars={vars}
+      hero={
         <ProfileHeader
           profile={profileData}
           isOwnProfile={isOwnProfile}
@@ -170,45 +144,23 @@ export default function ProfilePage() {
           onCoverSelect={handleCoverSelect}
           onCoverRemove={handleCoverRemove}
         />
-
-        <div className={styles.profileGrid}>
-          <div className={styles.profileMain}>
-            {!isOwnProfile && (
-              <ProfileMutual
-                username={profileData.username}
-                theirWorlds={profileWorlds}
-                sharedWorlds={profileData.shared_worlds}
-              />
-            )}
-
-            <ProfileWorlds
-              worlds={profileWorlds}
-              isOwnProfile={isOwnProfile}
-              username={profileData.username}
-            />
-
-            <ProfileFriends username={profileData.username} isOwnProfile={isOwnProfile} />
-          </div>
-
-          <aside className={styles.profileAside} aria-label="Статистика та інформація профілю">
-            <ProfileStats
-              worldsCount={profileData.worlds_count ?? 0}
-              friendsCount={profileData.friends_count ?? 0}
-              onWorldsClick={() => scrollToSection('profile-worlds')}
-              onFriendsClick={() => {
-                if (isOwnProfile) navigate('/app/friends')
-                else scrollToSection('profile-friends')
-              }}
-            />
-
-            {isOwnProfile && <ProfileQuickActions />}
-
-            <ProfileAbout profile={profileData} isOwnProfile={isOwnProfile} />
-
-            {isOwnProfile && <ProfileAccount username={profileData.username} />}
-          </aside>
+      }
+    >
+      {isOwnProfile ? (
+        <div className={styles.columns}>
+          <ProfileFriends username={profileData.username} isOwnProfile />
+          <ProfileAccount username={profileData.username} email={profileData.email} />
         </div>
-      </main>
+      ) : (
+        <>
+          <ProfileWorlds
+            worlds={profileWorlds}
+            isLoading={worldsLoading}
+            username={profileData.username}
+          />
+          <ProfileFriends username={profileData.username} />
+        </>
+      )}
 
       {/* useBlocker тут не працює: застосунок на BrowserRouter, а не data-роутері.
           Тому діалог підтвердження — лише для кнопки «Скасувати»;
@@ -233,6 +185,6 @@ export default function ProfilePage() {
           </Button>
         </DialogActions>
       </Dialog>
-    </div>
+    </AppPage>
   )
 }

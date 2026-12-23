@@ -4,11 +4,13 @@ import CheckRoundedIcon from '@mui/icons-material/CheckRounded'
 import RestartAltIcon from '@mui/icons-material/RestartAlt'
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined'
 import ShareOutlinedIcon from '@mui/icons-material/ShareOutlined'
+import NavTools from '../../shared/components/Navbar/NavTools'
 import styles from './WorldDetail.module.css'
 
 export default function WorldTopBar({
   userRole,
   editMode,
+  showNavTools,
   onBack,
   onShare,
   onResetLayout,
@@ -40,9 +42,9 @@ export default function WorldTopBar({
 
   return (
     <div className={styles.topBar}>
-      <Button className={styles.topBackBtn} onClick={onBack}>
+      <Button className={styles.topBackBtn} onClick={onBack} aria-label="Назад">
         <ArrowBackIcon fontSize="small" />
-        Назад
+        <span className={styles.topBackLabel}>Назад</span>
       </Button>
       <div className={styles.topActions}>
         <Tooltip title="Поділитися">
@@ -62,6 +64,7 @@ export default function WorldTopBar({
           </Tooltip>
         )}
       </div>
+      {showNavTools && <NavTools overCover />}
     </div>
   )
 }

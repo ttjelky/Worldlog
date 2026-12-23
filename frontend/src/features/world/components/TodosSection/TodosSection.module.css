@@ -1,4 +1,22 @@
+/* У вузькій картці позначки йдуть під назву, щоб вона не стискалась у стовпчик */
+@container todos (max-width: 540px) {
+  .todoList:not(.todoListWide) .todoItem {
+    flex-wrap: wrap;
+  }
+
+  .todoList:not(.todoListWide) .todoText {
+    flex: 1 1 calc(100% - 120px);
+  }
+
+  .todoList:not(.todoListWide) .todoChips {
+    order: 3;
+    flex-basis: 100%;
+    padding-left: 32px;
+  }
+}
+
 .todoList {
+  container: todos / inline-size;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -67,11 +85,11 @@
 
 .todoItemDone {
   border-radius: 26px;
-  background: rgba(0, 0, 0, 0.28);
+  background: color-mix(in srgb, var(--card-ink) 6%, transparent);
 }
 
 .todoItemDone:hover {
-  background: rgba(0, 0, 0, 0.38);
+  background: color-mix(in srgb, var(--card-ink) 10%, transparent);
 }
 
 .todoItemDone .todoTitle {
@@ -478,8 +496,8 @@
   padding: 0;
   border: none;
   border-radius: 50%;
-  color: #c0392b;
-  background: var(--accent);
+  color: var(--card-muted);
+  background: var(--card-tile);
   box-shadow: none;
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
@@ -587,8 +605,7 @@
 }
 
 .dueChipOverdue {
-  background: rgba(255, 138, 128, 0.28);
-  color: #ffd5d1;
+  background: rgba(255, 138, 128, 0.45);
 }
 
 .projectDueRow {

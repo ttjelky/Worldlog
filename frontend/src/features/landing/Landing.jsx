@@ -1,30 +1,31 @@
-import './landing.css'
-import LandingHeader from './components/LandingHeader/LandingHeader'
-import Hero from './components/Hero/Hero'
-import TrustBar from './components/TrustBar/TrustBar'
-import HowItWorks from './components/HowItWorks/HowItWorks'
-import FeatureGrid from './components/FeatureGrid/FeatureGrid'
-import Differentiators from './components/Differentiators/Differentiators'
-import FAQ from './components/FAQ/FAQ'
-import FinalCTA from './components/FinalCTA/FinalCTA'
-import LandingFooter from './components/LandingFooter/LandingFooter'
+import { auth } from '../../api'
+import BuildTogether from './components/BuildTogether'
+import Biomes from './components/Biomes'
+import Chronicle from './components/Chronicle'
+import DayPill from './components/DayPill'
+import Finale from './components/Finale'
+import Hero from './components/Hero'
+import Places from './components/Places'
+import Questions from './components/Questions'
+import WikiBook from './components/WikiBook'
+import styles from './Landing.module.css'
 
+/** Один краєвид від порожнього ранку першого дня до нічного селища на 285-й. */
 export default function Landing({ onStart }) {
+  const loggedIn = auth.isAuthenticated()
   return (
-    <div className="wlPage">
-      <LandingHeader onStart={onStart} />
+    <div className={styles.page}>
       <main id="main-content">
-        <Hero onStart={onStart} />
-        <TrustBar />
-        <div id="how-it-works">
-          <HowItWorks />
-        </div>
-        <FeatureGrid />
-        <Differentiators />
-        <FAQ />
-        <FinalCTA onStart={onStart} />
+        <Hero loggedIn={loggedIn} onStart={onStart} />
+        <Places />
+        <Biomes />
+        <BuildTogether />
+        <Chronicle />
+        <WikiBook />
+        <Questions />
+        <Finale loggedIn={loggedIn} onStart={onStart} />
       </main>
-      <LandingFooter />
+      <DayPill label={loggedIn ? 'Мої світи' : 'Створити світ'} onStart={onStart} />
     </div>
   )
 }

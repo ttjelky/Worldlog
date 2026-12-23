@@ -1,0 +1,111 @@
+.description {
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: 60ch;
+  margin-top: 4px;
+  font-size: 17px;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.facts {
+  margin-top: 6px;
+  color: rgba(255, 255, 255, 0.84);
+  font-size: 15px;
+}
+
+.open {
+  display: inline-flex;
+  align-items: center;
+  height: 48px;
+  margin-top: 22px;
+  padding: 0 28px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--hero-color);
+  font-size: 16px;
+  font-weight: 700;
+  transition: scale 0.12s ease;
+}
+
+.open:hover {
+  background: rgba(255, 255, 255, 0.9);
+}
+
+.open:active {
+  scale: 0.97;
+}
+
+.open:focus-visible {
+  outline-color: #ffffff;
+}
+
+.todos {
+  flex: 0 1 400px;
+  min-width: 0;
+}
+
+.todos h2 {
+  margin-bottom: 4px;
+  font-family: var(--font-accent);
+  font-size: 20px;
+  font-weight: 400;
+}
+
+.todos li + li {
+  border-top: 2px dotted rgba(255, 255, 255, 0.3);
+}
+
+.todos a {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 0;
+  font-size: 15.5px;
+  line-height: 1.35;
+}
+
+.todos a:hover .todoTitle {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.todos a:focus-visible {
+  outline-color: #ffffff;
+}
+
+.todoTitle {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.todoDate {
+  flex-shrink: 0;
+  color: rgba(255, 255, 255, 0.84);
+  font-size: 13.5px;
+}
+
+.skeleton {
+  min-height: clamp(480px, 70vh, 680px);
+  border-radius: 0 0 32px 32px;
+  background: color-mix(in srgb, var(--page-ink) 24%, var(--page-bg));
+}
+
+@media (max-width: 860px) {
+  .skeleton {
+    min-height: 480px;
+  }
+
+  .todos {
+    flex: none;
+  }
+
+  .todoTitle {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

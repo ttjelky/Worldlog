@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import CloseIcon from '@mui/icons-material/Close'
 import CheckIcon from '@mui/icons-material/Check'
 import api from '../../../api'
+import { useAuth } from '../../../authContext'
 import { queryKeys } from '../../api/queryKeys'
 import { useNotifications } from '../../notifications/notificationContext'
 import { useFeedback } from '../../feedback/feedbackContext'
+import { useFriendActions } from '../../hooks/useFriendActions'
 import { hasMuiModalOpen, isTopModal, popModal, pushModal } from '../../utils/modalStack'
 import { formatRelativeTime } from '../../utils/dates'
 import { Sparkle } from '../PixelIcon/icons'
-import { EmptyState } from '../../ui'
 import UserAvatar from '../UserAvatar/UserAvatar'
 import styles from './NotificationsPanel.module.css'
 
@@ -61,6 +62,22 @@ export default function NotificationsPanel({ onClose }) {
   })
   const reviewBusy = acceptAccess.isPending || rejectAccess.isPending
 
+  // Заявку в друзі теж можна вирішити тут: шукаємо її за відправником сповіщення
+  const { user } = useAuth()
+  const friendActions = useFriendActions()
+  const { data: friendships = [] } = useQuery({
+    queryKey: queryKeys.friends(),
+    queryFn: () => api.get('/friends/').then((r) => r.data),
+    enabled: notifications.some((n) => n.notification_type === 'friend_request'),
+  })
+  const pendingFrom = (username) =>
+    friendships.find(
+      (f) =>
+        f.status === 'pending' &&
+        f.other_user?.username === username &&
+        (f.sender ?? f.user_a) !== user?.id,
+    )
+
   const modalIdRef = useRef(null)
   if (!modalIdRef.current) modalIdRef.current = Symbol('notifications-panel')
 
@@ -85,7 +102,7 @@ export default function NotificationsPanel({ onClose }) {
     markAsRead?.(n.id)
     onClose()
     if (n.notification_type === 'friend_request') {
-      navigate('/app/friends?tab=requests')
+      navigate('/app/friends')
     } else if (n.notification_type === 'friend_accepted') {
       navigate('/app/friends')
     } else if (
@@ -95,7 +112,7 @@ export default function NotificationsPanel({ onClose }) {
     ) {
       navigate(`/app/worlds/${n.world_id}`)
     } else if (n.notification_type.startsWith('world_access')) {
-      navigate('/app/worlds')
+      navigate('/app')
     }
   }
 
@@ -146,15 +163,24 @@ export default function NotificationsPanel({ onClose }) {
           {isLoading && <p className={styles.hint}>Завантаження…</p>}
 
           {!isLoading && notifications.length === 0 && (
-            <EmptyState message="Поки що немає сповіщень." />
+            <p className={styles.hint}>Поки що немає сповіщень.</p>
           )}
 
           {notifications.map((n) => {
             const meta = TYPE_META[n.notification_type] || { label: 'Сповіщення' }
+            const friendship =
+              n.notification_type === 'friend_request' && pendingFrom(n.from_user_username)
             const canReview =
-              n.notification_type === 'world_access_request' &&
-              n.access_request != null &&
-              n.access_request_status === 'pending'
+              Boolean(friendship) ||
+              (n.notification_type === 'world_access_request' &&
+                n.access_request != null &&
+                n.access_request_status === 'pending')
+            const review = (action) => {
+              if (!friendship) return actAccess(n, action)
+              return friendActions[action].mutate(friendship.id, {
+                onSuccess: () => markAsRead?.(n.id),
+              })
+            }
             return (
               <div
                 key={n.id}
@@ -186,8 +212,8 @@ export default function NotificationsPanel({ onClose }) {
                     <button
                       type="button"
                       className={styles.acceptBtn}
-                      onClick={() => actAccess(n, 'accept')}
-                      disabled={reviewBusy}
+                      onClick={() => review('accept')}
+                      disabled={reviewBusy || friendActions.busy}
                       aria-label="Прийняти"
                     >
                       <CheckIcon fontSize="small" />
@@ -195,8 +221,8 @@ export default function NotificationsPanel({ onClose }) {
                     <button
                       type="button"
                       className={styles.rejectBtn}
-                      onClick={() => actAccess(n, 'reject')}
-                      disabled={reviewBusy}
+                      onClick={() => review('reject')}
+                      disabled={reviewBusy || friendActions.busy}
                       aria-label="Відхилити"
                     >
                       <CloseIcon fontSize="small" />

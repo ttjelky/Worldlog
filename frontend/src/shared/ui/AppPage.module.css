@@ -1,0 +1,36 @@
+.shell {
+  --page-px: clamp(16px, 3vw, 36px);
+  --page-muted: color-mix(in srgb, var(--page-ink) 70%, transparent);
+  --page-tint: color-mix(in srgb, var(--page-ink) 8%, transparent);
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-bottom: calc(72px + var(--safe-bottom));
+  background: var(--page-bg);
+  color: var(--page-ink);
+  font-family: var(--font-ui);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+  max-width: var(--wl-content-max);
+  margin: 0 auto;
+  padding: 36px var(--page-px) 0;
+}
+
+.contentTop {
+  padding-top: 88px;
+}
+
+@media (max-width: 600px) {
+  .content {
+    gap: 40px;
+    padding-top: 28px;
+  }
+
+  .contentTop {
+    padding-top: 76px;
+  }
+}

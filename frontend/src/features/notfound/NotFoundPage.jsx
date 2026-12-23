@@ -1,32 +1,25 @@
 import { useNavigate } from 'react-router-dom'
 import { auth } from '../../api'
-import styles from './NotFoundPage.module.css'
+import StatusScreen from '../../shared/components/StatusScreen/StatusScreen'
+import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle'
 
 export default function NotFoundPage() {
+  useDocumentTitle('Сторінку не знайдено')
   const navigate = useNavigate()
+  const signedIn = auth.isAuthenticated()
 
   return (
-    <div className={styles.page}>
-      <div className={styles.card}>
-        <span className={styles.coords}>X: ??? · Y: -64 · Z: ???</span>
-        <span className={styles.code}>404</span>
-        <h1 className={styles.title}>Чанк не знайдено</h1>
-        <p className={styles.text}>
-          Схоже, ти вийшов за межі згенерованого світу або цю сторінку видалено.
-        </p>
-        <div className={styles.actions}>
-          <button
-            type="button"
-            className={styles.primaryBtn}
-            onClick={() => navigate(auth.isAuthenticated() ? '/app' : '/')}
-          >
-            На головну
-          </button>
-          <button type="button" className={styles.ghostBtn} onClick={() => navigate(-1)}>
-            Назад
-          </button>
-        </div>
-      </div>
-    </div>
+    <StatusScreen
+      time="edge"
+      title="Далі світу немає"
+      text="Такої сторінки не існує або її видалили. Перевір адресу чи повернись назад."
+    >
+      <button type="button" onClick={() => navigate(signedIn ? '/app' : '/')}>
+        {signedIn ? 'До моїх світів' : 'На головну'}
+      </button>
+      <button type="button" onClick={() => navigate(-1)}>
+        Назад
+      </button>
+    </StatusScreen>
   )
 }

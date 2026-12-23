@@ -1,0 +1,55 @@
+.section {
+  min-width: 0;
+  scroll-margin-top: 24px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  min-height: 40px;
+  margin-bottom: 16px;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-accent);
+  font-size: 25px;
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.icon {
+  display: inline-flex;
+  color: var(--page-accent-ink);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  color: var(--page-muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.chest {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  background-color: currentColor;
+  mask: url('../../assets/icons/empty-chest.svg') center / contain no-repeat;
+  -webkit-mask: url('../../assets/icons/empty-chest.svg') center / contain no-repeat;
+}

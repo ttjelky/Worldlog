@@ -34,7 +34,10 @@ export default function PlayerDetails({
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
             <span style={metaChipStyle}>{entityTypes[player.entity_type] || 'Гравець'}</span>
             {status !== 'alive' && (
-              <span className={styles.detailsStatus} style={{ background: `${dot}33`, color: dot }}>
+              <span
+                className={styles.detailsStatus}
+                style={{ background: `${dot}80`, color: 'var(--card-ink)' }}
+              >
                 {label}
               </span>
             )}

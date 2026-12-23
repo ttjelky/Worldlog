@@ -1,262 +1,116 @@
-/* Єдиний скляний верхній навбар WorldLog 2.0 (поверх Hero -> затемнене скло при скролі) */
-
 .navbar {
-  position: fixed;
+  position: absolute;
   top: 0;
   left: 0;
   right: 0;
-  z-index: var(--z-sticky, 1100);
-  padding: 12px clamp(16px, 3vw, 36px);
-  color: #ffffff;
-  transition: background-color 0.22s ease, box-shadow 0.22s ease, backdrop-filter 0.22s ease;
+  z-index: 10;
+  padding: 0 var(--page-px);
+  color: var(--page-ink);
 }
 
-.scrolled {
-  background: rgba(42, 39, 35, 0.88);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  box-shadow: 0 4px 20px rgba(18, 16, 14, 0.18);
+.onHero {
+  color: #ffffff;
 }
 
 .inner {
-  max-width: var(--wl-content-max, 1680px);
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  max-width: calc(var(--wl-content-max) - 2 * var(--page-px));
+  height: 56px;
   margin: 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.navGroup {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  min-width: 0;
 }
 
 .logo {
-  color: #ffffff;
-  --logo-emblem-ink: #24211d;
-  flex-shrink: 0;
+  display: inline-flex;
+  margin-right: 6px;
 }
 
-.navLinks {
+.link {
+  position: relative;
+  padding: 10px 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1;
+  opacity: 0.76;
+  transition: opacity 0.15s ease;
+}
+
+.link:hover,
+.link:global(.active) {
+  opacity: 1;
+}
+
+/* Поточний розділ позначає один піксель */
+.link:global(.active)::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: calc(50% - 2.5px);
+  width: 5px;
+  height: 5px;
+  background: currentColor;
+}
+
+.tools {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  gap: 2px;
+  margin-left: auto;
+  margin-right: -6px;
 }
 
-.navLink {
-  flex-shrink: 0;
-  min-width: 0 !important;
-  padding: 7px 16px !important;
-  border-radius: 999px !important;
-  font-size: 14px !important;
-  font-weight: 600 !important;
-  color: rgba(255, 255, 255, 0.86) !important;
-  text-transform: none !important;
-  transition: background 0.16s ease, color 0.16s ease !important;
-}
-
-.navLink:hover {
-  color: #ffffff !important;
-  background: rgba(255, 255, 255, 0.14) !important;
-}
-
-.navLinkActive {
-  color: #24211d !important;
-  background: #ffffff !important;
-  font-weight: 700 !important;
-  box-shadow: 0 2px 8px rgba(18, 16, 14, 0.14) !important;
-}
-
-.navLinkActive:hover {
-  color: #24211d !important;
-  background: #f2f3ee !important;
-}
-
-.navRight {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.cmdTrigger {
+.tool {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  width: 40px;
   height: 40px;
-  padding: 0 12px 0 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  color: rgba(255, 255, 255, 0.9);
-  font-family: inherit;
-  font-size: 13.5px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 0.16s ease, border-color 0.16s ease;
+  border-radius: 12px;
+  color: inherit;
+  transition: background 0.15s ease;
 }
 
-.cmdTrigger:hover {
-  background: rgba(255, 255, 255, 0.24);
-  border-color: rgba(255, 255, 255, 0.3);
+.tool :global(.MuiSvgIcon-root) {
+  font-size: 22px;
 }
 
-.cmdLabel {
-  margin-right: 4px;
+.tool:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
 }
 
-.cmdKbd {
-  padding: 2px 7px;
-  border-radius: 6px;
-  background: rgba(0, 0, 0, 0.24);
-  color: rgba(255, 255, 255, 0.85);
-  font-family: inherit;
-  font-size: 11px;
-  font-weight: 700;
+.avatar,
+.avatar img {
+  border-radius: 8px;
 }
 
-.notificationsBtn {
-  min-width: 0 !important;
-  width: 40px !important;
-  height: 40px !important;
-  padding: 0 !important;
-  border-radius: 50% !important;
-  color: #ffffff !important;
-  background: rgba(255, 255, 255, 0.14) !important;
-  border: 1px solid rgba(255, 255, 255, 0.2) !important;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  transition: background 0.16s ease !important;
-}
-
-.notificationsBtn:hover {
-  background: rgba(255, 255, 255, 0.24) !important;
-}
-
-.profileButton {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 8px !important;
-  height: 40px !important;
-  min-width: 0 !important;
-  padding: 4px 12px 4px 6px !important;
-  border-radius: 999px !important;
-  background: rgba(255, 255, 255, 0.14) !important;
-  border: 1px solid rgba(255, 255, 255, 0.2) !important;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  color: #ffffff !important;
-  font-size: 14px !important;
-  font-weight: 600 !important;
-  text-transform: none !important;
-  transition: background 0.16s ease !important;
-}
-
-.profileButton:hover {
-  background: rgba(255, 255, 255, 0.24) !important;
-}
-
-.navAvatar {
-  width: 28px;
-  height: 28px;
-}
-
-.profileName {
-  max-width: 120px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.chevron {
-  display: inline-flex;
-  opacity: 0.8;
-}
-
-.profileMenu {
-  margin-top: 8px;
-  border-radius: 20px !important;
-  background: var(--wl-surface, #f6f7f3) !important;
-  color: var(--wl-ink, #24211d) !important;
-  box-shadow: var(--wl-shadow-dialog) !important;
+.menu {
   min-width: 170px;
+  margin-top: 4px;
+  border-radius: 18px !important;
+  box-shadow: var(--wl-shadow-dialog) !important;
 }
 
-/* ---------- Мобільна нижня pill-панель ---------- */
-
-.mobileBar {
-  display: none;
+/* Поверх обкладинки світу: один спільний фон, щоб іконки читались на будь-якій картинці */
+.overCover {
+  margin-right: 0;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: rgba(14, 18, 26, 0.5);
+  color: #ffffff;
+  backdrop-filter: blur(12px);
 }
 
-@media (max-width: 900px) {
-  .cmdLabel,
-  .cmdKbd,
-  .profileName {
+.overCover .tool {
+  border-radius: 999px;
+}
+
+@media (max-width: 480px) {
+  .inner {
+    gap: 16px;
+  }
+
+  .logo > span > span {
     display: none;
-  }
-
-  .cmdTrigger {
-    width: 40px;
-    padding: 0;
-    justify-content: center;
-  }
-
-  .profileButton {
-    padding: 4px 8px 4px 6px !important;
-  }
-}
-
-@media (max-width: 768px) {
-  .navLinks {
-    display: none;
-  }
-
-  .mobileBar {
-    position: fixed;
-    left: 12px;
-    right: 12px;
-    bottom: calc(12px + var(--safe-bottom));
-    z-index: var(--z-sticky, 1100);
-    display: flex;
-    align-items: center;
-    justify-content: space-around;
-    gap: 4px;
-    padding: 6px;
-    border-radius: 999px;
-    background: rgba(36, 33, 29, 0.92);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    box-shadow: 0 8px 28px rgba(18, 16, 14, 0.28);
-  }
-
-  .mobileItem {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    padding: 7px 4px;
-    border-radius: 999px;
-    color: rgba(255, 255, 255, 0.72);
-    font-size: 11px;
-    font-weight: 600;
-    transition: background 0.15s ease, color 0.15s ease;
-  }
-
-  .mobileItemActive {
-    background: #ffffff;
-    color: #24211d;
   }
 }

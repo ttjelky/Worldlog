@@ -1,0 +1,164 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 12px;
+}
+
+.person {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 14px;
+  min-width: 0;
+  padding: 12px;
+  border-radius: 24px;
+  background: var(--page-surface);
+  transition: background 0.15s ease;
+}
+
+.person:hover {
+  background: var(--page-surface-hover);
+}
+
+.band {
+  display: none;
+}
+
+.avatar,
+.avatar img {
+  border-radius: 16px;
+}
+
+.text {
+  display: flex;
+  flex: 1 1 110px;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.name,
+.caption {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* Уся картка веде на профіль, дії лежать поверх */
+.name::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 24px;
+}
+
+.name:focus-visible {
+  outline: none;
+}
+
+.name:focus-visible::after {
+  outline: 2px solid var(--page-accent-ink);
+}
+
+.caption {
+  color: var(--page-muted);
+  font-size: 13.5px;
+}
+
+.actions,
+.corner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+@media (min-width: 601px) {
+  .grid {
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 20px;
+  }
+
+  .card {
+    flex-direction: column;
+    align-items: stretch;
+    flex-wrap: nowrap;
+    gap: 0;
+    padding: 0 20px 20px;
+    overflow: hidden;
+    border-radius: 28px;
+  }
+
+  .card .band {
+    display: block;
+    height: 92px;
+    margin: 0 -20px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--tone) 50%, white);
+  }
+
+  .band img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: scale 0.5s var(--ease-out);
+  }
+
+  .card:hover .band img {
+    scale: 1.05;
+  }
+
+  .card .avatar {
+    width: 84px !important;
+    height: 84px !important;
+    margin-top: -46px;
+    margin-left: -4px;
+    border: 4px solid color-mix(in srgb, var(--page-bg) 40%, white);
+    border-radius: 26px;
+  }
+
+  .card .avatar img {
+    border-radius: 22px;
+  }
+
+  .card .text {
+    flex: 1 0 auto;
+    margin-top: 10px;
+  }
+
+  .card .name {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .card .name::after {
+    border-radius: 28px;
+  }
+
+  .card .caption {
+    font-size: 14px;
+  }
+
+  .card .actions {
+    margin-top: 16px;
+  }
+
+  .card .actions > button {
+    flex: 1;
+  }
+
+  .card .corner {
+    position: absolute;
+    top: 100px;
+    right: 12px;
+  }
+}

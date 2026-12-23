@@ -1,0 +1,254 @@
+import { useEffect } from 'react'
+import {
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  FormControlLabel,
+  Switch,
+  TextField,
+  useMediaQuery,
+} from '@mui/material'
+import CheckRoundedIcon from '@mui/icons-material/CheckRounded'
+import UploadFileOutlinedIcon from '@mui/icons-material/UploadFileOutlined'
+import { STOCK_WORLD_COVER_ITEMS } from '../../../shared/stockImages'
+import { useFeedback } from '../../../shared/feedback/feedbackContext'
+import styles from './WorldForm.module.css'
+import { useWorldForm } from './worldFormState'
+
+export default function WorldForm({ open, onClose, initial, onSubmit, submitting = false }) {
+  const { form, set, setBool, setForm } = useWorldForm(initial)
+  const { notify } = useFeedback()
+
+  useEffect(() => {
+    if (open) setForm(initial)
+  }, [open, initial, setForm])
+
+  const handleCoverPick = (e) => {
+    const file = e.target.files?.[0] || null
+    e.target.value = ''
+    if (!file) {
+      setForm((f) => ({ ...f, cover_image: null }))
+      return
+    }
+    if (!file.type.startsWith('image/')) {
+      notify('Потрібен файл зображення (JPG, PNG, WEBP, GIF)')
+      return
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      notify('Файл занадто великий (макс. 5 МБ)')
+      return
+    }
+    setForm((f) => ({ ...f, cover_image: file, stock_cover: '' }))
+  }
+
+  const handleStockCoverPick = (coverId) => {
+    setForm((f) => ({
+      ...f,
+      stock_cover: f.stock_cover === coverId ? '' : coverId,
+      cover_image: null,
+    }))
+  }
+
+  const selectedStockItem = STOCK_WORLD_COVER_ITEMS.find((item) => item.id === form.stock_cover)
+  // Мобільний: майже весь екран замість обрізаного вікна.
+  const fullScreenXs = useMediaQuery('(max-width:480px)')
+  const submit = (e) => {
+    e.preventDefault()
+    if (submitting) return
+    const data = new FormData()
+    Object.entries(form).forEach(([k, v]) => {
+      if (v !== null && v !== '') data.append(k, v)
+    })
+    onSubmit(data)
+  }
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      maxWidth="sm"
+      fullWidth
+      fullScreen={fullScreenXs}
+      scroll="paper"
+      slotProps={{
+        paper: {
+          className: styles.dialogPaper,
+        },
+        backdrop: {
+          className: styles.dialogBackdrop,
+        },
+      }}
+    >
+      <form onSubmit={submit}>
+        <DialogTitle className={styles.dialogTitle}>
+          {initial.name ? 'Редагувати світ' : 'Новий світ'}
+        </DialogTitle>
+        <DialogContent className={styles.dialogContent}>
+          <p className={styles.dialogDescription}>
+            {initial.name
+              ? 'Оновіть інформацію про свій світ.'
+              : 'Створіть новий світ та почніть досліджувати.'}
+          </p>
+          <div className={styles.formFields}>
+            <div className={styles.formRow}>
+              <TextField
+                label="Назва світу"
+                value={form.name}
+                onChange={set('name')}
+                required
+                className={styles.fieldName}
+              />
+              <TextField
+                label="Дата початку"
+                type="date"
+                value={form.start_date}
+                onChange={set('start_date')}
+                InputLabelProps={{ shrink: true }}
+                className={styles.fieldDate}
+              />
+            </div>
+
+            <TextField
+              label="Опис"
+              value={form.description}
+              onChange={set('description')}
+              multiline
+              minRows={2}
+              maxRows={3}
+            />
+
+            <TextField label="Сід (seed)" value={form.seed} onChange={set('seed')} />
+
+            <div className={styles.formRow}>
+              <TextField
+                label="Версія гри"
+                value={form.game_version || ''}
+                onChange={set('game_version')}
+                placeholder="напр. 1.21.4"
+                className={styles.fieldDate}
+              />
+              <TextField
+                label="Адреса сервера"
+                value={form.server_address || ''}
+                onChange={set('server_address')}
+                placeholder="play.example.com"
+                className={styles.fieldName}
+              />
+            </div>
+
+            <FormControlLabel
+              className={styles.toggleRow}
+              control={
+                <Switch
+                  checked={form.is_public}
+                  onChange={setBool('is_public')}
+                  className={styles.toggleSwitch}
+                />
+              }
+              label={
+                <span className={styles.toggleLabel}>
+                  <span className={styles.toggleTitle}>Публічний світ</span>
+                  <span className={styles.toggleHint}>
+                    Публічні світи може переглядати кожен користувач (лише читання)
+                  </span>
+                </span>
+              }
+            />
+
+            <div className={styles.orDivider} role="separator">
+              <span className={styles.orDividerLine} />
+              <span className={styles.orDividerLabel}>Обкладинка світу (необов&apos;язково)</span>
+              <span className={styles.orDividerLine} />
+            </div>
+
+            <div className={styles.stockPickerSection}>
+              <div className={styles.stockPickerHeader}>
+                <span className={styles.stockPickerTitle}>Стокова обкладинка</span>
+                {selectedStockItem ? (
+                  <span className={styles.stockPickerSelected}>
+                    <span>{selectedStockItem.label}</span>
+                    <button
+                      type="button"
+                      className={styles.stockPickerClear}
+                      onClick={() => handleStockCoverPick(selectedStockItem.id)}
+                    >
+                      Скинути
+                    </button>
+                  </span>
+                ) : (
+                  <span className={styles.stockPickerHint}>Оберіть готову або завантажте свою</span>
+                )}
+              </div>
+              <div
+                className={styles.stockPickerGrid}
+                role="group"
+                aria-label="Стокові обкладинки світу"
+              >
+                {STOCK_WORLD_COVER_ITEMS.map((item) => {
+                  const selected = form.stock_cover === item.id
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={`${styles.stockThumb} ${selected ? styles.stockThumbSelected : ''}`}
+                      onClick={() => handleStockCoverPick(item.id)}
+                      aria-pressed={selected}
+                      aria-label={item.label}
+                      title={item.label}
+                    >
+                      <img
+                        src={item.url}
+                        alt=""
+                        className={styles.stockThumbImg}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                      <span className={styles.stockThumbLabel}>{item.label}</span>
+                      {selected && (
+                        <span className={styles.stockThumbCheck} aria-hidden="true">
+                          <CheckRoundedIcon fontSize="inherit" />
+                        </span>
+                      )}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            <label className={styles.fileDropzone} htmlFor="world-file-upload">
+              <input
+                id="world-file-upload"
+                type="file"
+                accept="image/*"
+                onChange={handleCoverPick}
+                className={styles.fileInputHidden}
+              />
+              <span className={styles.fileDropzoneIcon}>
+                <UploadFileOutlinedIcon fontSize="inherit" />
+              </span>
+              <span className={styles.fileDropzoneText}>
+                <span className={styles.fileDropzoneTitle}>
+                  {form.cover_image ? form.cover_image.name : 'Або завантажити своє зображення'}
+                </span>
+                <span className={styles.fileDropzoneHint}>
+                  {form.cover_image
+                    ? 'Натисніть, щоб обрати інше зображення'
+                    : 'JPG, PNG, WEBP або GIF (до 5 МБ)'}
+                </span>
+              </span>
+            </label>
+          </div>
+        </DialogContent>
+        <DialogActions className={styles.dialogActions}>
+          <Button onClick={onClose} className={styles.dialogBtnCancel} disabled={submitting}>
+            Скасувати
+          </Button>
+          <Button type="submit" className={styles.dialogBtnSubmit} disabled={submitting}>
+            {submitting ? 'Збереження…' : 'Зберегти'}
+          </Button>
+        </DialogActions>
+      </form>
+    </Dialog>
+  )
+}

@@ -37,13 +37,14 @@ worldlog/
 │       ├── auth.jsx          # AuthProvider
 │       ├── authContext.js    # AuthContext, useAuth hook
 │       ├── App.jsx           # Routes + PrivateRoute + AppLayout
-│       ├── features/         # Page-level components (auth, dashboard, myworlds, world, friends, search, profile, landing)
+│       ├── features/         # Page-level components (auth, worlds, world, friends, search, profile, landing)
 │       │   └── world/        # WorldDetail + useWorldLayout, InfoCard, CoverImageCard, WorldEditDialog, ThemeDialog, WorldTopBar + 14 sections
 │       └── shared/           # Reusable layer
 │           ├── api/          # queryKeys.js (centralized React Query v5 key factory)
 │           ├── hooks/        # useDebouncedValue.js, useFlipList.js
-│           ├── utils/        # dates.js, plural.js, friendship.js, modalStack.js, navigation.js
-│           ├── components/   # Navbar, UserAvatar, NotificationsPanel, WorldCard, ThemeSelector, ErrorBoundary
+│           ├── utils/        # dates.js, plural.js, friendship.js, modalStack.js, lastWorld.js
+│           ├── ui/           # AppPage, Section, SearchField, PersonCard, palettes.js, controls.module.css
+│           ├── components/   # Navbar, Logo, CommandSearch, UserAvatar, NotificationsPanel, WorldCard, ThemeSelector, Scene, StatusScreen, ErrorBoundary
 │           ├── notifications/# NotificationProvider, ToastNotification
 │           ├── feedback/     # FeedbackProvider
 │           └── undo/         # UndoProvider, UndoSnackbar
@@ -148,12 +149,12 @@ worldlog/
 /                      → Landing (public)
 /login                 → Login (public, redirects back to location.state?.from)
 /register              → Register (public)
-/app                   → Dashboard (private)
-/app/worlds            → MyWorlds (private)
+/app                   → WorldsPage (private, last opened world + all worlds)
+/app/worlds            → redirect to /app
 /app/worlds/:worldId   → WorldDetailRoute (<WorldDetail key={worldId} />, private)
 /app/friends           → FriendsPage (private)
 /app/search            → SearchPage (private)
-/app/profile           → ProfilePage (private, own profile; #account scrolls to settings)
+/app/profile           → ProfilePage (private, own profile: friends + account; own worlds live only on /app)
 /app/profile/:username → ProfilePage (private, any user)
 *                      → NotFoundPage (404)
 ```
@@ -181,7 +182,12 @@ Decomposed into `WorldDetail.jsx`, `useWorldLayout.js`, `WorldTopBar.jsx`, `Info
 ### Shared Layer (`frontend/src/shared/`)
 - `api/queryKeys.js` — centralized React Query v5 key factory (enforced alongside ESLint rule forbidding array args to `invalidateQueries`/`cancelQueries`).
 - `hooks/useDebouncedValue.js`, `hooks/useFlipList.js` — reusable debounce and FLIP list animation hooks.
-- `utils/dates.js`, `utils/plural.js`, `utils/friendship.js`, `utils/modalStack.js`, `utils/navigation.js`.
+- `utils/dates.js`, `utils/plural.js`, `utils/friendship.js`, `utils/modalStack.js`, `utils/recoverChunks.js` (one-time reload when a lazy page chunk fails to load), `utils/lastWorld.js` (last opened world per user in `localStorage`, written by `WorldDetail`, read by `WorldsPage`).
+- `ui/` — page shell for everything except world/landing/auth pages: `<AppPage vars hero>` (cover heroes use `PageHero`) with `paletteVars('ocean' | 'moss' | 'map')` or `themeVars(theme)`; components read only `--page-*` variables. Buttons come from `controls.module.css` (`primary`, `quiet`, `icon`). People are shown with `PersonCard`; a user without an avatar gets the first letter on a colour from `UserAvatar/avatarColor.js` (no stock photos).
+- `components/Scene/` — the drawn block landscape (SVG, 1 cell = 1 block; heights in `terrain.js`). `time`: `morning | sunset | night | blast | edge`, `built`: which buildings stand. It is the identity of all pages outside the app: landing (day 1 empty land → day 285 village), login (night village), register (empty morning), error screens. Skies are flat colour bands, sun and moon are squares; do not add photo heroes there.
+- `components/StatusScreen/` — full-screen states: `ErrorBoundary` (crater), 404 (edge of the world), server unavailable in `PrivateRoute`.
+- `hooks/useFriendActions.js`, `hooks/useWorldAccess.js` — friendship and world access request mutations shared by friends, search and profile pages.
+- `components/Navbar/NavTools.jsx` — search (Ctrl+K), notifications and profile menu; shared by `Navbar` and `WorldTopBar`. `CommandSearch` lists the open world's sections (`?section=<cardId>`) and «Новий світ» (`/app?new=1`). UX rule: any place or action within 3 clicks.
 - `notifications/NotificationProvider.jsx` — polls `/notifications/` every `15s` (`refetchInterval: 15000`), single source of truth shared with `NotificationsPanel`.
 - `feedback/FeedbackProvider.jsx` + `undo/UndoProvider.jsx` — `FeedbackProvider` wraps `UndoProvider` in `AppLayout`; undo snackbar (bottom-center) and feedback snackbar (bottom-right) do not collide.
 
@@ -191,7 +197,7 @@ Decomposed into `WorldDetail.jsx`, `useWorldLayout.js`, `WorldTopBar.jsx`, `Info
 
 **Modern UI with subtle Minecraft character** — clean, contemporary layouts (Material 3 Expressive geometry: generous rounded surfaces `24px–32px`, pill controls, clean typography, uncluttered spacing, ultrawide-aware containers) paired with unmistakable Minecraft identity conveyed through **color palettes, fonts, and restrained UI motifs** rather than heavy skeuomorphic textures:
 - **Color & Biome Identity**: World pages use 9 curated biome color palettes (`themes.js`), while dedicated thematic surfaces (such as the full-bleed Wiki section at the bottom of `WorldDetail`) can use their own fixed Minecraft-inspired solid palette (e.g., Book & Quill parchment `#FFFAEE` + warm sepia ink `#7B583D`) independent of the world theme.
-- **Typography**: Pair `Inter` for clean modern UI with `'Minecraft Ten'` (display/section headings, world titles, wiki headings) and `'Minecraft 1.1'` (body text in thematic Minecraft surfaces like Wiki).
+- **Typography**: `Inter` is the main interface font. `'Minecraft Ten'` is a rare accent: world titles, profile names, the main headline of a page. `'Minecraft 1.1'` is for card and section headings only (plus thematic surfaces like Wiki). Keep `line-height` at 1.45 for multi-line `'Minecraft Ten'`, otherwise Й/Ї collide with the line above.
 - **Avoid heavy pixel-art chrome**: Prefer solid surfaces, rounded corners, dotted dividers, and subtle pixel icons over literal raster game frames, wood/stone backgrounds, or skeuomorphic borders that add visual noise or clash with modern layouts.
 
 ---

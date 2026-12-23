@@ -1,11 +1,17 @@
 import { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
-import { Button, TextField, Alert } from '@mui/material'
-import AuthShell from '../../shared/components/AuthShell/AuthShell'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { TextField } from '@mui/material'
 import { useAuth } from '../../authContext'
-import styles from './Auth.module.css'
+import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle'
+import AuthShell from './AuthShell'
+import PasswordField from './PasswordField'
+import { commonError, returnPath } from './authErrors'
+import styles from './AuthShell.module.css'
+
+const noStar = { inputLabel: { required: false } }
 
 export function Login() {
+  useDocumentTitle('Вхід')
   const navigate = useNavigate()
   const location = useLocation()
   const { login } = useAuth()
@@ -20,136 +26,150 @@ export function Login() {
     setError('')
     try {
       await login(email, password)
-      const from = location.state?.from
-      const target = from?.pathname ? `${from.pathname}${from.search || ''}` : '/app'
-      navigate(target, { replace: true })
+      navigate(returnPath(location.state), { replace: true })
     } catch (err) {
-      const status = err?.response?.status
-      if (!err?.response) {
-        setError('Немає зʼєднання із сервером. Перевір інтернет і спробуй ще раз.')
-      } else if (status === 429) {
-        setError('Забагато спроб входу. Зачекай хвилину й спробуй знову.')
-      } else if (status >= 500) {
-        setError('Помилка сервера. Спробуй пізніше.')
-      } else {
-        setError(err.response?.data?.detail || 'Невірна електронна пошта або пароль')
-      }
+      setError(
+        commonError(err) || err.response.data?.detail || 'Невірна електронна пошта або пароль',
+      )
       setLoading(false)
     }
   }
 
   return (
     <AuthShell
+      scene="night"
       title="З поверненням"
-      subtitle="Увійди, щоб керувати своїми світами"
       footer={
-        <span>
-          Немає акаунта?{' '}
-          <Button className={styles.footerLink} onClick={() => navigate('/register')}>
-            Зареєструватись
-          </Button>
-        </span>
+        <>
+          Ще немає акаунта?{' '}
+          <Link to="/register" state={location.state}>
+            Створити
+          </Link>
+        </>
       }
     >
       <form className={styles.form} onSubmit={submit}>
-        {error && <Alert severity="error">{error}</Alert>}
+        {error && (
+          <p className={styles.error} role="alert">
+            {error}
+          </p>
+        )}
         <TextField
           label="Електронна пошта"
           type="email"
+          autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
+          slotProps={noStar}
           required
           autoFocus
         />
-        <TextField
-          label="Пароль"
-          type="password"
+        <PasswordField
+          autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          required
         />
-        <Button type="submit" className={styles.submitBtn} disabled={loading}>
-          {loading ? 'Вхід...' : 'Увійти'}
-        </Button>
+        <button type="submit" className={styles.submit} disabled={loading}>
+          {loading ? 'Входимо…' : 'Увійти'}
+        </button>
       </form>
     </AuthShell>
   )
 }
 
 export function Register() {
+  useDocumentTitle('Реєстрація')
   const navigate = useNavigate()
+  const location = useLocation()
   const { register } = useAuth()
-  const [username, setUsername] = useState('')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
+  const [form, setForm] = useState({ username: '', email: '', password: '' })
+  const [errors, setErrors] = useState({})
   const [loading, setLoading] = useState(false)
+
+  const change = (name) => (e) => {
+    setForm((f) => ({ ...f, [name]: e.target.value }))
+    setErrors((prev) => ({ ...prev, [name]: undefined }))
+  }
 
   const submit = async (e) => {
     e.preventDefault()
     setLoading(true)
-    setError('')
+    setErrors({})
     try {
-      await register(username, email, password)
-      navigate('/app')
+      await register(form.username, form.email, form.password)
+      navigate(returnPath(location.state), { replace: true })
     } catch (err) {
       const data = err.response?.data
-      const status = err.response?.status
-      if (!err.response) {
-        setError('Немає зʼєднання із сервером. Перевір інтернет і спробуй ще раз.')
-      } else if (status === 429) {
-        setError('Забагато спроб. Зачекай хвилину й спробуй знову.')
-      } else if (status === 400 && data) {
-        const msg = data?.username?.[0] || data?.email?.[0] || data?.password?.[0] || data?.detail
-        setError(msg || 'Перевір введені дані')
-      } else {
-        setError('Щось пішло не так. Спробуй ще раз.')
+      const common = commonError(err)
+      const byField = {
+        username: data?.username?.[0],
+        email: data?.email?.[0],
+        password: data?.password?.[0],
       }
+      const known = byField.username || byField.email || byField.password
+      setErrors(
+        common
+          ? { form: common }
+          : known
+            ? byField
+            : { form: data?.detail || 'Перевір введені дані' },
+      )
       setLoading(false)
     }
   }
 
   return (
     <AuthShell
-      title="Створити акаунт"
-      subtitle="Твій світ заслуговує на власний паспорт"
+      scene="morning"
+      title="Новий акаунт"
       footer={
-        <span>
-          Вже є акаунт?{' '}
-          <Button className={styles.footerLink} onClick={() => navigate('/login')}>
+        <>
+          Уже є акаунт?{' '}
+          <Link to="/login" state={location.state}>
             Увійти
-          </Button>
-        </span>
+          </Link>
+        </>
       }
     >
       <form className={styles.form} onSubmit={submit}>
-        {error && <Alert severity="error">{error}</Alert>}
+        {errors.form && (
+          <p className={styles.error} role="alert">
+            {errors.form}
+          </p>
+        )}
         <TextField
-          label="Ім'я користувача"
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
+          label="Нікнейм"
+          autoComplete="username"
+          value={form.username}
+          onChange={change('username')}
+          error={Boolean(errors.username)}
+          helperText={errors.username || 'За ним тебе знайдуть друзі'}
+          slotProps={{ ...noStar, htmlInput: { minLength: 3 } }}
           required
           autoFocus
         />
         <TextField
           label="Електронна пошта"
           type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          autoComplete="email"
+          value={form.email}
+          onChange={change('email')}
+          error={Boolean(errors.email)}
+          helperText={errors.email}
+          slotProps={noStar}
           required
         />
-        <TextField
-          label="Пароль"
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-          slotProps={{ htmlInput: { minLength: 8 } }}
-          helperText="Мінімум 8 символів"
+        <PasswordField
+          autoComplete="new-password"
+          value={form.password}
+          onChange={change('password')}
+          error={Boolean(errors.password)}
+          helperText={errors.password || 'Щонайменше 8 символів'}
+          htmlInput={{ minLength: 8 }}
         />
-        <Button type="submit" className={styles.submitBtn} disabled={loading}>
-          {loading ? 'Створення...' : 'Зареєструватись'}
-        </Button>
+        <button type="submit" className={styles.submit} disabled={loading}>
+          {loading ? 'Створюємо…' : 'Створити акаунт'}
+        </button>
       </form>
     </AuthShell>
   )

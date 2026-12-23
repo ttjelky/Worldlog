@@ -10,6 +10,8 @@ import { useAuth } from '../../authContext'
 import { queryKeys } from '../../shared/api/queryKeys'
 import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle'
 import { useFeedback } from '../../shared/feedback/feedbackContext'
+import { useNotifications } from '../../shared/notifications/notificationContext'
+import { rememberLastWorld } from '../../shared/utils/lastWorld'
 import InfoCard from './InfoCard'
 import WorldEditDialog from './WorldEditDialog'
 import WorldTopBar from './WorldTopBar'
@@ -79,6 +81,8 @@ export default function WorldDetail({ onBack }) {
   const qc = useQueryClient()
   const { user } = useAuth()
   const isAuthenticated = Boolean(user)
+  // На публічному посиланні для гостей сповіщень і пошуку немає
+  const inApp = Boolean(useNotifications())
   const { notify } = useFeedback()
   const handleBack = useCallback(() => {
     if (window.history.state && window.history.state.idx > 0) navigate(-1)
@@ -100,16 +104,10 @@ export default function WorldDetail({ onBack }) {
 
   useDocumentTitle(world?.name || 'Світ')
 
-  const sectionParam = searchParams.get('section')
+  const isMember = Boolean(world?.current_user_role)
   useEffect(() => {
-    if (!world || !sectionParam) return
-    const target = document.getElementById(`slot-${sectionParam}`)
-    if (target) {
-      requestAnimationFrame(() => {
-        target.scrollIntoView({ behavior: 'smooth', block: 'center' })
-      })
-    }
-  }, [world, sectionParam])
+    if (isMember && user?.id) rememberLastWorld(user.id, worldId)
+  }, [isMember, user?.id, worldId])
 
   const handleShare = useCallback(() => {
     const path = world?.is_public ? `/worlds/${worldId}` : `/app/worlds/${worldId}`
@@ -207,6 +205,15 @@ export default function WorldDetail({ onBack }) {
     },
     [layout.cards, onToggleCard],
   )
+
+  // Посилання з ?section= веде до картки один раз на перехід, а не при кожному оновленні світу
+  const sectionParam = searchParams.get('section')
+  const handledJump = useRef(null)
+  useEffect(() => {
+    if (!world || !sectionParam || handledJump.current === location.key) return
+    handledJump.current = location.key
+    requestAnimationFrame(() => jumpToSection(sectionParam))
+  }, [world, sectionParam, location.key, jumpToSection])
 
   // Динамічний список рядів: при 1 картці в ряду створюються ряди 8..12 — не ховаємо їх.
   const rowIndices = useMemo(() => {
@@ -367,6 +374,7 @@ export default function WorldDetail({ onBack }) {
         <WorldTopBar
           userRole={userRole}
           editMode={editMode}
+          showNavTools={inApp}
           onBack={handleBack}
           onShare={handleShare}
           onResetLayout={resetLayout}

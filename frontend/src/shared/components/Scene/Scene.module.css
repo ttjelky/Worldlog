@@ -1,0 +1,176 @@
+.scene {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.morning {
+  --far: #a9d3cf;
+  --mid: #7fbb96;
+  --grass: #5f9e3f;
+  --dirt: #8a5d3b;
+  --deep: #34393d;
+  --water: #4aa3c7;
+  --trunk: #6b4a2f;
+  --leaf: #3f7d35;
+  --leaf-top: #55953f;
+  --wall: #f1e2bd;
+  --roof: #c4492f;
+  --stone: #7d8488;
+  --window: #8fd0e8;
+  --lamp: #ffc94a;
+  --glow: 0;
+}
+
+.sunset {
+  --far: #d5695a;
+  --mid: #9c4358;
+  --grass: #56643a;
+  --dirt: #573440;
+  --deep: #171b38;
+  --water: #b5566b;
+  --trunk: #3d2532;
+  --leaf: #3d4f35;
+  --leaf-top: #52633a;
+  --wall: #eebc8e;
+  --roof: #9e2f35;
+  --stone: #6d5468;
+  --window: #ffd873;
+  --lamp: #ffd34f;
+  --glow: 0.4;
+}
+
+.night {
+  --far: #243463;
+  --mid: #1c2a4f;
+  --grass: #2f5a4a;
+  --dirt: #33304d;
+  --deep: #12172f;
+  --water: #2c4f86;
+  --trunk: #2a2338;
+  --leaf: #21483f;
+  --leaf-top: #2c5a49;
+  --wall: #8f8fae;
+  --roof: #6b3350;
+  --stone: #4b5273;
+  --window: #ffd873;
+  --lamp: #ffd34f;
+  --glow: 0.34;
+}
+
+.blast {
+  --far: #8d7f94;
+  --mid: #6d6079;
+  --grass: #6b7a4a;
+  --dirt: #5b4149;
+  --deep: #29252f;
+  --trunk: #43303a;
+  --leaf: #4d5f42;
+  --leaf-top: #60724c;
+  --roof: #e2622c;
+  --lamp: #ffc13d;
+}
+
+.edge {
+  --grass: #7f6bb8;
+  --dirt: #4a3b73;
+  --deep: #2c2348;
+  --trunk: #3b2f5c;
+  --leaf: #6a55a6;
+  --leaf-top: #8874c6;
+}
+
+.far {
+  fill: var(--far);
+}
+
+.mid {
+  fill: var(--mid);
+}
+
+.water {
+  fill: var(--water);
+}
+
+.grass {
+  fill: var(--grass);
+}
+
+.dirt {
+  fill: var(--dirt);
+}
+
+.deep {
+  fill: var(--deep);
+}
+
+.trunk {
+  fill: var(--trunk);
+}
+
+.leaf {
+  fill: var(--leaf);
+}
+
+.leafTop {
+  fill: var(--leaf-top);
+}
+
+.wall {
+  fill: var(--wall);
+}
+
+.roof {
+  fill: var(--roof);
+}
+
+.stone {
+  fill: var(--stone);
+}
+
+.rail {
+  fill: color-mix(in srgb, var(--stone) 55%, #ffffff);
+}
+
+.window {
+  fill: var(--window);
+}
+
+.lamp {
+  fill: var(--lamp);
+}
+
+.glow {
+  fill: #ff9d3b;
+  mix-blend-mode: screen;
+  opacity: var(--glow);
+}
+
+.beam {
+  fill: #ffcf6b;
+  mix-blend-mode: screen;
+  opacity: calc(var(--glow) * 0.7);
+}
+
+.oreBlue {
+  fill: #54c6c9;
+}
+
+.oreGold {
+  fill: #e2b04a;
+}
+
+.oreRed {
+  fill: #cf4b45;
+}
+
+.building {
+  animation: place 0.45s var(--ease-out) backwards;
+}
+
+@keyframes place {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}

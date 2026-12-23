@@ -50,7 +50,7 @@ export function WorldAccessList({ worldId, userRole, world, accent, hideHeader =
       setLeaveTarget(null)
       qc.invalidateQueries({ queryKey: queryKeys.worlds() })
       notify('Ви покинули світ')
-      navigate('/app/worlds', { replace: true })
+      navigate('/app', { replace: true })
     },
     onError: () => notify('Не вдалося покинути світ'),
   })
@@ -219,6 +219,7 @@ export function WorldAccessList({ worldId, userRole, world, accent, hideHeader =
         worldId={worldId}
         accent={accent}
         isOwner={isOwner}
+        ownerId={world.owner}
       />
       <EditRoleDialog
         open={!!editTarget}

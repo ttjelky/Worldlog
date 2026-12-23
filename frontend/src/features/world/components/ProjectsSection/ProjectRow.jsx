@@ -28,8 +28,8 @@ export function ProjectRow({ project: p, worldId, locations, accent, canEdit, on
         <span
           className={styles.statusChip}
           style={{
-            background: statusColors[pStatus] + '33',
-            color: statusColors[pStatus],
+            background: statusColors[pStatus] + '80',
+            color: 'var(--card-ink)',
           }}
         >
           {statusLabels[pStatus]}

@@ -1,101 +1,49 @@
-import { Button } from '@mui/material'
-import { useNavigate } from 'react-router-dom'
-import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
-import UserAvatar from '../UserAvatar/UserAvatar'
-import { getWorldCoverUrl } from '../../stockImages'
+import { Link } from 'react-router-dom'
 import { getWorldTheme } from '../../../features/world/themes'
+import { getWorldCoverUrl } from '../../stockImages'
+import { plural } from '../../utils/plural'
 import styles from './WorldCard.module.css'
-import { getCompletionPercent } from './completion'
+
+function describe(world, showOwner) {
+  return [
+    showOwner && world.owner_username,
+    world.game_version,
+    world.todos_count > 0 &&
+      `${world.todos_done} з ${world.todos_count} ${plural(world.todos_count, ['задачі', 'задач', 'задач'])}`,
+    // Чужі світи й так видно лише публічні
+    !showOwner && world.is_public && 'публічний',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
+export function WorldGrid({ children }) {
+  return <div className={styles.grid}>{children}</div>
+}
 
 /**
- * WorldCard 2.0 — мініатюрна версія WorldDetail Hero.
- * Використовує реальну біомну тему світу (world.theme) та плавне градієнтне
- * злиття обкладинки без різкого шва.
+ * Світ: обкладинка на всю картку, що внизу розчиняється в кольорі біому, як у шапці
+ * світу. action: дія для чужого світу.
  */
-export default function WorldCard({ world, ctaLabel = null, onCta = null }) {
-  const navigate = useNavigate()
-  const percent = getCompletionPercent(world)
-  const theme = getWorldTheme(world.theme)
-  const coverSrc = getWorldCoverUrl(world)
-  const showCta = Boolean(ctaLabel && onCta)
-
-  const handleCta = (e) => {
-    e.stopPropagation()
-    onCta()
-  }
-
+export default function WorldCard({ world, showOwner = false, action = null }) {
+  const meta = describe(world, showOwner)
   return (
-    <Button
-      className={styles.worldCard}
-      style={{ '--card-biome': theme.cover }}
-      onClick={() => navigate(`/app/worlds/${world.id}`)}
-      sx={{ '& .MuiTouchRipple-ripple': { color: 'rgba(255, 255, 255, 0.2)' } }}
-    >
-      {coverSrc && (
-        <div className={styles.cardCoverWrap} aria-hidden="true">
-          <img src={coverSrc} alt="" className={styles.cardCover} loading="lazy" decoding="async" />
-        </div>
-      )}
-
-      <div className={styles.cardContent}>
-        <div className={styles.cardTop}>
-          <span className={styles.cardBadge}>
-            {world.is_public ? 'Публічний' : 'Приватний'}
-          </span>
-          {world.game_version && (
-            <span className={styles.cardVersion}>{world.game_version}</span>
-          )}
-        </div>
-
-        <h3 className={styles.cardTitle}>{world.name}</h3>
-        {world.description && (
-          <p className={styles.cardDesc}>{world.description}</p>
-        )}
-
-        <div className={styles.cardFooter}>
-          <div className={styles.cardMetaRow}>
-            <div className={styles.cardOwner}>
-              <UserAvatar
-                username={world.owner_username}
-                avatarUrl={world.owner_avatar_url}
-                size="xs"
-                className={styles.ownerAvatarWrap}
-              />
-              <span className={styles.ownerName}>{world.owner_username}</span>
-            </div>
-            {world.todos_count > 0 && (
-              <span className={styles.cardProgressLabel}>
-                {world.todos_done}/{world.todos_count}
-              </span>
-            )}
-          </div>
-          <div className={styles.cardProgressTrack}>
-            <div className={styles.cardProgressFill} style={{ width: `${percent}%` }} />
-          </div>
-        </div>
-
-        {showCta && (
-          <>
-            <div className={styles.cardDivider} aria-hidden="true" />
-            <span
-              className={styles.cardCta}
-              role="button"
-              tabIndex={0}
-              onClick={handleCta}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault()
-                  e.stopPropagation()
-                  onCta()
-                }
-              }}
-            >
-              {ctaLabel}
-              <ArrowForwardIcon fontSize="small" />
-            </span>
-          </>
-        )}
+    <article className={styles.card} style={{ '--biome': getWorldTheme(world.theme).accentRed }}>
+      <img
+        className={styles.cover}
+        src={getWorldCoverUrl(world)}
+        alt=""
+        loading="lazy"
+        decoding="async"
+      />
+      <div className={styles.body}>
+        <h3 className={styles.name}>
+          <Link to={`/app/worlds/${world.id}`}>{world.name}</Link>
+        </h3>
+        {world.description && <p className={styles.description}>{world.description}</p>}
+        {meta && <p className={styles.meta}>{meta}</p>}
+        {action && <div className={styles.action}>{action}</div>}
       </div>
-    </Button>
+    </article>
   )
 }

@@ -1,0 +1,57 @@
+.pill {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  z-index: var(--z-sticky);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 7px 7px 20px;
+  border-radius: 999px;
+  background: #1d1a22;
+  color: #ffffff;
+  opacity: 0;
+  transform: translate(-50%, 90px);
+  transition:
+    transform 0.4s var(--ease-out),
+    opacity 0.2s ease;
+}
+
+.visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.orb {
+  width: 18px;
+  height: 18px;
+  background: #ffd662;
+  transition: background 0.25s ease;
+}
+
+.moon {
+  background: #cfd6ee;
+}
+
+.day {
+  min-width: 5.4em;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pill button {
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #1d1a22;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pill button:hover {
+  background: #ffe28a;
+}
