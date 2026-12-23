@@ -14,7 +14,7 @@ export default function ProfileWorlds({ worlds, isLoading, username }) {
   return (
     <Section id="profile-worlds" icon={Globe} title="Світи">
       {worlds.length > 0 ? (
-        <WorldGrid>
+        <WorldGrid fill>
           {worlds.map((w) => (
             <WorldCard
               key={w.id}

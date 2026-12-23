@@ -22,6 +22,9 @@ import { useFriendshipActions } from './useFriendshipActions'
 import { useProfileEditor } from './useProfileEditor'
 import styles from './ProfilePage.module.css'
 
+// Стільки світів ще вміщається поруч із друзями
+const FEW_WORLDS = 2
+
 export default function ProfilePage() {
   const { username } = useParams()
   const { user: currentUser, updateUser, hydrating } = useAuth()
@@ -152,7 +155,7 @@ export default function ProfilePage() {
           <ProfileAccount username={profileData.username} email={profileData.email} />
         </div>
       ) : (
-        <div className={styles.stack}>
+        <div className={profileWorlds.length > FEW_WORLDS ? styles.stack : styles.columns}>
           <ProfileWorlds
             worlds={profileWorlds}
             isLoading={worldsLoading}

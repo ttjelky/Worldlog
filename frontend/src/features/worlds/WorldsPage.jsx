@@ -112,7 +112,7 @@ export default function WorldsPage() {
           {searching && mine.length === 0 ? (
             <EmptyNote>Серед твоїх світів такого немає.</EmptyNote>
           ) : (
-            <WorldGrid>
+            <WorldGrid fill={!searching}>
               {!searching && <NewWorldTile onClick={() => setFormOpen(true)} />}
               {mine.map((w) => (
                 <WorldCard key={w.id} world={w} />
@@ -124,7 +124,7 @@ export default function WorldsPage() {
 
       {shared.length > 0 && (
         <Section icon={Group} title="Спільні світи">
-          <WorldGrid>
+          <WorldGrid fill={!searching}>
             {shared.map((w) => (
               <WorldCard key={w.id} world={w} showOwner />
             ))}

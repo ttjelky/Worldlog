@@ -16,8 +16,9 @@ function describe(world, showOwner) {
     .join(' · ')
 }
 
-export function WorldGrid({ children }) {
-  return <div className={styles.grid}>{children}</div>
+/** fill: світи займають увесь ряд. Для пошуку ні, бо розмір стрибав би під час набору. */
+export function WorldGrid({ children, fill = false }) {
+  return <div className={`${styles.grid} ${fill ? styles.fill : ''}`}>{children}</div>
 }
 
 /**

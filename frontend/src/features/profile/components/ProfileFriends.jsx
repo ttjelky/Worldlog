@@ -9,6 +9,8 @@ import { EmptyNote, Section, controls } from '../../../shared/ui'
 import styles from './ProfileFriends.module.css'
 
 const SHOWN = 12
+// До стількох друзів показуємо широкими плитками на весь ряд
+const FEW = 3
 
 /** Друзі гравця: обличчя з іменами. На чужому профілі спільні друзі йдуть першими. */
 export default function ProfileFriends({ username, isOwnProfile }) {
@@ -51,13 +53,15 @@ export default function ProfileFriends({ username, isOwnProfile }) {
       {friends.length === 0 ? (
         <EmptyNote>{isLoading ? 'Завантаження…' : 'Поки нікого немає.'}</EmptyNote>
       ) : (
-        <ul className={styles.list}>
+        <ul className={`${styles.list} ${ordered.length <= FEW ? styles.few : ''}`}>
           {ordered.slice(0, SHOWN).map((u) => (
             <li key={u.id}>
               <Link to={`/app/profile/${u.username}`} className={styles.friend}>
                 <UserAvatar user={u} size="lg" className={styles.avatar} />
-                <span className={styles.name}>{u.display_name || u.username}</span>
-                {isMutual(u) && <span className={styles.mutual}>спільний друг</span>}
+                <span className={styles.text}>
+                  <span className={styles.name}>{u.display_name || u.username}</span>
+                  {isMutual(u) && <span className={styles.mutual}>спільний друг</span>}
+                </span>
               </Link>
             </li>
           ))}

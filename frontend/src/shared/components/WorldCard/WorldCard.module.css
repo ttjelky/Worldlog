@@ -4,6 +4,11 @@
   gap: 20px;
 }
 
+/* Кілька світів ділять увесь ряд, без порожніх колонок */
+.fill {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+}
+
 .card {
   position: relative;
   display: flex;
