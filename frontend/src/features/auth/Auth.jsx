@@ -4,7 +4,7 @@ import { TextField } from '@mui/material'
 import { useAuth } from '../../authContext'
 import { useDocumentTitle } from '../../shared/hooks/useDocumentTitle'
 import AuthShell from './AuthShell'
-import PasswordField from './PasswordField'
+import PasswordField from '../../shared/ui/PasswordField'
 import { commonError, returnPath } from './authErrors'
 import styles from './AuthShell.module.css'
 

@@ -3,7 +3,7 @@
 }
 
 .dialogVariant {
-  border-top: 1px solid rgba(29, 26, 34, 0.12);
+  border-top: 1px solid color-mix(in srgb, var(--dialog-ink, #1d1a22) 12%, transparent);
   margin-top: 4px;
 }
 
@@ -21,7 +21,7 @@
 }
 
 .dialogVariant .sectionLabel {
-  color: rgba(29, 26, 34, 0.8);
+  color: var(--dialog-muted, #5f5847);
 }
 
 .addBtn {
@@ -42,13 +42,13 @@
 }
 
 .dialogVariant .addBtn {
-  color: #1d1a22 !important;
-  background: rgba(29, 26, 34, 0.08) !important;
+  color: var(--dialog-ink, #1d1a22) !important;
+  background: color-mix(in srgb, var(--dialog-ink, #1d1a22) 8%, transparent) !important;
 }
 
 .dialogVariant .addBtn:hover {
-  color: #0d0d0f !important;
-  background: rgba(29, 26, 34, 0.14) !important;
+  color: var(--dialog-ink, #1d1a22) !important;
+  background: color-mix(in srgb, var(--dialog-ink, #1d1a22) 14%, transparent) !important;
 }
 
 .relList {
@@ -75,11 +75,11 @@
 }
 
 .dialogVariant .relItem {
-  background: rgba(29, 26, 34, 0.05);
+  background: color-mix(in srgb, var(--dialog-ink, #1d1a22) 5%, transparent);
 }
 
 .dialogVariant .relItem:hover {
-  background: rgba(29, 26, 34, 0.09);
+  background: color-mix(in srgb, var(--dialog-ink, #1d1a22) 9%, transparent);
 }
 
 .relDirection {
@@ -94,7 +94,7 @@
 }
 
 .dialogVariant .relDirection {
-  color: rgba(29, 26, 34, 0.55);
+  color: var(--dialog-muted, #5f5847);
 }
 
 .relInfo {
@@ -120,8 +120,8 @@
 }
 
 .dialogVariant .relType {
-  background: rgba(29, 26, 34, 0.1);
-  color: #1d1a22;
+  background: color-mix(in srgb, var(--dialog-ink, #1d1a22) 10%, transparent);
+  color: var(--dialog-ink, #1d1a22);
 }
 
 .relName {
@@ -137,7 +137,7 @@
 }
 
 .dialogVariant .relName {
-  color: #1d1a22;
+  color: var(--dialog-ink, #1d1a22);
 }
 
 .relLabel {
@@ -150,7 +150,7 @@
 }
 
 .dialogVariant .relLabel {
-  color: rgba(29, 26, 34, 0.55);
+  color: var(--dialog-muted, #5f5847);
 }
 
 .relDelete {
@@ -170,13 +170,13 @@
 }
 
 .dialogVariant .relDelete {
-  color: #1d1a22 !important;
-  background: rgba(29, 26, 34, 0.08) !important;
+  color: var(--dialog-ink, #1d1a22) !important;
+  background: color-mix(in srgb, var(--dialog-ink, #1d1a22) 8%, transparent) !important;
 }
 
 .dialogVariant .relDelete:hover {
-  color: #1d1a22 !important;
-  background: rgba(29, 26, 34, 0.14) !important;
+  color: var(--dialog-ink, #1d1a22) !important;
+  background: color-mix(in srgb, var(--dialog-ink, #1d1a22) 14%, transparent) !important;
 }
 
 .dialogTitle {
@@ -190,8 +190,8 @@
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(29, 26, 34, 0.1);
-  color: #1d1a22;
+  background: color-mix(in srgb, var(--dialog-ink, #1d1a22) 10%, transparent);
+  color: var(--dialog-ink, #1d1a22);
   margin-right: 10px;
   flex-shrink: 0;
 }
@@ -200,4 +200,19 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.optMenu {
+  border-radius: 18px !important;
+  background: var(--dialog-bg, #fbf8ff) !important;
+  color: var(--dialog-ink, #1d1a22) !important;
+}
+
+.optMenu :global(.MuiAutocomplete-groupLabel) {
+  background: var(--dialog-bg, #fbf8ff);
+  color: var(--dialog-muted, #5f5847);
+}
+
+.optMenu :is(:global(.MuiAutocomplete-noOptions), :global(.MuiAutocomplete-loading)) {
+  color: var(--dialog-muted, #5f5847);
 }

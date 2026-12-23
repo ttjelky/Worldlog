@@ -1,0 +1,35 @@
+/* Діалоги й меню, відкриті з вікі, рендеряться порталом поза книгою.
+   Тут вони отримують її пергамент, чорнило і шрифт замість кольорів біома. */
+.wikiDialog.wikiDialog {
+  --accent: #7b583d;
+  --dialog-bg: #fffaee;
+  --dialog-tile: #f4ead9;
+  --dialog-ink: #7b583d;
+  --dialog-muted: #8f6e52;
+
+  color-scheme: light;
+  font-family: var(--font-accent) !important;
+  font-synthesis-weight: none;
+}
+
+.wikiDialog.wikiDialog
+  :is(
+    :global(.MuiButton-root),
+    :global(.MuiFormControl-root),
+    :global(.MuiInputBase-root),
+    :global(.MuiInputLabel-root),
+    :global(.MuiAutocomplete-groupLabel),
+    :global(.MuiAutocomplete-option)
+  ) {
+  font-family: inherit !important;
+}
+
+/* Книга світла й у темному світі, тож поля не беруть темну підкладку */
+.wikiDialog.wikiDialog :global(.MuiOutlinedInput-root) {
+  background: rgba(123, 88, 61, 0.1) !important;
+}
+
+.text {
+  margin: 0;
+  line-height: 1.5;
+}

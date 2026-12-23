@@ -154,22 +154,10 @@
 .panelScroll {
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 22px 26px 88px;
+  padding: 22px 26px 24px;
   min-width: 0;
   min-height: 0;
   overscroll-behavior: contain;
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    #000 0,
-    #000 calc(100% - 48px),
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    #000 0,
-    #000 calc(100% - 48px),
-    transparent 100%
-  );
 }
 
 .panelInner {
@@ -420,21 +408,16 @@
   display: block;
 }
 
-/* ---------- Floating actions ---------- */
+/* ---------- Нижня смуга з діями ---------- */
 
-.floatingActions {
-  position: absolute;
-  right: 24px;
-  bottom: 20px;
-  z-index: 10;
+/* Окрема смуга, а не кнопки поверх вмісту: вони закривали теми й обкладинки */
+.actionsBar {
   display: flex;
-  align-items: center;
+  flex-shrink: 0;
+  justify-content: flex-end;
   gap: 8px;
-  pointer-events: none;
-}
-
-.floatingActions > * {
-  pointer-events: auto;
+  padding: 14px 24px 18px;
+  border-top: 1px solid color-mix(in srgb, var(--dialog-ink, #1d1a22) 10%, transparent);
 }
 
 .btnCancel {
@@ -446,7 +429,7 @@
   border-radius: 999px !important;
   padding: 9px 18px !important;
   text-transform: none !important;
-  box-shadow: 0 4px 16px rgba(15, 14, 20, 0.14) !important;
+  box-shadow: none !important;
 }
 
 .btnCancel:hover {
@@ -462,7 +445,7 @@
   border-radius: 999px !important;
   padding: 9px 22px !important;
   text-transform: none !important;
-  box-shadow: 0 4px 18px rgba(15, 14, 20, 0.22) !important;
+  box-shadow: none !important;
 }
 
 .btnSubmit:hover {
@@ -526,7 +509,7 @@
   }
 
   .panelScroll {
-    padding: 16px 18px calc(84px + env(safe-area-inset-bottom, 0px));
+    padding: 16px 18px 20px;
   }
 
   .fieldGrid {
@@ -537,9 +520,8 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .floatingActions {
-    right: 16px;
-    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  .actionsBar {
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
   }
 }
 

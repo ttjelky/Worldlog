@@ -10,6 +10,7 @@ import { buildWikiPayload, findNestedChildren, isFormDirty } from './wikiForm'
 import { TOC_PAGE_SIZE, useWikiFilters } from './useWikiFilters'
 import { useWikiKeyboardNav } from './useWikiKeyboardNav'
 import WikiBookFrame from './WikiBookFrame'
+import WikiDiscardDialog from './WikiDiscardDialog'
 import { WikiBookCoverPage, WikiBookTocPage } from './WikiBookToc'
 import { WikiEditorLeft, WikiEditorRight } from './WikiEditor'
 import { WikiPageDetailLeft, WikiPageDetailRight } from './WikiPageDetail'
@@ -119,11 +120,15 @@ export default function WikiSection({ worldId, userRole, world = null }) {
 
   const isEditing = creating || Boolean(editingPage)
 
-  const confirmDiscardIfDirty = useCallback(() => {
-    if (!isEditing) return true
-    if (!isFormDirty(form, editingPage)) return true
-    return window.confirm('Є незбережені зміни. Вийти без збереження?')
-  }, [isEditing, form, editingPage])
+  // Дія, що чекає на відповідь про незбережені зміни
+  const [pendingDiscard, setPendingDiscard] = useState(null)
+  const guardDiscard = useCallback(
+    (action) => {
+      if (isEditing && isFormDirty(form, editingPage)) setPendingDiscard(() => action)
+      else action()
+    },
+    [isEditing, form, editingPage],
+  )
 
   const openNew = () => {
     setTab('pages')
@@ -157,15 +162,15 @@ export default function WikiSection({ worldId, userRole, world = null }) {
   }
 
   const discardEdit = useCallback(() => {
-    if (!confirmDiscardIfDirty()) return
-    setEditingPage(null)
-  }, [confirmDiscardIfDirty])
+    guardDiscard(() => setEditingPage(null))
+  }, [guardDiscard])
 
   const discardCreate = useCallback(() => {
-    if (!confirmDiscardIfDirty()) return
-    setCreating(false)
-    setForm({ ...emptyWikiForm, cover_image: null, cover_image_clear: false })
-  }, [confirmDiscardIfDirty])
+    guardDiscard(() => {
+      setCreating(false)
+      setForm({ ...emptyWikiForm, cover_image: null, cover_image_clear: false })
+    })
+  }, [guardDiscard])
 
   const normalizedTitle = cleanWikiTitle(form.title).toLowerCase()
   const isDuplicateTitle =
@@ -255,9 +260,12 @@ export default function WikiSection({ worldId, userRole, world = null }) {
   const handleTabChange = (nextTab) => {
     if (nextTab === tab) return
     if (nextTab !== 'pages' && isEditing) {
-      if (!confirmDiscardIfDirty()) return
-      setEditingPage(null)
-      setCreating(false)
+      guardDiscard(() => {
+        setEditingPage(null)
+        setCreating(false)
+        setTab(nextTab)
+      })
+      return
     }
     setTab(nextTab)
   }
@@ -482,6 +490,14 @@ export default function WikiSection({ worldId, userRole, world = null }) {
         onNext={onNext}
         prevLabel={prevLabel}
         nextLabel={nextLabel}
+      />
+      <WikiDiscardDialog
+        open={Boolean(pendingDiscard)}
+        onStay={() => setPendingDiscard(null)}
+        onDiscard={() => {
+          pendingDiscard()
+          setPendingDiscard(null)
+        }}
       />
     </div>
   )

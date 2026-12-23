@@ -14,6 +14,7 @@ import api, { auth } from '../../../api'
 import { useAuth } from '../../../authContext'
 import { useFeedback } from '../../../shared/feedback/feedbackContext'
 import Settings from '@mui/icons-material/SettingsOutlined'
+import PasswordField from '../../../shared/ui/PasswordField'
 import { Section } from '../../../shared/ui'
 import styles from './ProfileAccount.module.css'
 
@@ -126,28 +127,25 @@ export default function ProfileAccount({ username, email }) {
                   {passError}
                 </p>
               )}
-              <TextField
+              <PasswordField
                 label="Поточний пароль"
-                type="password"
                 value={current}
                 onChange={(e) => setCurrent(e.target.value)}
                 required
                 fullWidth
                 autoFocus
               />
-              <TextField
+              <PasswordField
                 label="Новий пароль"
-                type="password"
                 value={next}
                 onChange={(e) => setNext(e.target.value)}
                 required
                 fullWidth
-                inputProps={{ minLength: 8 }}
+                htmlInput={{ minLength: 8 }}
                 helperText="Мінімум 8 символів"
               />
-              <TextField
-                label="Повторіть новий пароль"
-                type="password"
+              <PasswordField
+                label="Повтори новий пароль"
                 value={repeat}
                 onChange={(e) => setRepeat(e.target.value)}
                 required
@@ -179,16 +177,15 @@ export default function ProfileAccount({ username, email }) {
             <div className={styles.fields}>
               <p className={styles.warning}>
                 Це безповоротно видалить акаунт, дружби та всі створені світи. Для підтвердження
-                введіть пароль і своє імʼя ({username}).
+                введи пароль і своє імʼя ({username}).
               </p>
               {delError && (
                 <p className={styles.error} role="alert">
                   {delError}
                 </p>
               )}
-              <TextField
+              <PasswordField
                 label="Поточний пароль"
-                type="password"
                 value={delPassword}
                 onChange={(e) => setDelPassword(e.target.value)}
                 required

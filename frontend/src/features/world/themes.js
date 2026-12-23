@@ -261,7 +261,7 @@ export function getWorldTheme(themeId) {
 
 /* Три рівні дошки: сторінка → картка → плитка. Сусідні рівні відрізняються за
    яскравістю щонайменше в 1.2 раза, а підписи мають контраст від 6:1. */
-export function themeCardVars(theme) {
+function themeCardVars(theme) {
   return {
     '--biome-ink': theme.ink,
     '--biome-muted': theme.cardMuted,
@@ -271,17 +271,28 @@ export function themeCardVars(theme) {
   }
 }
 
+function dialogVars(theme) {
+  return {
+    '--dialog-bg': theme.dialogBg,
+    '--dialog-tile': theme.tileBg,
+    '--dialog-ink': theme.dialogInk,
+    '--dialog-muted': theme.dialogMuted,
+    '--dialog-outline': theme.dialogOutline,
+  }
+}
+
+/* Усе, що світ ставить на body для вікон, меню й діалогів у порталах */
+export function themePortalVars(theme) {
+  return { ...themeCardVars(theme), ...dialogVars(theme) }
+}
+
 /* CSS-змінні для діалогів (редагування світу, тема), щоб вони
    підлаштовувались під палітру поточної теми світу. */
 export function themeDialogStyle(themeId) {
   const t = getWorldTheme(themeId)
   return {
     '--accent': t.accentRed,
-    '--dialog-bg': t.dialogBg,
-    '--dialog-tile': t.tileBg,
-    '--dialog-ink': t.dialogInk,
-    '--dialog-muted': t.dialogMuted,
-    '--dialog-outline': t.dialogOutline,
+    ...dialogVars(t),
     colorScheme: t.isDark ? 'dark' : 'light',
   }
 }

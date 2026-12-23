@@ -21,6 +21,7 @@ import { useLocations } from './locationData'
 import { openWikiPage } from '../RelationshipsSection/wikiPageEvents'
 import sharedStyles from './section.module.css'
 import styles from './RelationshipList.module.css'
+import wikiStyles from './wikiDialog.module.css'
 import { entityTypeLabels } from './relationshipMeta'
 
 // variant="card"  — на кольоровій картці (білий текст),
@@ -34,6 +35,7 @@ export default function RelationshipList({
   canEdit = false,
 }) {
   const qc = useQueryClient()
+  const wikiClass = sourceType === 'wiki_page' ? wikiStyles.wikiDialog : ''
   const [addOpen, setAddOpen] = useState(false)
   const [selected, setSelected] = useState(null)
   const [label, setLabel] = useState('')
@@ -227,7 +229,10 @@ export default function RelationshipList({
           maxWidth="sm"
           fullWidth
           slotProps={{
-            paper: { className: sharedStyles.dialogPaper, style: { '--accent': accent } },
+            paper: {
+              className: `${sharedStyles.dialogPaper} ${wikiClass}`,
+              style: { '--accent': accent },
+            },
           }}
         >
           <form onSubmit={handleSubmit}>
@@ -235,6 +240,7 @@ export default function RelationshipList({
             <DialogContent>
               <div className={sharedStyles.formFields}>
                 <Autocomplete
+                  slotProps={{ paper: { className: `${styles.optMenu} ${wikiClass}` } }}
                   options={availableEntities}
                   groupBy={(option) => entityTypeLabels[option.type] || option.type}
                   getOptionLabel={(option) => option.name || ''}

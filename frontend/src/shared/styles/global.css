@@ -222,7 +222,9 @@ ol {
   padding-right: 4px !important;
 }
 
+/* MUI розріджує літери в підказках, тож відступ прибираємо всюди */
 .MuiFormHelperText-root {
+  letter-spacing: 0 !important;
   margin: 4px 0 0 6px !important;
   font-size: 12px !important;
 }

@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { hasMuiModalOpen } from '../../../../shared/utils/modalStack'
 
 export function useWikiKeyboardNav({
   tab,
@@ -16,6 +17,8 @@ export function useWikiKeyboardNav({
   useEffect(() => {
     if (tab !== 'pages') return undefined
     const onKeyDown = (e) => {
+      // Відкритий діалог сам обробляє Escape і стрілки
+      if (hasMuiModalOpen()) return
       if (e.key === 'Escape') {
         if (creating) {
           discardCreate()

@@ -24,6 +24,8 @@
   --card-tile-solid: #f4ead9;
   --card-border: rgba(123, 88, 61, 0.22);
   --card-border-strong: rgba(123, 88, 61, 0.4);
+  --dialog-ink: #7b583d;
+  --dialog-muted: #8f6e52;
   --accent: #7b583d;
 
   color-scheme: light;

@@ -48,12 +48,14 @@
   width: 100%;
   min-height: 48px;
   color: inherit;
-  font-size: 18px;
+  font-family: var(--font-accent);
+  font-size: 20px;
   text-align: left;
 }
 
+/* У шрифту одна вага, тож відкриту сторінку позначає колір посилань */
 .book nav button[aria-current='true'] {
-  font-weight: 700;
+  color: #9e2f35;
 }
 
 .book nav i {

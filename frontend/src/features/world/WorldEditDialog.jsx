@@ -402,7 +402,7 @@ export default function WorldEditDialog({
             </div>
           </div>
 
-          <div className={styles.floatingActions}>
+          <div className={styles.actionsBar}>
             {tab === 'cards' && !isDirty ? (
               <Button type="button" onClick={handleClose} className={styles.btnSubmit}>
                 Готово

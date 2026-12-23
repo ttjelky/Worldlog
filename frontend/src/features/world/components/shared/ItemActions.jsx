@@ -83,7 +83,8 @@ export function RowActions({ actions, className = '' }) {
   )
 }
 
-// Низ відкритого елемента: головна дія підписана, рідкісні — у меню
+// Низ відкритого елемента: головна дія підписана, рідкісні — у меню поруч,
+// щоб його не плутали з меню розділу у шапці вікна
 export function ItemFooter({ onEdit, children, menu = [] }) {
   if (!onEdit && !children && !menu.length) return null
   return (
@@ -95,7 +96,6 @@ export function ItemFooter({ onEdit, children, menu = [] }) {
         </button>
       )}
       {children}
-      <span className={styles.footSpacer} />
       <MoreMenu actions={menu} />
     </div>
   )

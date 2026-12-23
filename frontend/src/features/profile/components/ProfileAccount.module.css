@@ -161,13 +161,15 @@
 }
 
 .dialogPaper :global(.MuiDialogActions-root .MuiButton-root:last-child) {
-  background: #2b2e26 !important;
+  /* Акцент сторінки профілю (палітра ocean): діалог у порталі не бачить --page-accent */
+  background: #1f6470 !important;
   color: #ffffff !important;
   padding: 9px 22px !important;
   box-shadow: 0 4px 18px rgba(15, 14, 20, 0.22) !important;
 }
 
-.dialogPaper :global(.MuiDialogActions-root .MuiButton-colorError) {
+/* :last-child — щоб перебити колір головної кнопки вище */
+.dialogPaper :global(.MuiDialogActions-root .MuiButton-colorError:last-child) {
   background: #c62828 !important;
   color: #ffffff !important;
 }

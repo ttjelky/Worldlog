@@ -1,16 +1,21 @@
 import { useLayoutEffect } from 'react'
-import { getWorldTheme, themeCardVars } from './themes'
+import { getWorldTheme, themePortalVars } from './themes'
 
 /**
- * Кольори карток теми стоять на body, бо вікна й меню рендеряться порталом
+ * Кольори карток і діалогів теми стоять на body, бо вікна й меню рендеряться порталом
  * поза сторінкою світу і мають бачити ті самі кольори.
  */
 export default function useBiomeVars(themeId) {
   useLayoutEffect(() => {
     if (!themeId) return undefined
-    const vars = Object.entries(themeCardVars(getWorldTheme(themeId)))
-    const { style } = document.body
+    const theme = getWorldTheme(themeId)
+    const vars = Object.entries(themePortalVars(theme))
+    const { style, dataset } = document.body
+    dataset.theme = theme.isDark ? 'dark' : 'light'
     vars.forEach(([name, value]) => style.setProperty(name, value))
-    return () => vars.forEach(([name]) => style.removeProperty(name))
+    return () => {
+      delete dataset.theme
+      vars.forEach(([name]) => style.removeProperty(name))
+    }
   }, [themeId])
 }
