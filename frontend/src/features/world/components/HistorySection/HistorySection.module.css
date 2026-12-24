@@ -128,6 +128,13 @@
   background: var(--card-tile);
   color: var(--card-ink);
   cursor: pointer;
+  transition:
+    background 0.15s ease,
+    scale 0.15s ease;
+}
+
+.epochMenu:active {
+  scale: 0.97;
 }
 
 .epochMenu:hover,

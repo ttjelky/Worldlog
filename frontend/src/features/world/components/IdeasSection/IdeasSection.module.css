@@ -17,7 +17,23 @@
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition:
+    background 0.15s ease,
+    scale 0.15s ease;
+}
+
+.voteBtn:active {
+  scale: 0.94;
+}
+
+.voteBtn[aria-pressed='true'] svg {
+  animation: vote-pop 0.32s var(--ease-out);
+}
+
+@keyframes vote-pop {
+  40% {
+    translate: 0 -3px;
+  }
 }
 
 .voteBtn:hover {

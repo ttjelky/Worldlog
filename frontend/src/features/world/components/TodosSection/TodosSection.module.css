@@ -90,8 +90,15 @@
   color: var(--card-muted);
 }
 
-.todoCheckbox :global(.Mui-checked .MuiSvgIcon-root) {
-  color: var(--card-ink);
+.todoCheckbox:global(.Mui-checked) :global(.MuiSvgIcon-root) {
+  color: var(--accent-ink);
+  animation: check-pop 0.28s var(--ease-out);
+}
+
+@keyframes check-pop {
+  40% {
+    scale: 1.22;
+  }
 }
 
 .todoText {
@@ -181,6 +188,11 @@
   color: var(--card-ink);
   font-size: 14px;
   font-weight: 600;
+  transition: background 0.15s ease;
+}
+
+.projectDueRow:hover {
+  background: var(--card-tile-strong);
 }
 
 .projectDueTitle {
@@ -234,7 +246,7 @@
 .calNavBtn,
 .calTodayBtn {
   border: none;
-  background: var(--card-tile);
+  background: var(--card-tile-strong);
   color: var(--card-ink);
   border-radius: 999px;
   cursor: pointer;
@@ -246,12 +258,19 @@
   font-family: inherit;
   font-size: 13.5px;
   font-weight: 600;
-  transition: background 0.15s ease;
+  transition:
+    background 0.15s ease,
+    scale 0.15s ease;
 }
 
 .calNavBtn:hover,
 .calTodayBtn:hover {
-  background: var(--card-tile-hover);
+  background: var(--card-accent-soft-hover);
+}
+
+.calNavBtn:active,
+.calTodayBtn:active {
+  scale: 0.97;
 }
 
 .calNavBtn {
@@ -264,6 +283,13 @@
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 4px;
+  animation: month-in 0.2s ease-out;
+}
+
+@keyframes month-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .calWeekday {
@@ -293,13 +319,23 @@
   align-items: center;
   justify-content: center;
   gap: 3px;
+  transition: background 0.15s ease;
+}
+
+.calHasTodos {
+  background: var(--card-tile-strong);
+}
+
+.calDay:hover {
+  background: var(--card-accent-soft-hover);
 }
 
 .calToday {
   outline: 1.5px solid var(--accent);
 }
 
-.calSelected {
+.calSelected,
+.calSelected:hover {
   background: var(--accent);
   color: var(--card-on-accent);
 }
@@ -309,7 +345,7 @@
   font-weight: 700;
   padding: 1px 5px;
   border-radius: 999px;
-  background: var(--card-tile-strong);
+  background: var(--card-accent-soft);
   color: var(--card-ink);
 }
 

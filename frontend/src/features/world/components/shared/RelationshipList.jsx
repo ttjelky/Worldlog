@@ -1,12 +1,13 @@
-import { Suspense, lazy, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Suspense, lazy, useRef, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Button, IconButton } from '@mui/material'
-import ArrowBackIcon from '@mui/icons-material/ArrowBack'
-import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
+import LinkIcon from '@mui/icons-material/LinkOutlined'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import AddIcon from '@mui/icons-material/Add'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
+import { useListMotion } from '../../../../shared/hooks/useListMotion'
+import { useUndo } from '../../../../shared/undo/undoContext'
 import { useFeedback } from '../../../../shared/feedback/feedbackContext'
 import { useExpandableCard } from './expandableCardContext'
 import { openItem } from './openItem'
@@ -15,7 +16,7 @@ import { useLocations } from './locationData'
 import { openWikiPage } from '../RelationshipsSection/wikiPageEvents'
 import styles from './RelationshipList.module.css'
 import wikiStyles from './wikiDialog.module.css'
-import { entityTypeLabels } from './relationshipMeta'
+import { entityTypeIcons, entityTypeLabels } from './relationshipMeta'
 
 // Поле вибору важке, а потрібне лише тому, хто додає звʼязок
 const AddRelationshipDialog = lazy(() => import('./AddRelationshipDialog'))
@@ -35,7 +36,9 @@ export default function RelationshipList({
   adding,
   onAddingChange,
 }) {
-  const qc = useQueryClient()
+  const undo = useUndo()
+  const listRef = useRef(null)
+  useListMotion(listRef)
   const wikiClass = sourceType === 'wiki_page' ? wikiStyles.wikiDialog : ''
   const [ownOpen, setOwnOpen] = useState(false)
   const [addMounted, setAddMounted] = useState(false)
@@ -93,14 +96,18 @@ export default function RelationshipList({
       if (card.modal) card.close()
     } else notify('Увімкни цю картку на дошці, щоб відкрити запис')
   }
-  const deleteMutation = useMutation({
-    mutationFn: (id) => api.delete(`/worlds/${worldId}/relationships/${id}/`),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.relationships(worldId) })
-      qc.invalidateQueries({ queryKey: queryKeys.wikiGraph(worldId) })
-    },
-    onError: () => notify("Не вдалося видалити зв'язок"),
-  })
+  const deleteRelationship = (rel) =>
+    undo.deleteItem({
+      id: rel.id,
+      url: `/worlds/${worldId}/relationships/${rel.id}/`,
+      queryKeys: [
+        queryKeys.relationships(worldId, rel.direction, sourceType, sourceId),
+        queryKeys.relationships(worldId),
+        queryKeys.wikiGraph(worldId),
+      ],
+      message: `Зв'язок із «${rel.name || entityTypeLabels[rel.type]}» видалено`,
+      nouns: ["зв'язок", "зв'язки", "зв'язків"],
+    })
 
   const rows = allRelationships.map((r) => ({
     id: r.id,
@@ -136,37 +143,41 @@ export default function RelationshipList({
         </div>
       )}
 
-      <div className={styles.relList}>
-        {rows.map((rel) => (
-          <div key={rel.id} className={styles.relItem}>
-            {rel.direction === 'outgoing' ? (
-              <ArrowForwardIcon className={styles.relDirection} titleAccess="від цього елемента" />
-            ) : (
-              <ArrowBackIcon className={styles.relDirection} titleAccess="до цього елемента" />
-            )}
-            <div className={styles.relInfo}>
-              <span className={styles.relType}>{entityTypeLabels[rel.type] || rel.type}</span>
+      <div ref={listRef} className={styles.relList}>
+        {rows.map((rel) => {
+          const Icon = entityTypeIcons[rel.type] || LinkIcon
+          const type = entityTypeLabels[rel.type] || rel.type
+          return (
+            <div key={rel.id} data-motion-id={rel.id} className={styles.relItem}>
               <button
                 type="button"
-                className={`${styles.relName} ${styles.relOpen}`}
+                className={styles.relOpen}
                 onClick={() => openLinkedEntity(rel)}
               >
-                {rel.name || `#${rel.idOfOther}`}
+                <span className={styles.relIcon} aria-hidden="true">
+                  <Icon fontSize="small" />
+                </span>
+                <span className={styles.relInfo}>
+                  <span className={styles.relName}>{rel.name || `#${rel.idOfOther}`}</span>
+                  <span className={styles.relMeta}>
+                    {[type, rel.label].filter(Boolean).join(' · ')}
+                  </span>
+                </span>
               </button>
-              {rel.label && <span className={styles.relLabel}>{rel.label}</span>}
+              {canEdit && (
+                <IconButton
+                  size="small"
+                  aria-label={`Видалити зв'язок: ${rel.name || type}`}
+                  title="Видалити зв'язок"
+                  onClick={() => deleteRelationship(rel)}
+                  className={styles.relDelete}
+                >
+                  <DeleteOutlinedIcon fontSize="small" />
+                </IconButton>
+              )}
             </div>
-            {canEdit && (
-              <IconButton
-                size="small"
-                aria-label="Видалити зв'язок"
-                onClick={() => deleteMutation.mutate(rel.id)}
-                className={styles.relDelete}
-              >
-                <DeleteOutlinedIcon fontSize="small" />
-              </IconButton>
-            )}
-          </div>
-        ))}
+          )
+        })}
       </div>
 
       {canEdit && ownButton && (

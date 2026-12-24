@@ -25,6 +25,7 @@ import {
 } from '../../../../shared/utils/modalStack'
 import sharedStyles from './section.module.css'
 import styles from './LocationViewer.module.css'
+import { openItem } from './openItem'
 import { LocationViewerContext } from './locationViewerContext'
 
 export default function LocationViewerProvider({ worldId, accent = '#A63C39', children }) {
@@ -34,9 +35,13 @@ export default function LocationViewerProvider({ worldId, accent = '#A63C39', ch
   const { data: locations = [] } = useLocations(worldId)
   const location = selected ? locations.find((l) => l.id === selected.id) || selected : null
 
+  // Локація завжди відкривається своїм вікном. Цей перегляд лише для дошки, де
+  // картку «Локації» приховано
   const openLocation = useCallback((loc) => {
+    if (openItem('location', loc.id)) return true
     setSelected(loc)
     setActiveIdx(0)
+    return false
   }, [])
   const close = useCallback(() => setSelected(null), [])
 

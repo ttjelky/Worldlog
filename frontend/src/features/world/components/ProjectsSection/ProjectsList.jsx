@@ -105,7 +105,7 @@ export default function ProjectsList({ worldId, accent, canEdit, projects, headi
           >
             <FilterSelect
               label="Статус"
-              allLabel="Будь-який статус"
+              allLabel="Усі статуси"
               value={statusFilter}
               onChange={setStatusFilter}
               options={Object.entries(statusLabels)}
@@ -147,7 +147,9 @@ export default function ProjectsList({ worldId, accent, canEdit, projects, headi
         }
         windowLabel="Проєкт"
         emptyText={
-          projects.length === 0 ? 'Проєктів ще немає. Створи перший.' : 'Нічого не знайдено.'
+          projects.length === 0
+            ? `Проєктів ще немає.${canEdit ? ' Створи перший.' : ''}`
+            : 'Нічого не знайдено.'
         }
         renderRow={(p, { open }) => (
           <ProjectRow

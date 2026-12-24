@@ -69,7 +69,8 @@ function TitleEditor({ label, value, worldId, locations, maxLength, onSave }) {
  *
  * markdown  — поки в тексті не пишуть, показувати розмітку оформленою;
  *             клік ставить курсор туди ж, куди влучили
- * minHeight — щоб порожнє місце під текстом теж приймало клік
+ * minHeight — висота порожнього поля, щоб у нього було легко влучити. Готовий
+ *             текст займає рівно своє місце
  */
 export function InlineText({
   label,
@@ -143,6 +144,9 @@ function TextEditor({
 }) {
   const field = useAutosave({ value, onSave })
   const rootRef = useRef(null)
+  // Лише на відкритті: під час набору поле не має стрибати
+  const [roomy] = useState(!value)
+  const height = roomy ? minHeight : 0
   // null — не пишуть; число — куди поставити курсор, щойно зʼявиться редактор
   const focusOnOpen = useContext(TextFocusContext)
   const [caret, setCaret] = useState(focusOnOpen ? value.length : null)
@@ -165,7 +169,7 @@ function TextEditor({
         tabIndex={0}
         aria-label={`${label}: редагувати`}
         className={styles.inlineFormatted}
-        style={{ minHeight }}
+        style={{ minHeight: height }}
         onClick={(e) => {
           // Посилання працюють як посилання, а виділений текст лишається виділеним
           if (e.target.closest('button, a') || !window.getSelection()?.isCollapsed) return
@@ -208,7 +212,7 @@ function TextEditor({
         placeholder={placeholder}
         value={field.draft}
         onChange={(e) => field.change(e.target.value.slice(0, maxLength))}
-        editableStyle={{ ...inheritText, minHeight }}
+        editableStyle={{ ...inheritText, minHeight: height }}
       />
     </div>
   )

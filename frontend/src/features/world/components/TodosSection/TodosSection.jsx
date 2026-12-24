@@ -228,7 +228,7 @@ export default function TodosSection({ worldId, accent, userRole }) {
         calendarProjects.length === 0 && (
           <p className={sharedStyles.emptyMsg}>
             {allTodos.length === 0
-              ? 'Плани ще не складені. Додай першу задачу.'
+              ? `Плани ще не складені.${canEdit ? ' Додай першу задачу.' : ''}`
               : 'Нічого не знайдено.'}
           </p>
         )
@@ -295,7 +295,7 @@ export default function TodosSection({ worldId, accent, userRole }) {
             />
             <FilterSelect
               label="Пріоритет"
-              allLabel="Будь-який пріоритет"
+              allLabel="Усі пріоритети"
               value={priorityFilter}
               onChange={setPriorityFilter}
               options={Object.entries(priorities).map(([v, [, label]]) => [v, label])}

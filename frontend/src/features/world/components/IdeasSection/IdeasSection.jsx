@@ -220,7 +220,7 @@ export default function IdeasSection({
           >
             <FilterSelect
               label="Статус"
-              allLabel="Будь-який статус"
+              allLabel="Усі статуси"
               value={statusFilter}
               onChange={setStatusFilter}
               options={Object.entries(ideaStatus).map(([v, [, label]]) => [v, label])}
@@ -253,7 +253,11 @@ export default function IdeasSection({
           )
         }
         windowLabel="Ідея"
-        emptyText={ideas.length === 0 ? 'Ідей поки немає. Додай першу.' : 'Нічого не знайдено.'}
+        emptyText={
+          ideas.length === 0
+            ? `Ідей поки немає.${canEdit ? ' Додай першу.' : ''}`
+            : 'Нічого не знайдено.'
+        }
         renderRow={(t, { open }) => (
           <IdeaRow
             key={t.id}

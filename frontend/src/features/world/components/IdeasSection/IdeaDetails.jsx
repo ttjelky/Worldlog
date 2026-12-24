@@ -85,7 +85,7 @@ export default function IdeaDetails({
         worldId={worldId}
         locations={locations}
         placeholder="Розкажи докладніше…"
-        minHeight={72}
+        minHeight={48}
         onSave={canEdit && ((content) => onPatch({ content }))}
       />
 

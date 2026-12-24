@@ -142,7 +142,22 @@
 
 button.chip {
   cursor: pointer;
-  transition: background 0.15s ease;
+}
+
+button.chip,
+.chipMore,
+.fieldRemove,
+.fold,
+.back,
+.primary,
+.quiet {
+  transition:
+    background 0.15s ease,
+    scale 0.15s ease;
+}
+
+:is(button.chip, .chipMore, .fieldRemove, .fold, .back, .primary, .quiet):active:not(:disabled) {
+  scale: 0.97;
 }
 
 button.chip:hover {
@@ -340,7 +355,6 @@ button.chip:hover {
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: background 0.15s ease;
 }
 
 .primary {
@@ -469,7 +483,6 @@ button.chip:hover {
   background: var(--card-tile);
   color: var(--card-muted);
   cursor: pointer;
-  transition: background 0.15s ease;
 }
 
 .fieldRemove:hover {
@@ -500,11 +513,7 @@ button.chip:hover {
   margin: 0;
   font-size: 13.5px;
   font-weight: 600;
-  color: #b3261e;
-}
-
-:global([data-theme='dark']) .error {
-  color: #ffb4ab;
+  color: var(--danger-ink, #b3261e);
 }
 
 .input {
@@ -527,7 +536,7 @@ button.chip:hover {
 }
 
 .input[aria-invalid='true'] {
-  border-color: #b3261e;
+  border-color: var(--danger-ink, #b3261e);
 }
 
 .input option,
@@ -588,6 +597,18 @@ textarea.input {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  animation: list-in 0.2s ease-out;
+}
+
+@keyframes list-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Рядок «Новий …» не зливається з вибраним елементом під ним */
+.list > form {
+  margin-bottom: 4px;
 }
 
 .pane {
@@ -605,6 +626,14 @@ textarea.input {
   display: flex;
   flex: 1 0 auto;
   flex-direction: column;
+  animation: item-in 0.24s var(--ease-out);
+}
+
+@keyframes item-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 
 .pane .detail.detail {
@@ -661,6 +690,7 @@ textarea.input {
   font: inherit;
   text-align: left;
   cursor: pointer;
+  transition: background 0.15s ease;
 }
 
 .listRow:hover {
@@ -718,6 +748,11 @@ textarea.input {
   margin-bottom: 16px;
 }
 
+/* Згорнута панель лишається окремим рядком, але не має додавати висоти */
+.filters:has(.filterCollapse) {
+  row-gap: 0;
+}
+
 .filterToggle[aria-expanded='true'] {
   background: var(--card-tile-strong);
 }
@@ -732,11 +767,9 @@ textarea.input {
   line-height: 20px;
 }
 
-/* Згорнута панель лишається в ряду, тож поглинає його проміжок */
 .filterCollapse {
   flex: 1 1 100%;
   min-width: 0;
-  margin-top: -8px;
 }
 
 .filterPanel {
@@ -789,6 +822,11 @@ textarea.input {
   font-weight: 500;
   text-overflow: ellipsis;
   cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.select:hover {
+  background-color: var(--card-tile-strong);
 }
 
 .selectActive {
@@ -922,7 +960,7 @@ textarea.input {
 }
 
 .menuDanger.menuDanger {
-  color: #b3261e;
+  color: var(--danger-ink, #b3261e);
 }
 
 @media (max-width: 768px) {

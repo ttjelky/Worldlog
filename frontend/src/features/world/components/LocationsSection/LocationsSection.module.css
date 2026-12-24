@@ -21,6 +21,7 @@
   flex: 1 0 auto;
   height: 168px;
   overflow: hidden;
+  background: var(--card-tile-strong);
   mask-image: linear-gradient(
     to top,
     transparent 14px,
@@ -35,7 +36,14 @@
   height: 100%;
   object-fit: cover;
   display: block;
-  transition: scale 0.6s var(--ease-out);
+  opacity: 0;
+  transition:
+    opacity 0.35s ease,
+    scale 0.6s var(--ease-out);
+}
+
+.locThumbReady {
+  opacity: 1;
 }
 
 .locTile:hover .locThumb {

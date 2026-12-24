@@ -78,7 +78,7 @@ export default function TodoDetails({ todo, worldId, accent, canEdit, onClose })
         worldId={worldId}
         locations={locations}
         placeholder="Подробиці, матеріали, координати…"
-        minHeight={72}
+        minHeight={48}
         onSave={canEdit && ((description) => onPatch({ description }))}
       />
 

@@ -292,11 +292,7 @@
 }
 
 .menuClear {
-  color: #c0392b;
-}
-
-:global([data-theme='dark']) .menuClear {
-  color: #ff8a80;
+  color: var(--danger-ink, #b3261e);
 }
 
 /* Цілі під палець */

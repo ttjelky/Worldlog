@@ -91,7 +91,7 @@
 }
 
 .required {
-  color: #b3261e;
+  color: var(--danger-ink, #b3261e);
 }
 
 .badge {
@@ -224,6 +224,24 @@
   border-width: 1px;
   margin: 0;
   background: transparent;
+}
+
+/* У тексті запису назва локації виглядає так само, як у рядках списку */
+.bare .badge {
+  display: inline;
+  margin: 0;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: var(--card-accent-soft);
+  font-weight: inherit;
+  vertical-align: baseline;
+  white-space: normal;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.bare .badge:hover {
+  background: var(--card-accent-soft-hover);
 }
 
 .bare .editable {

@@ -2,6 +2,9 @@ import { useLayoutEffect, useRef } from 'react'
 
 const MOVE_MS = 260
 const FADE_MS = 180
+// Перше завантаження: рядки з'являються один за одним, але лише перший екран
+const ENTER_STEP_MS = 28
+const ENTER_ITEMS = 10
 const EASING = 'cubic-bezier(0.2, 0.8, 0.2, 1)'
 // Довгі списки міняємо одразу: сотня рядків у русі лише заважає
 const MAX_ITEMS = 80
@@ -51,7 +54,7 @@ function fadeOut(root, { el, left, top, width, height }) {
 }
 
 /**
- * Плавні зміни списку: нові елементи проявляються, прибрані згасають, решта
+ * Плавні зміни списку: щойно завантажені рядки з'являються по черзі, нові елементи проявляються, прибрані згасають, решта
  * переїжджає на свої місця. Елементи позначені data-motion-id, а сам список
  * має position: relative, бо позиції рахуємо від нього.
  */
@@ -66,13 +69,26 @@ export function useListMotion(rootRef) {
       previous.current = { root: null, items: new Map() }
       return
     }
-    const before = previous.current.root === root ? previous.current.items : new Map()
+    const sameRoot = previous.current.root === root
+    const before = sameRoot ? previous.current.items : new Map()
     const items = measure(root)
     previous.current = { root, items }
 
     const sameOrder = [...before.keys()].join() === [...items.keys()].join()
-    if (sameOrder || before.size === 0 || Math.max(before.size, items.size) > MAX_ITEMS) return
-    if (!canAnimate()) return
+    if (sameOrder || !canAnimate()) return
+    if (before.size === 0) {
+      if (!sameRoot) return
+      ;[...items.values()].slice(0, ENTER_ITEMS).forEach(({ el }, i) => {
+        el.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1 }], {
+          duration: MOVE_MS,
+          delay: i * ENTER_STEP_MS,
+          easing: EASING,
+          fill: 'backwards',
+        })
+      })
+      return
+    }
+    if (Math.max(before.size, items.size) > MAX_ITEMS) return
 
     items.forEach((now, id) => {
       const old = before.get(id)

@@ -81,7 +81,7 @@ export default function EventDetails({
         worldId={worldId}
         locations={locations}
         placeholder="Що сталося…"
-        minHeight={72}
+        minHeight={48}
         onSave={canEdit && ((description) => onPatch({ description }))}
       />
 

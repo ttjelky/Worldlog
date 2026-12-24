@@ -123,7 +123,7 @@ export default function PlayerDetails({
         worldId={worldId}
         locations={locations}
         placeholder="Біографія…"
-        minHeight={72}
+        minHeight={48}
         onSave={canEdit && ((bio) => onPatch({ bio }))}
       />
 

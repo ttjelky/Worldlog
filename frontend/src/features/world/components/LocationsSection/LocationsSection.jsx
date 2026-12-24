@@ -16,6 +16,7 @@ import { ListRow } from '../shared/SplitView'
 import { useExpandableCard } from '../shared/expandableCardContext'
 import { categoryLabel, useLocations } from '../shared/locationData'
 import { useItemPanel } from '../shared/useItemPanel'
+import { useOpenItem } from '../shared/openItem'
 import { useInlineSave } from '../shared/useInlineSave'
 import LocationDetails from './LocationDetails'
 import LocationEditor from './LocationEditor'
@@ -33,6 +34,7 @@ export default function LocationsSection({ worldId, accent, userRole }) {
   const qc = useQueryClient()
   const section = useExpandableCard()
   const panel = useItemPanel({ empty })
+  useOpenItem(['location'], panel.view)
   const [filters, setFilters] = useState(noFilters)
   const canEdit = userRole && userRole !== 'viewer'
   // null — список, інакше мапа з локацією, на якій її відкрити
@@ -251,7 +253,7 @@ export default function LocationsSection({ worldId, accent, userRole }) {
           listClassName={styles.locGrid}
           emptyText={
             locations.length === 0
-              ? 'Світ ще не досліджений. Додай першу локацію.'
+              ? `Світ ще не досліджений.${canEdit ? ' Додай першу локацію.' : ''}`
               : 'Нічого не знайдено.'
           }
           renderRow={(l, { open }) => (

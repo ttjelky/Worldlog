@@ -60,6 +60,14 @@ describe('PlayersSection', () => {
     expect(screen.getByText('Загинув')).not.toBeNull()
   })
 
+  it('opens one player, not the whole section, from a board row', async () => {
+    setup()
+    fireEvent.click(await screen.findByText('Грім'))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getAllByText('Грім').length).toBeGreaterThan(0)
+    expect(within(dialog).queryByText('Тінь')).toBeNull()
+  })
+
   it('status filter narrows the list', async () => {
     setup()
     const dialog = await openSection()

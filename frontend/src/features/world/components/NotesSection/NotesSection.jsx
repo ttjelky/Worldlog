@@ -158,7 +158,11 @@ export default function NotesSection({ worldId, accent, userRole }) {
           )
         }
         windowLabel="Нотатка"
-        emptyText={notes.length === 0 ? 'Нотаток ще немає. Додай першу.' : 'Нічого не знайдено.'}
+        emptyText={
+          notes.length === 0
+            ? `Нотаток ще немає.${canEdit ? ' Додай першу.' : ''}`
+            : 'Нічого не знайдено.'
+        }
         renderRow={(n, { open }) => (
           <NoteRow
             key={n.id}

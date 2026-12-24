@@ -328,7 +328,7 @@ export default function HistorySection({ worldId, accent, userRole }) {
           eventsLoading
             ? 'Завантаження історії…'
             : events.length === 0
-              ? 'Літопис порожній. Запиши першу подію світу.'
+              ? `Літопис порожній.${canEdit ? ' Запиши першу подію світу.' : ''}`
               : 'Нічого не знайдено.'
         }
         renderRow={(h, { open }) => (

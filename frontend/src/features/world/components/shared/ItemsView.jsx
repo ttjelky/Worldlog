@@ -46,7 +46,8 @@ export default function ItemsView({
   useListMotion(boardRef)
 
   const detailsFor = (item, callbacks) => (
-    <TextFocusContext.Provider value={panel.focusText}>
+    // key: чернетка назви чи тексту не має перейти в інший запис
+    <TextFocusContext.Provider key={item.id} value={panel.focusText}>
       {renderDetails(item, callbacks)}
     </TextFocusContext.Provider>
   )

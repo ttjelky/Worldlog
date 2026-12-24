@@ -8,6 +8,13 @@
   align-items: center;
   justify-content: center;
   padding: 24px;
+  animation: viewer-in 0.2s ease-out;
+}
+
+@keyframes viewer-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .modal {
@@ -38,13 +45,14 @@
   justify-content: center;
   border: none;
   border-radius: 50%;
-  background: var(--accent);
-  color: #ffffff;
+  background: var(--card-float);
+  color: var(--card-ink);
   cursor: pointer;
+  transition: background 0.15s ease;
 }
 
 .closeBtn:hover {
-  background: color-mix(in srgb, var(--accent) 86%, #000000);
+  background: var(--card-float-hover);
 }
 
 .head {
@@ -122,8 +130,8 @@
   height: 36px;
   border-radius: 50%;
   border: none;
-  background: rgba(13, 13, 15, 0.56);
-  color: var(--card-ink);
+  background: rgba(13, 13, 15, 0.62);
+  color: #ffffff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -149,9 +157,9 @@
   bottom: 10px;
   padding: 3px 10px;
   border-radius: 999px;
-  background: rgba(13, 13, 15, 0.62);
-  color: var(--card-ink);
-  font-size: 12px;
+  background: rgba(13, 13, 15, 0.68);
+  color: #ffffff;
+  font-size: 13px;
   font-weight: 600;
 }
 

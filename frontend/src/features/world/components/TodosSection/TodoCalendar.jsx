@@ -69,7 +69,12 @@ export default function TodoCalendar({
             Сьогодні
           </button>
         </div>
-        <div className={styles.calGrid} role="grid" aria-label="Календар задач">
+        <div
+          key={toLocalISODate(month)}
+          className={styles.calGrid}
+          role="grid"
+          aria-label="Календар задач"
+        >
           {WEEKDAYS.map((d) => (
             <span key={d} className={styles.calWeekday}>
               {d}

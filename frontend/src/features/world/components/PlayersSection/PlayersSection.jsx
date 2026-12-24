@@ -141,7 +141,7 @@ export default function PlayersSection({ worldId, accent, userRole }) {
           >
             <FilterSelect
               label="Статус"
-              allLabel="Будь-який статус"
+              allLabel="Усі статуси"
               value={statusFilter}
               onChange={setStatusFilter}
               options={Object.entries(playerStatus).map(([v, [, label]]) => [v, label])}
@@ -191,15 +191,15 @@ export default function PlayersSection({ worldId, accent, userRole }) {
         windowLabel="Персонаж"
         emptyText={
           players.length === 0
-            ? 'Тут поки нікого немає. Додай першого персонажа світу.'
+            ? `Тут поки нікого немає.${canEdit ? ' Додай першого персонажа світу.' : ''}`
             : 'Нічого не знайдено.'
         }
-        renderRow={(p) => (
+        renderRow={(p, { open }) => (
           <PlayerRow
             key={p.id}
             player={p}
             canEdit={canEdit}
-            onOpen={() => section.open({ selected: p.id })}
+            onOpen={open}
             onDelete={() => deletePlayer(p)}
           />
         )}
