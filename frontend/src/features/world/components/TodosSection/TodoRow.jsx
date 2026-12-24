@@ -1,6 +1,5 @@
 import { Checkbox } from '@mui/material'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import { formatLocalDate, isOverdueDate } from '../../../../shared/utils/dates'
 import { RowActions } from '../shared/ItemActions'
 import LocationBadgeText from '../shared/LocationBadgeText'
@@ -14,8 +13,9 @@ export default function TodoRow({
   worldId,
   locations,
   canEdit,
+  selected,
+  onOpen,
   onToggle,
-  onEdit,
   onDelete,
 }) {
   const [dot, label] = priorities[t.priority] || priorities.medium
@@ -28,22 +28,16 @@ export default function TodoRow({
       data-row=""
       data-motion-id={t.id}
       className={`${styles.todoItem} ${t.is_done ? styles.todoItemDone : ''}`}
-      onClick={canEdit ? () => onToggle(t) : undefined}
-      onKeyDown={
-        canEdit
-          ? (e) => {
-              if (e.target !== e.currentTarget) return
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault()
-                onToggle(t)
-              }
-            }
-          : undefined
-      }
-      role={canEdit ? 'checkbox' : undefined}
-      aria-checked={canEdit ? !!t.is_done : undefined}
-      tabIndex={canEdit ? 0 : undefined}
-      style={canEdit ? undefined : { cursor: 'default' }}
+      role="group"
+      aria-label={t.title}
+      aria-current={selected || undefined}
+      tabIndex={0}
+      onClick={onOpen}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return
+        e.preventDefault()
+        onOpen()
+      }}
     >
       <Checkbox
         className={styles.todoCheckbox}
@@ -54,6 +48,7 @@ export default function TodoRow({
           if (canEdit) onToggle(t)
         }}
         size="small"
+        inputProps={{ 'aria-label': `Виконано: ${t.title}` }}
       />
       <div className={styles.todoText}>
         <div className={styles.todoTitleRow}>
@@ -87,11 +82,6 @@ export default function TodoRow({
       {canEdit && (
         <RowActions
           actions={[
-            {
-              label: 'Редагувати задачу',
-              icon: <EditOutlinedIcon fontSize="small" />,
-              onClick: () => onEdit(t),
-            },
             {
               label: 'Видалити задачу',
               icon: <DeleteOutlinedIcon fontSize="small" />,

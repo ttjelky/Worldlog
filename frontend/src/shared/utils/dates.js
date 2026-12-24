@@ -8,11 +8,14 @@ export function todayLocal() {
   return toLocalISODate(new Date())
 }
 
-export function tomorrowLocal() {
+/** Дата через days днів від сьогодні; від'ємне число — у минулому. */
+export function shiftedLocal(days) {
   const d = new Date()
-  d.setDate(d.getDate() + 1)
+  d.setDate(d.getDate() + days)
   return toLocalISODate(d)
 }
+
+export const tomorrowLocal = () => shiftedLocal(1)
 
 export function isOverdueDate(iso) {
   if (!iso) return false

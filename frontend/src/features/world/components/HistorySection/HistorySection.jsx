@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import DownloadIcon from '@mui/icons-material/FileDownloadOutlined'
 import AddIcon from '@mui/icons-material/Add'
@@ -7,25 +7,38 @@ import StarIcon from '@mui/icons-material/Star'
 import { History as HistoryIcon } from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
+import { shiftedLocal, todayLocal } from '../../../../shared/utils/dates'
 import { useUndo } from '../../../../shared/undo/undoContext'
 import { useFeedback } from '../../../../shared/feedback/feedbackContext'
 import { useExpandableCard } from '../shared/expandableCardContext'
-import SectionHeading, { SectionAddButton, SectionExpandButton } from '../shared/SectionHeading'
+import SectionHeading, { SectionExpandButton } from '../shared/SectionHeading'
 import WindowHead from '../shared/WindowHead'
 import sharedStyles from '../shared/section.module.css'
 import FilterBar, { FilterSelect } from '../shared/FilterBar'
 import { MoreMenu } from '../shared/ItemActions'
+import InlineAdd from '../shared/InlineAdd'
+import { InlineChoice, InlineDate } from '../shared/InlinePicker'
 import ItemsView from '../shared/ItemsView'
 import { ListRow } from '../shared/SplitView'
 import { useItemPanel } from '../shared/useItemPanel'
+import { useOpenItem } from '../shared/openItem'
+import { useInlineSave } from '../shared/useInlineSave'
 import ui from '../shared/window.module.css'
 import { useLocations } from '../shared/locationData'
 import EpochHeader from './EpochHeader'
 import { CloseEpochWindow, EpochWindow } from './EpochWindows'
 import EventDetails from './EventDetails'
-import EventEditor from './EventEditor'
+import EventFields from './EventFields'
 import EventRow, { EventDate, ImportantMark } from './EventRow'
-import { emptyEventForm, eventTypes, toForm, typeLabels } from './historyMeta'
+import {
+  TITLE_MAX,
+  emptyEventForm,
+  eventPayload,
+  eventTypes,
+  toForm,
+  typeColors,
+  typeLabels,
+} from './historyMeta'
 import { exportHistoryMarkdown } from './exportHistoryMarkdown'
 import { useHistoryMutations } from './useHistoryMutations'
 import styles from './HistorySection.module.css'
@@ -38,7 +51,10 @@ const byTime = (a, b) =>
 export default function HistorySection({ worldId, accent, userRole }) {
   const section = useExpandableCard()
   const empty = useMemo(() => emptyEventForm(), [])
-  const panel = useItemPanel({ empty, toForm })
+  const panel = useItemPanel()
+  useOpenItem(['event'], panel.view)
+  // Розділ, у який додають подію з його меню
+  const [addTo, setAddTo] = useState(null)
   const [epochFilter, setEpochFilter] = useState(null)
   const [search, setSearch] = useState('')
   const [typeFilter, setTypeFilter] = useState(null)
@@ -128,19 +144,15 @@ export default function HistorySection({ worldId, accent, userRole }) {
   const boardEvents = useMemo(() => [...events].sort((a, b) => byTime(b, a)), [events])
   const windowEvents = shownChapters.flatMap((c) => c.events)
 
-  const createEvent = (epochId = activeEpoch?.id) => panel.create({ epoch: epochId ?? '' })
+  // Швидка подія йде у вибраний у меню розділ, у відкритий фільтром або в той, що триває
+  const quickEpoch = addTo?.id ?? (epochFilter ? Number(epochFilter) : (activeEpoch?.id ?? ''))
+  const onComposerExpanded = useCallback((expanded) => {
+    if (!expanded) setAddTo(null)
+  }, [])
 
-  const save = (id, payload, file, onDone) => {
+  const create = (payload, onDone) => {
     if (mutation.isPending) return
-    mutation.mutate(
-      { id, payload },
-      {
-        onSuccess: ({ data }) => {
-          if (file && data?.id) imageMutation.mutate({ id: data.id, file })
-          onDone(data?.id)
-        },
-      },
-    )
+    mutation.mutate(payload, { onSuccess: ({ data }) => onDone(data?.id) })
   }
 
   const copyCoords = (coords) => {
@@ -150,6 +162,12 @@ export default function HistorySection({ worldId, accent, userRole }) {
       .then(() => notify('Координати скопійовано'))
       .catch(() => notify('Не вдалося скопіювати'))
   }
+
+  const patchItem = useInlineSave({
+    request: (id, patch) => api.patch(`/worlds/${worldId}/history/${id}/`, patch),
+    listKey: queryKeys.history(worldId),
+    alsoKeys: [queryKeys.epochs(worldId), queryKeys.world(worldId)],
+  })
 
   return (
     <div className={sharedStyles.card} style={{ '--accent': accent }}>
@@ -161,7 +179,6 @@ export default function HistorySection({ worldId, accent, userRole }) {
             count={events.length}
           />
           <div className={sharedStyles.sectionActions}>
-            {canEdit && <SectionAddButton label="Нова подія" onClick={() => createEvent()} />}
             {section.modal && (
               <MoreMenu
                 label="Ще дії з історією"
@@ -249,6 +266,47 @@ export default function HistorySection({ worldId, accent, userRole }) {
       <ItemsView
         panel={panel}
         items={section.modal ? windowEvents : boardEvents}
+        allItems={events}
+        composer={
+          canEdit && (
+            <InlineAdd
+              label={addTo ? `Нова подія в розділі «${addTo.name}»` : 'Нова подія'}
+              focusKey={addTo}
+              onExpandedChange={onComposerExpanded}
+              maxLength={TITLE_MAX}
+              lead={(values) => <EventDate date={values.date} />}
+              defaults={{ date: todayLocal(), event_type: typeFilter || 'other' }}
+              options={({ values, set }) => (
+                <>
+                  <InlineDate
+                    accent={accent}
+                    label="Дата події"
+                    value={values.date}
+                    active={values.date !== todayLocal()}
+                    presets={[
+                      [todayLocal(), 'Сьогодні'],
+                      [shiftedLocal(-1), 'Вчора'],
+                    ]}
+                    onChange={set('date')}
+                  />
+                  <InlineChoice
+                    accent={accent}
+                    label="Тип події"
+                    value={values.event_type}
+                    active={values.event_type !== 'other'}
+                    options={eventTypes.map(([v, label]) => [v, label, typeColors[v]])}
+                    onChange={set('event_type')}
+                  />
+                </>
+              )}
+              saving={mutation.isPending}
+              onAdd={(values, onDone) =>
+                create(eventPayload({ ...empty, ...values, epoch: quickEpoch }), onDone)
+              }
+              onOpen={panel.openCreated}
+            />
+          )
+        }
         groups={shownChapters.map((c) => ({
           key: c.epoch?.id ?? 'none',
           items: c.events,
@@ -258,7 +316,7 @@ export default function HistorySection({ worldId, accent, userRole }) {
               isEmpty={c.events.length === 0}
               showDescription={Boolean(epochFilter)}
               canEdit={canEdit}
-              onAddEvent={() => createEvent(c.epoch.id)}
+              onAddEvent={() => setAddTo({ id: c.epoch.id, name: c.epoch.name })}
               onEdit={() => setEpochWindow({ epoch: c.epoch })}
               onFinish={() => setEpochWindow({ closing: c.epoch })}
               onDelete={() => deleteEpoch(c.epoch)}
@@ -273,7 +331,7 @@ export default function HistorySection({ worldId, accent, userRole }) {
               ? 'Літопис порожній. Запиши першу подію світу.'
               : 'Нічого не знайдено.'
         }
-        renderRow={(h, { open, edit }) => (
+        renderRow={(h, { open }) => (
           <EventRow
             key={h.id}
             event={h}
@@ -281,7 +339,6 @@ export default function HistorySection({ worldId, accent, userRole }) {
             locations={locations}
             canEdit={canEdit}
             onOpen={open}
-            onEdit={edit}
             onDelete={() => deleteEvent(h)}
           />
         )}
@@ -295,7 +352,7 @@ export default function HistorySection({ worldId, accent, userRole }) {
             {...row}
           />
         )}
-        renderDetails={(h, { onEdit, close }) => (
+        renderDetails={(h, { close }) => (
           <EventDetails
             event={h}
             epochName={section.modal ? null : epochNames.get(h.epoch)}
@@ -306,25 +363,20 @@ export default function HistorySection({ worldId, accent, userRole }) {
             photoBusy={imageMutation.isPending || deleteImageMutation.isPending}
             onCopyCoords={copyCoords}
             onUploadPhoto={(file) => imageMutation.mutate({ id: h.id, file })}
+            onPatch={(patch) => patchItem(h.id, patch)}
             onDeletePhoto={() => deleteImageMutation.mutate(h.id)}
-            onEdit={onEdit}
+            fields={
+              <EventFields
+                initial={toForm(h)}
+                epochs={sortedEpochs}
+                players={players}
+                onPatch={(patch) => patchItem(h.id, patch)}
+              />
+            }
             onDelete={() => {
               deleteEvent(h)
               close()
             }}
-          />
-        )}
-        renderEditor={(h, { key, onDone, ...editor }) => (
-          <EventEditor
-            key={key}
-            worldId={worldId}
-            accent={accent}
-            saving={mutation.isPending}
-            imageUrl={editor.isNew ? null : h?.image_url}
-            epochs={sortedEpochs}
-            players={players}
-            onSave={(payload, file) => save(editor.isNew ? null : h.id, payload, file, onDone)}
-            {...editor}
           />
         )}
       />

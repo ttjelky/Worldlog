@@ -1,26 +1,37 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
+import { shiftedLocal } from '../../../../shared/utils/dates'
 import { useUndo } from '../../../../shared/undo/undoContext'
 import { useFeedback } from '../../../../shared/feedback/feedbackContext'
-import { SectionAddButton, SectionExpandButton } from '../shared/SectionHeading'
+import { SectionExpandButton } from '../shared/SectionHeading'
 import WindowHead from '../shared/WindowHead'
 import sharedStyles from '../shared/section.module.css'
 import FilterBar, { FilterSelect } from '../shared/FilterBar'
+import InlineAdd from '../shared/InlineAdd'
+import { InlineDate } from '../shared/InlinePicker'
 import ItemsView from '../shared/ItemsView'
 import { ListRow } from '../shared/SplitView'
 import { useExpandableCard } from '../shared/expandableCardContext'
 import { useItemPanel } from '../shared/useItemPanel'
+import { cacheCreated } from '../shared/cacheCreated'
+import { useInlineSave } from '../shared/useInlineSave'
 import { useLocations } from '../shared/locationData'
 import ProjectDetails from './ProjectDetails'
-import ProjectEditor from './ProjectEditor'
+import ProjectFields from './ProjectFields'
 import ProjectRow from './ProjectRow'
 import { calcStatus, emptyProject, projectSummary, statusLabels, toForm } from './projectMeta'
 
-export default function ProjectsList({ worldId, accent, canEdit, projects, heading }) {
+export default function ProjectsList({ worldId, accent, canEdit, projects, heading, request }) {
   const qc = useQueryClient()
-  const panel = useItemPanel({ empty: emptyProject, toForm })
+  const panel = useItemPanel()
+  const { view } = panel
+  const viewRef = useRef(view)
+  viewRef.current = view
+  useEffect(() => {
+    if (request) viewRef.current(request.id)
+  }, [request])
   const [statusFilter, setStatusFilter] = useState(null)
   const [search, setSearch] = useState('')
   const section = useExpandableCard()
@@ -39,11 +50,9 @@ export default function ProjectsList({ worldId, accent, canEdit, projects, headi
 
   const { notify } = useFeedback()
   const mutation = useMutation({
-    mutationFn: ({ id, payload }) =>
-      id
-        ? api.patch(`/worlds/${worldId}/projects/${id}/`, payload)
-        : api.post(`/worlds/${worldId}/projects/`, payload),
-    onSuccess: () => {
+    mutationFn: (payload) => api.post(`/worlds/${worldId}/projects/`, payload),
+    onSuccess: ({ data }) => {
+      cacheCreated(qc, queryKeys.projects(worldId), data)
       qc.invalidateQueries({ queryKey: queryKeys.projects(worldId) })
       qc.invalidateQueries({ queryKey: queryKeys.world(worldId) })
     },
@@ -66,10 +75,16 @@ export default function ProjectsList({ worldId, accent, canEdit, projects, headi
       nouns: ['проєкт', 'проєкти', 'проєктів'],
     })
 
-  const save = (id, payload, onDone) => {
+  const create = (payload, onDone) => {
     if (mutation.isPending) return
-    mutation.mutate({ id, payload }, { onSuccess: (res) => onDone(res?.data?.id) })
+    mutation.mutate(payload, { onSuccess: (res) => onDone(res?.data?.id) })
   }
+
+  const patchItem = useInlineSave({
+    request: (id, patch) => api.patch(`/worlds/${worldId}/projects/${id}/`, patch),
+    listKey: queryKeys.projects(worldId),
+    alsoKeys: [queryKeys.world(worldId)],
+  })
 
   return (
     <div className={sharedStyles.card} style={{ '--accent': accent }}>
@@ -77,7 +92,6 @@ export default function ProjectsList({ worldId, accent, canEdit, projects, headi
         <div className={sharedStyles.sectionHeader}>
           {heading}
           <div className={sharedStyles.sectionActions}>
-            {canEdit && <SectionAddButton label="Новий проєкт" onClick={() => panel.create()} />}
             <SectionExpandButton payload={{ tab: 'projects' }} />
           </div>
         </div>
@@ -103,11 +117,39 @@ export default function ProjectsList({ worldId, accent, canEdit, projects, headi
       <ItemsView
         panel={panel}
         items={visibleProjects}
+        allItems={projects}
+        composer={
+          canEdit && (
+            <InlineAdd
+              label="Новий проєкт"
+              options={({ values, set }) => (
+                <InlineDate
+                  accent={accent}
+                  label="Обрати дедлайн"
+                  placeholder="Дедлайн"
+                  clearLabel="Прибрати дедлайн"
+                  value={values.due_date || ''}
+                  active={Boolean(values.due_date)}
+                  presets={[
+                    [shiftedLocal(7), 'Через тиждень'],
+                    [shiftedLocal(30), 'Через 30 днів'],
+                  ]}
+                  onChange={set('due_date')}
+                />
+              )}
+              saving={mutation.isPending}
+              onAdd={(values, onDone) =>
+                create({ ...emptyProject, ...values, due_date: values.due_date || null }, onDone)
+              }
+              onOpen={panel.openCreated}
+            />
+          )
+        }
         windowLabel="Проєкт"
         emptyText={
           projects.length === 0 ? 'Проєктів ще немає. Створи перший.' : 'Нічого не знайдено.'
         }
-        renderRow={(p, { open, edit }) => (
+        renderRow={(p, { open }) => (
           <ProjectRow
             key={p.id}
             project={p}
@@ -115,35 +157,31 @@ export default function ProjectsList({ worldId, accent, canEdit, projects, headi
             locations={locations}
             canEdit={canEdit}
             onOpen={open}
-            onEdit={edit}
             onDelete={() => deleteProject(p)}
           />
         )}
         renderListRow={(p, row) => (
           <ListRow key={p.id} title={p.title} meta={projectSummary(p)} {...row} />
         )}
-        renderDetails={(p, { onEdit, close }) => (
+        renderDetails={(p, { close }) => (
           <ProjectDetails
             project={p}
             worldId={worldId}
             locations={locations}
             accent={accent}
             canEdit={canEdit}
-            onEdit={onEdit}
+            fields={
+              <ProjectFields
+                worldId={worldId}
+                initial={toForm(p)}
+                onPatch={(patch) => patchItem(p.id, patch)}
+              />
+            }
+            onPatch={(patch) => patchItem(p.id, patch)}
             onDelete={() => {
               deleteProject(p)
               close()
             }}
-          />
-        )}
-        renderEditor={(p, { key, onDone, ...editor }) => (
-          <ProjectEditor
-            key={key}
-            worldId={worldId}
-            accent={accent}
-            saving={mutation.isPending}
-            onSave={(payload) => save(editor.isNew ? null : p.id, payload, onDone)}
-            {...editor}
           />
         )}
       />

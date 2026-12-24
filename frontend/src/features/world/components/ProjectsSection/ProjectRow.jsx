@@ -1,5 +1,4 @@
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import { formatLocalDate, isOverdueDate } from '../../../../shared/utils/dates'
 import { BoardRow } from '../shared/ItemsView'
 import { RowActions } from '../shared/ItemActions'
@@ -8,15 +7,7 @@ import ui from '../shared/window.module.css'
 import { calcStatus, projectSummary } from './projectMeta'
 import styles from './ProjectsSection.module.css'
 
-export default function ProjectRow({
-  project: p,
-  worldId,
-  locations,
-  canEdit,
-  onOpen,
-  onEdit,
-  onDelete,
-}) {
+export default function ProjectRow({ project: p, worldId, locations, canEdit, onOpen, onDelete }) {
   const status = calcStatus(p.todos_count ?? 0, p.todos_done ?? 0)
   const overdue = p.due_date && status !== 'completed' && isOverdueDate(p.due_date)
 
@@ -44,11 +35,6 @@ export default function ProjectRow({
       {canEdit && (
         <RowActions
           actions={[
-            {
-              label: 'Редагувати проєкт',
-              icon: <EditOutlinedIcon fontSize="small" />,
-              onClick: onEdit,
-            },
             {
               label: 'Видалити проєкт',
               icon: <DeleteOutlinedIcon fontSize="small" />,

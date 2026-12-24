@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward'
 import CheckIcon from '@mui/icons-material/Check'
@@ -7,7 +8,7 @@ import cardStyles from '../shared/section.module.css'
 import ui from '../shared/window.module.css'
 import { ItemFooter } from '../shared/ItemActions'
 import RelationshipList from '../shared/RelationshipList'
-import LocationBadgeText from '../shared/LocationBadgeText'
+import { InlineText, InlineTitle } from '../shared/InlineEdit'
 import styles from './IdeasSection.module.css'
 import { ideaStatus } from './ideaMeta'
 
@@ -43,9 +44,10 @@ export default function IdeaDetails({
   convertArmed,
   convertBusy,
   onConvert,
-  onEdit,
+  onPatch,
   onDelete,
 }) {
+  const [linking, setLinking] = useState(false)
   const status = idea.status || 'open'
   const statusActions = [
     ['accepted', 'Прийняти ідею', CheckIcon],
@@ -66,16 +68,26 @@ export default function IdeaDetails({
         <div>
           <p className={ui.kicker}>{ideaStatus[status][1]}</p>
           <h3 className={ui.title}>
-            <LocationBadgeText text={idea.title} worldId={worldId} locations={locations} />
+            <InlineTitle
+              label="Назва ідеї"
+              value={idea.title}
+              worldId={worldId}
+              locations={locations}
+              onSave={canEdit && ((title) => onPatch({ title }))}
+            />
           </h3>
         </div>
       </div>
 
-      {idea.content && (
-        <p className={ui.text}>
-          <LocationBadgeText text={idea.content} worldId={worldId} locations={locations} />
-        </p>
-      )}
+      <InlineText
+        label="Опис ідеї"
+        value={idea.content}
+        worldId={worldId}
+        locations={locations}
+        placeholder="Розкажи докладніше…"
+        minHeight={72}
+        onSave={canEdit && ((content) => onPatch({ content }))}
+      />
 
       <RelationshipList
         worldId={worldId}
@@ -83,11 +95,13 @@ export default function IdeaDetails({
         sourceId={idea.id}
         accent={accent}
         canEdit={canEdit}
+        adding={linking}
+        onAddingChange={setLinking}
       />
 
       {canEdit && (
         <ItemFooter
-          onEdit={onEdit}
+          onLink={() => setLinking(true)}
           menu={[
             ...statusActions,
             {

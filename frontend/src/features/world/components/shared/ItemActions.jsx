@@ -1,7 +1,9 @@
-import { useState } from 'react'
-import { IconButton, Menu, MenuItem, Tooltip, useMediaQuery } from '@mui/material'
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
+import { useEffect, useId, useRef, useState } from 'react'
+import { Collapse, IconButton, Menu, MenuItem, Tooltip, useMediaQuery } from '@mui/material'
+import AddLinkIcon from '@mui/icons-material/AddLink'
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz'
+import TuneIcon from '@mui/icons-material/TuneOutlined'
+import { hasMuiModalOpen } from '../../../../shared/utils/modalStack'
 import styles from './window.module.css'
 
 // Дія: { label, icon, onClick, danger, disabled }
@@ -83,19 +85,79 @@ export function RowActions({ actions, className = '' }) {
   )
 }
 
-// Низ відкритого елемента: головна дія підписана, рідкісні — у меню поруч,
-// щоб його не плутали з меню розділу у шапці вікна
-export function ItemFooter({ onEdit, children, menu = [] }) {
-  if (!onEdit && !children && !menu.length) return null
+/**
+ * Низ відкритого елемента. Назву й текст правлять прямо в записі, тож тут:
+ * - fields — решта полів (FieldsPanel); fieldsLabel — напис на їхній кнопці.
+ *            Панель виїжджає над кнопками, а запис лишається на місці
+ * - onLink — додати звʼязок
+ * - menu   — рідкісні дії; «⋯» стоїть поруч, щоб його не плутали з меню розділу
+ */
+export function ItemFooter({ fields, fieldsLabel = 'Інші поля', onLink, children, menu = [] }) {
+  const [open, setOpen] = useState(false)
+  const toggleRef = useRef(null)
+  const panelId = useId()
+
+  // Esc згортає панель, а не закриває все вікно
+  const onEscape = (e) => {
+    if (!open || e.key !== 'Escape' || e.defaultPrevented) return
+    e.preventDefault()
+    setOpen(false)
+    toggleRef.current?.focus()
+  }
+
+  // Натиснута кнопка могла зникнути (прибраний тег) і забрати фокус із собою
+  useEffect(() => {
+    if (!open) return undefined
+    const onKey = (e) => {
+      if (e.key !== 'Escape' || e.target !== document.body || hasMuiModalOpen()) return
+      e.preventDefault()
+      setOpen(false)
+    }
+    document.addEventListener('keydown', onKey, true)
+    return () => document.removeEventListener('keydown', onKey, true)
+  }, [open])
+
+  if (!fields && !onLink && !children && !menu.length) return null
   return (
-    <div className={styles.foot}>
-      {onEdit && (
-        <button type="button" className={styles.primary} onClick={onEdit}>
-          <EditOutlinedIcon fontSize="small" />
-          Редагувати
+    <div className={styles.foot} onKeyDown={onEscape}>
+      {fields && (
+        <Collapse in={open} unmountOnExit className={`${styles.collapse} ${styles.panelCollapse}`}>
+          <div
+            id={panelId}
+            role="group"
+            aria-label={fieldsLabel}
+            data-fields=""
+            className={styles.panel}
+          >
+            {fields}
+          </div>
+        </Collapse>
+      )}
+      {fields && (
+        <button
+          ref={toggleRef}
+          type="button"
+          className={styles.quiet}
+          aria-expanded={open}
+          aria-controls={open ? panelId : undefined}
+          onClick={() => setOpen((v) => !v)}
+        >
+          <TuneIcon fontSize="small" />
+          {fieldsLabel}
         </button>
       )}
       {children}
+      {onLink && (
+        <button
+          type="button"
+          className={`${styles.quiet} ${styles.compact}`}
+          title="Додати зв'язок"
+          onClick={onLink}
+        >
+          <AddLinkIcon fontSize="small" />
+          <span>Додати зв'язок</span>
+        </button>
+      )}
       <MoreMenu actions={menu} />
     </div>
   )

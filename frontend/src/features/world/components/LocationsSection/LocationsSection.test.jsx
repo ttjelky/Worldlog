@@ -202,7 +202,6 @@ describe('LocationsSection editor & flows', () => {
 
     expect(await screen.findByText('Спавн')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Нова локація' })).toBeNull()
-    expect(screen.queryByLabelText('Редагувати локацію')).toBeNull()
     expect(screen.queryByLabelText('Видалити локацію')).toBeNull()
   })
 })

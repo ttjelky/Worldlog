@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import CheckIcon from '@mui/icons-material/Check'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
@@ -7,18 +7,20 @@ import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import { useListMotion } from '../../../../shared/hooks/useListMotion'
 import { formatLocalDate, isOverdueDate } from '../../../../shared/utils/dates'
-import { useUndo } from '../../../../shared/undo/undoContext'
 import { useFeedback } from '../../../../shared/feedback/feedbackContext'
 import cardStyles from '../shared/section.module.css'
 import ui from '../shared/window.module.css'
 import FilterBar from '../shared/FilterBar'
+import { ItemWindow } from '../shared/ExpandableCard'
 import { ItemFooter } from '../shared/ItemActions'
 import { useSettling } from '../shared/useSettling'
 import RelationshipList from '../shared/RelationshipList'
-import LocationBadgeText from '../shared/LocationBadgeText'
+import { InlineText, InlineTitle } from '../shared/InlineEdit'
+import { TextFocusContext } from '../shared/textFocusContext'
+import TodoComposer from '../TodosSection/TodoComposer'
+import TodoDetails from '../TodosSection/TodoDetails'
+import { useTodoActions } from '../TodosSection/useTodoActions'
 import { calcStatus, statusLabels } from './projectMeta'
-import ProjectTodoAdd from './ProjectTodoAdd'
-import ProjectTodoEditRow from './ProjectTodoEditRow'
 import ProjectTodoRow from './ProjectTodoRow'
 import styles from './ProjectsSection.module.css'
 
@@ -28,21 +30,20 @@ export default function ProjectDetails({
   locations,
   accent,
   canEdit,
-  onEdit,
+  fields,
+  onPatch,
   onDelete,
 }) {
+  const [linking, setLinking] = useState(false)
   const qc = useQueryClient()
-  const [newTodo, setNewTodo] = useState('')
-  const [newPriority, setNewPriority] = useState('medium')
-  const [newDue, setNewDue] = useState('')
-  const [editingTodoId, setEditingTodoId] = useState(null)
-  const [editTodoForm, setEditTodoForm] = useState({ title: '', priority: 'medium', due_date: '' })
   const [todoSearch, setTodoSearch] = useState('')
   const [showDone, setShowDone] = useState(false)
+  // { id, focus } — відкрита задача; у щойно створеній курсор одразу в тексті
+  const [opened, setOpened] = useState(null)
   const [bulkBusy, setBulkBusy] = useState(false)
   const [drag, setDrag] = useState(null)
   const listRef = useRef(null)
-  const undo = useUndo()
+  const { toggle, remove } = useTodoActions(worldId)
   const { notify } = useFeedback()
 
   const todosKey = queryKeys.todos(worldId)
@@ -72,77 +73,6 @@ export default function ProjectDetails({
   const dndEnabled = canEdit && !q
   useListMotion(listRef)
 
-  const addTodo = useMutation({
-    mutationFn: ({ title, priority, due_date }) =>
-      api.post(`/worlds/${worldId}/todos/`, {
-        project: project.id,
-        title,
-        priority,
-        due_date,
-      }),
-    onSuccess: () => {
-      setNewTodo('')
-      invalidateAll()
-    },
-    onError: () => notify('Не вдалося додати задачу'),
-  })
-
-  const updateTodo = useMutation({
-    mutationFn: ({ id, payload }) => api.patch(`/worlds/${worldId}/todos/${id}/`, payload),
-    onSuccess: () => {
-      setEditingTodoId(null)
-      invalidateAll()
-    },
-    onError: () => notify('Не вдалося оновити задачу'),
-  })
-
-  const toggleTodo = useMutation({
-    mutationFn: ({ id, is_done }) =>
-      api.patch(`/worlds/${worldId}/todos/${id}/`, { is_done: !is_done }),
-    onMutate: async ({ id, is_done }) => {
-      const next = !is_done
-      await qc.cancelQueries({ queryKey: todosKey })
-      await qc.cancelQueries({ queryKey: projectsKey })
-      const prevTodos = qc.getQueryData(todosKey)
-      const prevProjects = qc.getQueryData(projectsKey)
-      qc.setQueryData(todosKey, (old) =>
-        (old ?? []).map((x) => (x.id === id ? { ...x, is_done: next } : x)),
-      )
-      qc.setQueryData(projectsKey, (old) =>
-        (old ?? []).map((p) => {
-          if (p.id !== project.id) return p
-          const total = p.todos_count ?? 0
-          const done = Math.max(0, (p.todos_done ?? 0) + (next ? 1 : -1))
-          return { ...p, todos_done: done, progress: total ? Math.round((done / total) * 100) : 0 }
-        }),
-      )
-      return { prevTodos, prevProjects }
-    },
-    onError: (_err, _vars, ctx) => {
-      if (ctx?.prevTodos) qc.setQueryData(todosKey, ctx.prevTodos)
-      if (ctx?.prevProjects) qc.setQueryData(projectsKey, ctx.prevProjects)
-      notify('Не вдалося оновити задачу')
-    },
-    onSettled: invalidateAll,
-  })
-
-  const deleteTodo = (id) => {
-    const t = todos.find((x) => x.id === id)
-    undo.deleteItem({
-      id,
-      url: `/worlds/${worldId}/todos/${id}/`,
-      queryKeys: [todosKey, projectsKey, worldKey],
-      message: `Задачу «${t?.title || ''}» видалено`,
-      nouns: ['задача', 'задачі', 'задач'],
-    })
-  }
-
-  const handleAddTodo = () => {
-    const title = newTodo.trim()
-    if (!title || addTodo.isPending) return
-    addTodo.mutate({ title, priority: newPriority, due_date: newDue || null })
-  }
-
   const allDone = todos.length > 0 && todos.every((t) => t.is_done)
   const toggleAll = async () => {
     if (bulkBusy || todos.length === 0) return
@@ -162,7 +92,7 @@ export default function ProjectDetails({
   }
 
   const deleteDone = () => {
-    todos.filter((t) => t.is_done).forEach((t) => deleteTodo(t.id))
+    todos.filter((t) => t.is_done).forEach(remove)
   }
 
   const moveTodo = async (fromId, toId) => {
@@ -232,57 +162,29 @@ export default function ProjectDetails({
     onDragEnd: () => setDrag(null),
   }
 
-  const startTodoEdit = (t) => {
-    setEditingTodoId(t.id)
-    setEditTodoForm({
-      title: t.title || '',
-      priority: t.priority || 'medium',
-      due_date: t.due_date || '',
-    })
-  }
-
-  const saveTodoEdit = (id) =>
-    updateTodo.mutate({
-      id,
-      payload: {
-        title: editTodoForm.title.trim(),
-        priority: editTodoForm.priority,
-        due_date: editTodoForm.due_date || null,
-      },
-    })
-
   const doneCount = todos.filter((t) => t.is_done).length
   const progress = todos.length ? Math.round((doneCount / todos.length) * 100) : 0
   const status = calcStatus(todos.length, doneCount)
   const projectOverdue =
     project.due_date && status !== 'completed' && isOverdueDate(project.due_date)
 
-  const renderTodo = (t) =>
-    editingTodoId === t.id && canEdit ? (
-      <ProjectTodoEditRow
-        key={t.id}
-        form={editTodoForm}
-        setForm={setEditTodoForm}
-        saving={updateTodo.isPending}
-        onSave={() => saveTodoEdit(t.id)}
-        onCancel={() => setEditingTodoId(null)}
-      />
-    ) : (
-      <ProjectTodoRow
-        key={t.id}
-        todo={t}
-        worldId={worldId}
-        locations={locations}
-        canEdit={canEdit}
-        dnd={dnd}
-        onToggle={() => {
-          settle(t.id, !t.is_done)
-          toggleTodo.mutate({ id: t.id, is_done: t.is_done })
-        }}
-        onEdit={() => startTodoEdit(t)}
-        onDelete={() => deleteTodo(t.id)}
-      />
-    )
+  const renderTodo = (t) => (
+    <ProjectTodoRow
+      key={t.id}
+      todo={t}
+      worldId={worldId}
+      locations={locations}
+      canEdit={canEdit}
+      dnd={dnd}
+      onOpen={() => setOpened({ id: t.id, focus: false })}
+      onToggle={() => {
+        settle(t.id, !t.is_done)
+        toggle(t)
+      }}
+      onDelete={() => remove(t)}
+    />
+  )
+  const openTodo = todos.find((t) => t.id === opened?.id)
 
   return (
     <div className={`${cardStyles.card} ${ui.detail}`} style={{ '--accent': accent }}>
@@ -298,16 +200,25 @@ export default function ProjectDetails({
             )}
           </p>
           <h3 className={ui.title}>
-            <LocationBadgeText text={project.title} worldId={worldId} locations={locations} />
+            <InlineTitle
+              label="Назва проєкту"
+              value={project.title}
+              worldId={worldId}
+              locations={locations}
+              onSave={canEdit && ((title) => onPatch({ title }))}
+            />
           </h3>
         </div>
       </div>
 
-      {project.description && (
-        <p className={ui.text}>
-          <LocationBadgeText text={project.description} worldId={worldId} locations={locations} />
-        </p>
-      )}
+      <InlineText
+        label="Опис проєкту"
+        value={project.description}
+        worldId={worldId}
+        locations={locations}
+        placeholder="Що будуємо й навіщо…"
+        onSave={canEdit && ((description) => onPatch({ description }))}
+      />
 
       <div className={styles.todosSection}>
         <div className={styles.todosHead}>
@@ -324,15 +235,11 @@ export default function ProjectDetails({
           </div>
         )}
         {canEdit && (
-          <ProjectTodoAdd
-            title={newTodo}
-            setTitle={setNewTodo}
-            priority={newPriority}
-            setPriority={setNewPriority}
-            due={newDue}
-            setDue={setNewDue}
-            saving={addTodo.isPending}
-            onAdd={handleAddTodo}
+          <TodoComposer
+            worldId={worldId}
+            accent={accent}
+            projectId={project.id}
+            onOpen={(id) => setOpened({ id, focus: true })}
           />
         )}
         {todos.length >= 8 && (
@@ -375,11 +282,15 @@ export default function ProjectDetails({
         sourceId={project.id}
         accent={accent}
         canEdit={canEdit}
+        adding={linking}
+        onAddingChange={setLinking}
       />
 
       {canEdit && (
         <ItemFooter
-          onEdit={onEdit}
+          fields={fields}
+          onLink={() => setLinking(true)}
+          fieldsLabel="Дедлайн"
           menu={[
             ...(todos.length > 0
               ? [
@@ -409,6 +320,22 @@ export default function ProjectDetails({
             },
           ]}
         />
+      )}
+
+      {openTodo && (
+        <ItemWindow ariaLabel="Задача" onClose={() => setOpened(null)}>
+          {({ close }) => (
+            <TextFocusContext.Provider value={opened.focus}>
+              <TodoDetails
+                todo={openTodo}
+                worldId={worldId}
+                accent={accent}
+                canEdit={canEdit}
+                onClose={close}
+              />
+            </TextFocusContext.Provider>
+          )}
+        </ItemWindow>
       )}
     </div>
   )

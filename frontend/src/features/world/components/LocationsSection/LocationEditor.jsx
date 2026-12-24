@@ -7,6 +7,7 @@ import {
 } from '../../../../shared/utils/minecraft'
 import { locationCategories, locationDimensions } from '../shared/locationData'
 import EditorForm, { ChoiceChips, RichField, TitleInput } from '../shared/EditorForm'
+import FieldsPanel from '../shared/FieldsPanel'
 import { useFormState } from '../shared/useFormState'
 import ui from '../shared/window.module.css'
 import LocationPhotosField from './LocationPhotosField'
@@ -28,25 +29,24 @@ function heightWarning(y, dim) {
   return y < 0 || y > 256 ? 'У цьому вимірі висота зазвичай від 0 до 256' : null
 }
 
+// onPatch — змінити поля вже відкритого запису: замість форми лише панель полів
 export default function LocationEditor({
   worldId,
   locations,
   accent,
   initial,
   saving,
-  isNew,
   editingId = null,
-  existingPhotos = [],
-  onDeleteExistingPhoto,
   onSave,
   onCancel,
+  onPatch,
 }) {
   const { notify } = useFeedback()
   const { form, setForm, set, clear } = useFormState(initial)
   const { pendingPhotos, addPendingPhotos, removePendingPhoto, clearPendingPhotos } =
     usePendingPhotos()
   const coordRefs = useRef({})
-  const addPhotos = (files) => addPendingPhotos(files, existingPhotos.length)
+  const addPhotos = (files) => addPendingPhotos(files, 0)
 
   const name = cleanLocationName(form.name)
   const isDuplicate = useMemo(() => {
@@ -145,16 +145,13 @@ export default function LocationEditor({
     {
       id: 'photos',
       label: 'Фото',
-      filled: existingPhotos.length + pendingPhotos.length > 0,
-      // Збережені фото видаляє лише хрестик на самому фото
-      clear: existingPhotos.length > 0 ? undefined : clearPendingPhotos,
+      filled: pendingPhotos.length > 0,
+      clear: clearPendingPhotos,
       render: () => (
         <LocationPhotosField
-          existing={existingPhotos}
           pending={pendingPhotos}
           onAdd={addPhotos}
           onRemove={removePendingPhoto}
-          onDelete={onDeleteExistingPhoto}
         />
       ),
     },
@@ -203,11 +200,32 @@ export default function LocationEditor({
     },
   ]
 
+  if (onPatch) {
+    return (
+      <FieldsPanel
+        // Фото додають окремою кнопкою, опис — прямо в локації
+        fields={fields.filter((f) => f.id !== 'description' && f.id !== 'photos')}
+        payload={
+          badCoord
+            ? null
+            : {
+                category: form.category,
+                dimension: dim,
+                x: checks.x.num,
+                y: checks.y.num,
+                z: checks.z.num,
+              }
+        }
+        onPatch={onPatch}
+      />
+    )
+  }
+
   return (
     <EditorForm
       accent={accent}
-      heading={isNew ? 'Нова локація' : 'Редагування локації'}
-      isNew={isNew}
+      heading="Нова локація"
+      isNew
       dirty={!isFormEqual(form, initial) || pendingPhotos.length > 0}
       canSave={Boolean(name) && !badCoord}
       saving={saving}

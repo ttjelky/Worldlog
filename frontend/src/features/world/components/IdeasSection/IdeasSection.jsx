@@ -5,18 +5,20 @@ import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import { useUndo } from '../../../../shared/undo/undoContext'
 import { useFeedback } from '../../../../shared/feedback/feedbackContext'
-import SectionHeading, { SectionAddButton, SectionExpandButton } from '../shared/SectionHeading'
+import SectionHeading, { SectionExpandButton } from '../shared/SectionHeading'
 import WindowHead from '../shared/WindowHead'
 import sharedStyles from '../shared/section.module.css'
 import { useExpandableCard } from '../shared/expandableCardContext'
 import { useLocations } from '../shared/locationData'
 import FilterBar, { FilterSelect } from '../shared/FilterBar'
+import InlineAdd from '../shared/InlineAdd'
 import ItemsView from '../shared/ItemsView'
 import { ListRow } from '../shared/SplitView'
 import { useItemPanel } from '../shared/useItemPanel'
-import { emptyIdea, ideaListMeta, ideaStatus, toForm } from './ideaMeta'
+import { cacheCreated } from '../shared/cacheCreated'
+import { useInlineSave } from '../shared/useInlineSave'
+import { emptyIdea, ideaListMeta, ideaStatus } from './ideaMeta'
 import IdeaDetails from './IdeaDetails'
-import IdeaEditor from './IdeaEditor'
 import IdeaRow from './IdeaRow'
 
 export default function IdeasSection({
@@ -26,9 +28,16 @@ export default function IdeasSection({
   // Вкладки картки «Проєкти» замість власного заголовка
   heading = null,
   onConverted = null,
+  request,
 }) {
   const qc = useQueryClient()
-  const panel = useItemPanel({ empty: emptyIdea, toForm })
+  const panel = useItemPanel()
+  const { view } = panel
+  const viewRef = useRef(view)
+  viewRef.current = view
+  useEffect(() => {
+    if (request) viewRef.current(request.id)
+  }, [request])
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState(null)
   const [sortMode, setSortMode] = useState('new')
@@ -68,11 +77,9 @@ export default function IdeasSection({
   const { notify } = useFeedback()
 
   const mutation = useMutation({
-    mutationFn: ({ id, payload }) =>
-      id
-        ? api.patch(`/worlds/${worldId}/ideas/${id}/`, payload)
-        : api.post(`/worlds/${worldId}/ideas/`, payload),
-    onSuccess: () => {
+    mutationFn: (payload) => api.post(`/worlds/${worldId}/ideas/`, payload),
+    onSuccess: ({ data }) => {
+      cacheCreated(qc, ideasKey, data)
       qc.invalidateQueries({ queryKey: ideasKey })
       qc.invalidateQueries({ queryKey: queryKeys.world(worldId) })
     },
@@ -177,10 +184,16 @@ export default function IdeasSection({
     })
   }
 
-  const save = (id, payload, onDone) => {
+  const create = (payload, onDone) => {
     if (mutation.isPending) return
-    mutation.mutate({ id, payload }, { onSuccess: (res) => onDone(res?.data?.id) })
+    mutation.mutate(payload, { onSuccess: (res) => onDone(res?.data?.id) })
   }
+
+  const patchItem = useInlineSave({
+    request: (id, patch) => api.patch(`/worlds/${worldId}/ideas/${id}/`, patch),
+    listKey: queryKeys.ideas(worldId),
+    alsoKeys: [queryKeys.world(worldId)],
+  })
 
   return (
     <div className={sharedStyles.card} style={{ '--accent': accent }}>
@@ -194,7 +207,6 @@ export default function IdeasSection({
             />
           )}
           <div className={sharedStyles.sectionActions}>
-            {canEdit && <SectionAddButton label="Нова ідея" onClick={() => panel.create()} />}
             <SectionExpandButton payload={{ tab: 'ideas' }} />
           </div>
         </div>
@@ -229,9 +241,20 @@ export default function IdeasSection({
       <ItemsView
         panel={panel}
         items={visibleIdeas}
+        allItems={ideas}
+        composer={
+          canEdit && (
+            <InlineAdd
+              label="Нова ідея"
+              saving={mutation.isPending}
+              onAdd={(values, onDone) => create({ ...emptyIdea, ...values }, onDone)}
+              onOpen={panel.openCreated}
+            />
+          )
+        }
         windowLabel="Ідея"
         emptyText={ideas.length === 0 ? 'Ідей поки немає. Додай першу.' : 'Нічого не знайдено.'}
-        renderRow={(t, { open, edit }) => (
+        renderRow={(t, { open }) => (
           <IdeaRow
             key={t.id}
             idea={t}
@@ -240,14 +263,13 @@ export default function IdeasSection({
             canEdit={canEdit}
             onOpen={open}
             onToggleVote={() => toggleVote(t)}
-            onEdit={edit}
             onDelete={() => deleteIdea(t)}
           />
         )}
         renderListRow={(t, row) => (
           <ListRow key={t.id} title={t.title} meta={ideaListMeta(t)} {...row} />
         )}
-        renderDetails={(t, { onEdit, close }) => (
+        renderDetails={(t, { close }) => (
           <IdeaDetails
             idea={t}
             worldId={worldId}
@@ -259,21 +281,11 @@ export default function IdeasSection({
             convertArmed={confirmConvertId === t.id}
             convertBusy={convertingId === t.id}
             onConvert={() => requestConvert(t, close)}
-            onEdit={onEdit}
+            onPatch={(patch) => patchItem(t.id, patch)}
             onDelete={() => {
               deleteIdea(t)
               close()
             }}
-          />
-        )}
-        renderEditor={(t, { key, onDone, ...editor }) => (
-          <IdeaEditor
-            key={key}
-            worldId={worldId}
-            accent={accent}
-            saving={mutation.isPending}
-            onSave={(payload) => save(editor.isNew ? null : t.id, payload, onDone)}
-            {...editor}
           />
         )}
       />

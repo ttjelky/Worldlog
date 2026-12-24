@@ -5,10 +5,10 @@ import ui from '../shared/window.module.css'
 import { MAX_LOCATION_PHOTOS } from './locationMeta'
 import styles from './LocationsSection.module.css'
 
-export default function LocationPhotosField({ existing, pending, onAdd, onRemove, onDelete }) {
+export default function LocationPhotosField({ pending, onAdd, onRemove }) {
   const fileRef = useRef(null)
   const [dragging, setDragging] = useState(false)
-  const total = existing.length + pending.length
+  const total = pending.length
   const hasRoom = total < MAX_LOCATION_PHOTOS
 
   return (
@@ -37,23 +37,15 @@ export default function LocationPhotosField({ existing, pending, onAdd, onRemove
           e.target.value = ''
         }}
       />
-      {[
-        ...existing.map((shot) => ({
-          key: `shot-${shot.id}`,
-          src: shot.image,
-          label: 'Видалити фото',
-          onClick: () => onDelete(shot),
-        })),
-        ...pending.map((photo, i) => ({
-          key: photo.id,
-          src: photo.url,
-          label: 'Прибрати фото',
-          onClick: () => onRemove(i),
-        })),
-      ].map(({ key, src, label, onClick }) => (
-        <div key={key} className={styles.preview}>
-          <img src={src} alt="" />
-          <button type="button" aria-label={label} title={label} onClick={onClick}>
+      {pending.map((photo, i) => (
+        <div key={photo.id} className={styles.preview}>
+          <img src={photo.url} alt="" />
+          <button
+            type="button"
+            aria-label="Прибрати фото"
+            title="Прибрати фото"
+            onClick={() => onRemove(i)}
+          >
             <CloseIcon sx={{ fontSize: 16 }} />
           </button>
         </div>

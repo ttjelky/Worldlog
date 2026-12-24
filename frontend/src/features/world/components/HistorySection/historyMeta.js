@@ -127,3 +127,22 @@ export function eventCoords(form) {
   const nums = raw.map(Number)
   return nums.every(Number.isInteger) ? nums : null
 }
+
+/** Форма події → тіло запиту. Координати форми мають бути вже перевірені. */
+export function eventPayload(form) {
+  const [x, y, z] = eventCoords(form)
+  return {
+    title: form.title.replace(/\s+/g, ' ').trim(),
+    description: form.description,
+    date: form.date,
+    event_type: form.event_type,
+    is_important: form.is_important,
+    epoch: form.epoch || null,
+    game_day: form.game_day === '' ? null : Number(form.game_day),
+    participants: form.participants.join(', '),
+    coord_x: x,
+    coord_y: y,
+    coord_z: z,
+    dimension: form.dimension,
+  }
+}

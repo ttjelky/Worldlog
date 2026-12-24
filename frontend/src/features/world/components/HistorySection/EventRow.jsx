@@ -1,5 +1,4 @@
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import StarIcon from '@mui/icons-material/Star'
 import { BoardRow } from '../shared/ItemsView'
 import { RowActions } from '../shared/ItemActions'
@@ -26,15 +25,7 @@ export function ImportantMark() {
   )
 }
 
-export default function EventRow({
-  event: h,
-  worldId,
-  locations,
-  canEdit,
-  onOpen,
-  onEdit,
-  onDelete,
-}) {
+export default function EventRow({ event: h, worldId, locations, canEdit, onOpen, onDelete }) {
   const details = [
     typeLabels[h.event_type] || typeLabels.other,
     h.game_day != null && `день ${h.game_day}`,
@@ -54,11 +45,6 @@ export default function EventRow({
       {canEdit && (
         <RowActions
           actions={[
-            {
-              label: 'Редагувати подію',
-              icon: <EditOutlinedIcon fontSize="small" />,
-              onClick: onEdit,
-            },
             {
               label: 'Видалити подію',
               icon: <DeleteOutlinedIcon fontSize="small" />,

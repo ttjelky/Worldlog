@@ -1,6 +1,5 @@
 import { Checkbox } from '@mui/material'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator'
 import { formatLocalDate, isOverdueDate } from '../../../../shared/utils/dates'
 import { RowActions } from '../shared/ItemActions'
@@ -15,8 +14,8 @@ export default function ProjectTodoRow({
   locations,
   canEdit,
   dnd,
+  onOpen,
   onToggle,
-  onEdit,
   onDelete,
 }) {
   const [dot, label] = priorities[t.priority] || priorities.medium
@@ -35,22 +34,15 @@ export default function ProjectTodoRow({
       onDragOver={dnd.enabled ? (e) => dnd.onDragOver(e, t.id) : undefined}
       onDrop={dnd.enabled ? (e) => dnd.onDrop(e, t.id) : undefined}
       onDragEnd={dnd.onDragEnd}
-      onClick={canEdit ? onToggle : undefined}
-      style={canEdit ? { cursor: 'pointer' } : undefined}
-      role={canEdit ? 'checkbox' : undefined}
-      aria-checked={canEdit ? t.is_done : undefined}
-      tabIndex={canEdit ? 0 : undefined}
-      onKeyDown={
-        canEdit
-          ? (e) => {
-              if (e.target !== e.currentTarget) return
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault()
-                onToggle()
-              }
-            }
-          : undefined
-      }
+      role="group"
+      aria-label={t.title}
+      tabIndex={0}
+      onClick={onOpen}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return
+        e.preventDefault()
+        onOpen()
+      }}
     >
       {dnd.enabled && <DragIndicatorIcon className={styles.dragHandle} aria-hidden="true" />}
       <Checkbox
@@ -59,6 +51,7 @@ export default function ProjectTodoRow({
         onChange={canEdit ? onToggle : undefined}
         disabled={!canEdit}
         size="small"
+        inputProps={{ 'aria-label': `Виконано: ${t.title}` }}
         className={styles.todoCheckbox}
       />
       <div className={styles.todoMain}>
@@ -91,11 +84,6 @@ export default function ProjectTodoRow({
       {canEdit && (
         <RowActions
           actions={[
-            {
-              label: 'Редагувати задачу',
-              icon: <EditOutlinedIcon fontSize="small" />,
-              onClick: onEdit,
-            },
             {
               label: 'Видалити задачу',
               icon: <DeleteOutlinedIcon fontSize="small" />,

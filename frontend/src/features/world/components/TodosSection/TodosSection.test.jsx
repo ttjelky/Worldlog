@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import api from '../../../../api'
@@ -128,11 +128,11 @@ describe('TodosSection', () => {
     fireEvent.change(input, { target: { value: 'Перемогти дракона' } })
 
     // Select deadline via dropdown
-    fireEvent.click(screen.getByRole('button', { name: 'Обрати дедлайн' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Обрати дедлайн/ }))
     fireEvent.click(screen.getByRole('button', { name: /Завтра/ }))
 
     // Select priority via dropdown
-    fireEvent.click(screen.getByRole('button', { name: 'Обрати пріоритет' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Обрати пріоритет/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Терміновий' }))
 
     // Submit
@@ -160,7 +160,7 @@ describe('TodosSection', () => {
     fireEvent.change(input, { target: { value: 'Зібрати дерево' } })
 
     // Opening and choosing priority should NOT trigger outside-click submit
-    fireEvent.click(screen.getByRole('button', { name: 'Обрати пріоритет' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Обрати пріоритет/ }))
     fireEvent.pointerDown(screen.getByRole('button', { name: 'Високий' }))
     fireEvent.click(screen.getByRole('button', { name: 'Високий' }))
     expect(api.post).not.toHaveBeenCalled()
@@ -193,26 +193,32 @@ describe('TodosSection', () => {
     expect(screen.getByText('2/3')).toBeTruthy()
   })
 
-  it('edits a todo in the shared form', async () => {
+  it('opens a todo on click and edits it in place', async () => {
     api.patch.mockResolvedValue({ data: { id: 1 } })
     setup()
-    await screen.findByText('Побудувати базу')
-    fireEvent.click(screen.getAllByRole('button', { name: 'Редагувати задачу' })[0])
-    fireEvent.change(await screen.findByLabelText('Назва задачі'), { target: { value: 'База 2' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Зберегти' }))
+    fireEvent.click(await screen.findByText('Побудувати базу'))
+    const dialog = await screen.findByRole('dialog')
+    expect(api.patch).not.toHaveBeenCalled()
+    const title = within(dialog).getByRole('textbox', { name: 'Назва задачі' })
+    fireEvent.focus(title)
+    if (title.isContentEditable || title.hasAttribute('contenteditable')) {
+      title.textContent = 'База 2'
+      fireEvent.input(title)
+    } else fireEvent.change(title, { target: { value: 'База 2' } })
+    fireEvent.blur(title)
     await waitFor(() =>
-      expect(api.patch).toHaveBeenCalledWith(
-        '/worlds/1/todos/1/',
-        expect.objectContaining({ title: 'База 2', priority: 'medium' }),
-      ),
+      expect(api.patch).toHaveBeenCalledWith('/worlds/1/todos/1/', { title: 'База 2' }),
     )
   })
 
-  it('does not toggle a todo when a click lands between the row buttons', async () => {
+  it('completes a todo only with the checkbox', async () => {
+    api.patch.mockResolvedValue({ data: { id: 1 } })
     setup()
-    const [edit] = await screen.findAllByRole('button', { name: 'Редагувати задачу' })
-    fireEvent.click(edit.parentElement.parentElement)
-    expect(api.patch).not.toHaveBeenCalled()
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Виконано: Побудувати базу' }))
+    await waitFor(() =>
+      expect(api.patch).toHaveBeenCalledWith('/worlds/1/todos/1/', { is_done: true }),
+    )
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('keeps finished todos folded until asked', async () => {

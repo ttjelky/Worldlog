@@ -1,18 +1,10 @@
-import EditorForm, { ChoiceChips, RichField, TitleInput } from '../shared/EditorForm'
+import { ChoiceChips } from '../shared/EditorForm'
+import FieldsPanel from '../shared/FieldsPanel'
 import { useFormState } from '../shared/useFormState'
 import ui from '../shared/window.module.css'
-import { cleanTodoPayload, priorities } from './todoMeta'
+import { priorities } from './todoMeta'
 
-export default function TodoEditor({
-  worldId,
-  accent,
-  initial,
-  saving,
-  projects,
-  players,
-  onSave,
-  onCancel,
-}) {
+export default function TodoFields({ initial, projects, players, onPatch }) {
   const { form, set, clear } = useFormState(initial)
 
   const select = (key, label, emptyLabel, options) => (
@@ -32,30 +24,18 @@ export default function TodoEditor({
   )
 
   return (
-    <EditorForm
-      accent={accent}
-      heading="Редагування задачі"
-      isNew={false}
-      dirty={JSON.stringify(form) !== JSON.stringify(initial)}
-      canSave={Boolean(form.title.trim())}
-      saving={saving}
-      onSave={() => onSave(cleanTodoPayload(form))}
-      onCancel={onCancel}
-      title={
-        <TitleInput
-          label="Назва задачі"
-          placeholder="Назва задачі"
-          value={form.title}
-          onChange={set('title')}
-        />
-      }
+    <FieldsPanel
+      payload={{
+        priority: form.priority,
+        due_date: form.due_date || null,
+        project: Number(form.project) || null,
+        assigned_player: Number(form.assigned_player) || null,
+      }}
+      onPatch={onPatch}
       fields={[
         {
           id: 'priority',
           label: 'Пріоритет',
-          open: true,
-          filled: form.priority !== 'medium',
-          clear: clear({ priority: 'medium' }),
           render: () => (
             <ChoiceChips
               label="Пріоритет"
@@ -70,6 +50,7 @@ export default function TodoEditor({
           label: 'Дедлайн',
           filled: Boolean(form.due_date),
           clear: clear({ due_date: '' }),
+          reset: true,
           render: () => (
             <input
               type="date"
@@ -83,8 +64,6 @@ export default function TodoEditor({
         {
           id: 'project',
           label: 'Проєкт',
-          filled: Boolean(form.project),
-          clear: clear({ project: '' }),
           render: () =>
             select(
               'project',
@@ -96,8 +75,6 @@ export default function TodoEditor({
         {
           id: 'assigned_player',
           label: 'Виконавець',
-          filled: Boolean(form.assigned_player),
-          clear: clear({ assigned_player: '' }),
           render: () =>
             select(
               'assigned_player',
@@ -105,21 +82,6 @@ export default function TodoEditor({
               'Не призначено',
               players.map((p) => [p.id, p.nickname]),
             ),
-        },
-        {
-          id: 'description',
-          label: 'Опис',
-          filled: Boolean(form.description),
-          clear: clear({ description: '' }),
-          render: () => (
-            <RichField
-              worldId={worldId}
-              label="Опис задачі"
-              value={form.description}
-              onChange={set('description')}
-              placeholder="Подробиці, матеріали, координати…"
-            />
-          ),
         },
       ]}
     />

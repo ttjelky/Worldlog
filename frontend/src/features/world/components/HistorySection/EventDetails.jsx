@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import AddPhotoIcon from '@mui/icons-material/AddPhotoAlternateOutlined'
@@ -7,9 +7,9 @@ import ui from '../shared/window.module.css'
 import { ItemFooter } from '../shared/ItemActions'
 import RelationshipList from '../shared/RelationshipList'
 import { dimensionLabel } from '../shared/locationData'
-import LocationBadgeText from '../shared/LocationBadgeText'
+import { InlineText, InlineTitle } from '../shared/InlineEdit'
 import { ImportantMark } from './EventRow'
-import { fmtHistoryDate, typeLabels } from './historyMeta'
+import { TITLE_MAX, fmtHistoryDate, typeLabels } from './historyMeta'
 import styles from './HistorySection.module.css'
 
 export default function EventDetails({
@@ -23,9 +23,11 @@ export default function EventDetails({
   onCopyCoords,
   onUploadPhoto,
   onDeletePhoto,
-  onEdit,
+  fields,
+  onPatch,
   onDelete,
 }) {
+  const [linking, setLinking] = useState(false)
   const photoRef = useRef(null)
   const people = h.participants_list || []
 
@@ -38,10 +40,19 @@ export default function EventDetails({
             {h.game_day != null && `, день ${h.game_day}`}
             {epochName && `, «${epochName}»`}
           </p>
-          <h3 className={ui.title}>
-            <LocationBadgeText text={h.title} worldId={worldId} locations={locations} />
+          <div className={ui.titleLine}>
             {h.is_important && <ImportantMark />}
-          </h3>
+            <h3 className={ui.title}>
+              <InlineTitle
+                label="Заголовок події"
+                value={h.title}
+                worldId={worldId}
+                locations={locations}
+                maxLength={TITLE_MAX}
+                onSave={canEdit && ((title) => onPatch({ title }))}
+              />
+            </h3>
+          </div>
         </div>
       </div>
 
@@ -64,11 +75,15 @@ export default function EventDetails({
         </div>
       )}
 
-      {h.description && (
-        <p className={ui.text}>
-          <LocationBadgeText text={h.description} worldId={worldId} locations={locations} />
-        </p>
-      )}
+      <InlineText
+        label="Опис події"
+        value={h.description}
+        worldId={worldId}
+        locations={locations}
+        placeholder="Що сталося…"
+        minHeight={72}
+        onSave={canEdit && ((description) => onPatch({ description }))}
+      />
 
       {people.length > 0 && <p className={ui.hint}>Учасники: {people.join(', ')}</p>}
 
@@ -78,11 +93,14 @@ export default function EventDetails({
         sourceId={h.id}
         accent={accent}
         canEdit={canEdit}
+        adding={linking}
+        onAddingChange={setLinking}
       />
 
       {canEdit && (
         <ItemFooter
-          onEdit={onEdit}
+          fields={fields}
+          onLink={() => setLinking(true)}
           menu={[
             {
               label: photoBusy ? 'Завантаження…' : h.image_url ? 'Замінити фото' : 'Додати фото',

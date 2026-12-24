@@ -13,26 +13,31 @@ import {
   toOverworldCoords,
 } from '../../../../shared/utils/minecraft'
 import { categoryLabel, dimensionLabel } from '../shared/locationData'
-import LocationBadgeText from '../shared/LocationBadgeText'
+import { InlineText, InlineTitle } from '../shared/InlineEdit'
 import cardStyles from '../shared/section.module.css'
 import ui from '../shared/window.module.css'
 import { ItemFooter } from '../shared/ItemActions'
 import RelationshipList from '../shared/RelationshipList'
 import styles from './LocationsSection.module.css'
-import { MAX_LOCATION_PHOTOS, locationCover } from './locationMeta'
+import { MAX_LOCATION_PHOTOS, MAX_NAME_LENGTH, locationCover } from './locationMeta'
+
+// Назва локації не має ставати посиланням на саму себе
+const noLocations = []
 
 export default function LocationDetails({
   worldId,
   location,
   locations,
   accent,
-  onEdit,
+  fields,
+  onPatch,
   onShowOnMap,
   onDelete,
   onUpload,
   onDeleteShot,
   canEdit,
 }) {
+  const [linking, setLinking] = useState(false)
   const { notify } = useFeedback()
   const [isUploading, setIsUploading] = useState(false)
   const [activeIdx, setActiveIdx] = useState(0)
@@ -128,7 +133,15 @@ export default function LocationDetails({
             {categoryLabel(location.category)}
             {dim !== 'overworld' && `, ${dimensionLabel(dim)}`}
           </p>
-          <h3 className={ui.title}>{location.name}</h3>
+          <h3 className={ui.title}>
+            <InlineTitle
+              label="Назва локації"
+              value={location.name}
+              locations={noLocations}
+              maxLength={MAX_NAME_LENGTH}
+              onSave={canEdit && ((name) => onPatch({ name }))}
+            />
+          </h3>
         </div>
       </div>
 
@@ -213,11 +226,15 @@ export default function LocationDetails({
         </button>
       </div>
 
-      {location.description && (
-        <p className={ui.text}>
-          <LocationBadgeText text={location.description} locations={locations} />
-        </p>
-      )}
+      <InlineText
+        label="Опис локації"
+        value={location.description}
+        worldId={worldId}
+        locations={locations}
+        placeholder="Що тут є…"
+        minHeight={48}
+        onSave={canEdit && ((description) => onPatch({ description }))}
+      />
 
       <RelationshipList
         worldId={worldId}
@@ -225,10 +242,13 @@ export default function LocationDetails({
         sourceId={location.id}
         accent={accent}
         canEdit={canEdit}
+        adding={linking}
+        onAddingChange={setLinking}
       />
 
       <ItemFooter
-        onEdit={canEdit ? onEdit : undefined}
+        fields={canEdit && fields}
+        onLink={canEdit ? () => setLinking(true) : undefined}
         menu={[
           {
             label: 'Скопіювати /tp сюди',
@@ -282,19 +302,25 @@ export default function LocationDetails({
             : []),
         ]}
       >
-        <button type="button" className={ui.quiet} onClick={onShowOnMap}>
+        <button
+          type="button"
+          className={`${ui.quiet} ${ui.compact}`}
+          title="Показати на мапі"
+          onClick={onShowOnMap}
+        >
           <MapIcon fontSize="small" />
-          На мапі
+          <span>На мапі</span>
         </button>
         {canAddPhoto && (shots.length === 0 || isUploading) && (
           <button
             type="button"
-            className={`${ui.quiet} ${ui.compact}`}
+            className={`${ui.quiet} ${ui.iconBtn}`}
+            aria-label="Додати фото"
+            title={isUploading ? 'Завантаження…' : 'Додати фото'}
             disabled={isUploading}
             onClick={pickPhoto}
           >
             <AddPhotoIcon fontSize="small" />
-            <span>{isUploading ? 'Завантаження…' : 'Додати фото'}</span>
           </button>
         )}
       </ItemFooter>

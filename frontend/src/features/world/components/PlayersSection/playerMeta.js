@@ -11,32 +11,14 @@ export const entityTypes = {
 
 export const ROLE_NOTE_MAX = 500
 
-export const empty = {
-  nickname: '',
-  entity_type: 'player',
-  minecraft_username: '',
-  role_note: '',
-  bio: '',
-  faction: '',
-  home_location: '',
-  status: 'alive',
-  avatar: null,
-  clearAvatar: false,
-}
-
 export const cleanName = (value) => (value || '').replace(/\s*\n+\s*/g, ' ').trim()
 
 export const toForm = (p) => ({
-  nickname: p.nickname,
   entity_type: p.entity_type || 'player',
   minecraft_username: p.minecraft_username || '',
-  role_note: p.role_note || '',
-  bio: p.bio || '',
   faction: p.faction || '',
   home_location: p.home_location || '',
   status: p.status || 'alive',
-  avatar: null,
-  clearAvatar: false,
 })
 
 export const playerSummary = (p) =>

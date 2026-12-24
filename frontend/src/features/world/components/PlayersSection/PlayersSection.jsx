@@ -1,23 +1,28 @@
 import { useState } from 'react'
+import PersonAddIcon from '@mui/icons-material/PersonAddAltOutlined'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { GroupOutlined as GroupOutlinedIcon } from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import { useExpandableCard } from '../shared/expandableCardContext'
-import SectionHeading, { SectionAddButton, SectionExpandButton } from '../shared/SectionHeading'
+import SectionHeading, { SectionExpandButton } from '../shared/SectionHeading'
 import WindowHead from '../shared/WindowHead'
 import sharedStyles from '../shared/section.module.css'
 import { useUndo } from '../../../../shared/undo/undoContext'
 import { useFeedback } from '../../../../shared/feedback/feedbackContext'
 import { useLocations } from '../shared/locationData'
 import FilterBar, { FilterSelect } from '../shared/FilterBar'
+import InlineAdd from '../shared/InlineAdd'
+import { InlineChoice } from '../shared/InlinePicker'
 import ItemsView from '../shared/ItemsView'
 import { ListRow } from '../shared/SplitView'
 import { useItemPanel } from '../shared/useItemPanel'
+import { useOpenItem } from '../shared/openItem'
+import { cacheCreated } from '../shared/cacheCreated'
+import { useInlineSave } from '../shared/useInlineSave'
 import {
   playerStatus,
   entityTypes,
-  empty,
   cleanName,
   getPlayerAvatarSrc,
   playerSummary,
@@ -25,12 +30,14 @@ import {
 } from './playerMeta'
 import PlayerAvatar from './PlayerAvatar'
 import PlayerDetails from './PlayerDetails'
-import PlayerEditor from './PlayerEditor'
+import PlayerFields from './PlayerFields'
 import PlayerRow, { StatusBadge } from './PlayerRow'
+import styles from './PlayersSection.module.css'
 
 export default function PlayersSection({ worldId, accent, userRole }) {
   const qc = useQueryClient()
-  const panel = useItemPanel({ empty, toForm })
+  const panel = useItemPanel()
+  useOpenItem(['player'], panel.view)
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState(null)
   const [typeFilter, setTypeFilter] = useState(null)
@@ -54,28 +61,14 @@ export default function PlayersSection({ worldId, accent, userRole }) {
     return true
   })
 
-  const buildPayload = (f) => {
-    const data = new FormData()
-    data.append('nickname', cleanName(f.nickname))
-    data.append('entity_type', f.entity_type || 'player')
-    data.append('minecraft_username', (f.minecraft_username || '').trim())
-    data.append('role_note', f.role_note || '')
-    data.append('bio', f.bio || '')
-    data.append('faction', (f.faction || '').trim())
-    data.append('home_location', f.home_location || '')
-    data.append('status', f.status || 'alive')
-    if (f.avatar) data.append('avatar', f.avatar)
-    else if (f.clearAvatar) data.append('avatar_clear', 'true')
-    return data
-  }
-
   const { notify } = useFeedback()
   const mutation = useMutation({
     mutationFn: ({ id, payload }) =>
       id
         ? api.patch(`/worlds/${worldId}/players/${id}/`, payload)
         : api.post(`/worlds/${worldId}/players/`, payload),
-    onSuccess: () => {
+    onSuccess: ({ data }, { id }) => {
+      if (!id) cacheCreated(qc, queryKeys.players(worldId), data)
       qc.invalidateQueries({ queryKey: queryKeys.players(worldId) })
       qc.invalidateQueries({ queryKey: queryKeys.world(worldId) })
     },
@@ -102,13 +95,28 @@ export default function PlayersSection({ worldId, accent, userRole }) {
       nouns: ['персонаж', 'персонажі', 'персонажів'],
     })
 
-  const save = (id, form, onDone) => {
+  const create = (values, onDone) => {
     if (mutation.isPending) return
     mutation.mutate(
-      { id, payload: buildPayload(form) },
+      {
+        payload: { nickname: cleanName(values.title), entity_type: values.entity_type },
+      },
       { onSuccess: (res) => onDone(res?.data?.id) },
     )
   }
+
+  const saveAvatar = (id, file) => {
+    const payload = new FormData()
+    if (file) payload.append('avatar', file)
+    else payload.append('avatar_clear', 'true')
+    mutation.mutate({ id, payload })
+  }
+
+  const patchItem = useInlineSave({
+    request: (id, patch) => api.patch(`/worlds/${worldId}/players/${id}/`, patch),
+    listKey: queryKeys.players(worldId),
+    alsoKeys: [queryKeys.world(worldId)],
+  })
 
   return (
     <div className={sharedStyles.card} style={{ '--accent': accent }}>
@@ -120,7 +128,6 @@ export default function PlayersSection({ worldId, accent, userRole }) {
             count={players.length}
           />
           <div className={sharedStyles.sectionActions}>
-            {canEdit && <SectionAddButton label="Новий персонаж" onClick={() => panel.create()} />}
             <SectionExpandButton />
           </div>
         </div>
@@ -153,6 +160,34 @@ export default function PlayersSection({ worldId, accent, userRole }) {
       <ItemsView
         panel={panel}
         items={visiblePlayers}
+        allItems={players}
+        composer={
+          canEdit && (
+            <InlineAdd
+              label="Новий персонаж"
+              maxLength={100}
+              lead={
+                <span className={styles.newAvatar}>
+                  <PersonAddIcon fontSize="small" />
+                </span>
+              }
+              defaults={{ entity_type: typeFilter || 'player' }}
+              options={({ values, set }) => (
+                <InlineChoice
+                  accent={accent}
+                  label="Тип персонажа"
+                  value={values.entity_type}
+                  active={values.entity_type !== 'player'}
+                  options={Object.entries(entityTypes)}
+                  onChange={set('entity_type')}
+                />
+              )}
+              saving={mutation.isPending}
+              onAdd={(values, onDone) => create(values, onDone)}
+              onOpen={panel.openCreated}
+            />
+          )
+        }
         windowLabel="Персонаж"
         emptyText={
           players.length === 0
@@ -165,7 +200,6 @@ export default function PlayersSection({ worldId, accent, userRole }) {
             player={p}
             canEdit={canEdit}
             onOpen={() => section.open({ selected: p.id })}
-            onEdit={() => section.open({ selected: p.id, editItem: p })}
             onDelete={() => deletePlayer(p)}
           />
         )}
@@ -185,30 +219,26 @@ export default function PlayersSection({ worldId, accent, userRole }) {
             {...row}
           />
         )}
-        renderDetails={(p, { onEdit, close }) => (
+        renderDetails={(p, { close }) => (
           <PlayerDetails
             player={p}
             worldId={worldId}
             locations={locations}
             accent={accent}
             canEdit={canEdit}
-            onEdit={onEdit}
+            fields={
+              <PlayerFields
+                locations={locations}
+                initial={toForm(p)}
+                onPatch={(patch) => patchItem(p.id, patch)}
+              />
+            }
+            onPatch={(patch) => patchItem(p.id, patch)}
+            onAvatar={(file) => saveAvatar(p.id, file)}
             onDelete={() => {
               deletePlayer(p)
               close()
             }}
-          />
-        )}
-        renderEditor={(p, { key, onDone, ...editor }) => (
-          <PlayerEditor
-            key={key}
-            worldId={worldId}
-            locations={locations}
-            accent={accent}
-            saving={mutation.isPending}
-            currentAvatarUrl={editor.isNew ? null : p.avatar}
-            onSave={(form) => save(editor.isNew ? null : p.id, form, onDone)}
-            {...editor}
           />
         )}
       />

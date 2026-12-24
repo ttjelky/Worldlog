@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined'
@@ -7,8 +8,7 @@ import { useFeedback } from '../../../../shared/feedback/feedbackContext'
 import cardStyles from '../shared/section.module.css'
 import ui from '../shared/window.module.css'
 import RelationshipList from '../shared/RelationshipList'
-import LocationBadgeText from '../shared/LocationBadgeText'
-import MarkdownText from '../shared/MarkdownText'
+import { InlineText, InlineTitle } from '../shared/InlineEdit'
 import { ItemFooter } from '../shared/ItemActions'
 import styles from './NotesSection.module.css'
 import { parseTags } from './noteMeta'
@@ -19,12 +19,14 @@ export default function NoteDetails({
   locations,
   accent,
   canEdit,
-  onEdit,
+  fields,
+  onPatch,
   onDelete,
   onTogglePin,
   onPromoteToWiki,
   promoting,
 }) {
+  const [linking, setLinking] = useState(false)
   const { notify } = useFeedback()
   const tags = parseTags(note.tags)
 
@@ -47,22 +49,31 @@ export default function NoteDetails({
       <div className={ui.head}>
         <div>
           {tags.length > 0 && <p className={ui.kicker}>{tags.join(', ')}</p>}
-          <h3 className={ui.title}>
+          <div className={ui.titleLine}>
             {note.color && <span className={styles.colorMark} style={{ background: note.color }} />}
-            <LocationBadgeText text={note.title} worldId={worldId} locations={locations} />
-          </h3>
+            <h3 className={ui.title}>
+              <InlineTitle
+                label="Назва нотатки"
+                value={note.title}
+                worldId={worldId}
+                locations={locations}
+                onSave={canEdit && ((title) => onPatch({ title }))}
+              />
+            </h3>
+          </div>
         </div>
       </div>
-      {note.content ? (
-        <MarkdownText
-          text={note.content}
-          worldId={worldId}
-          locations={locations}
-          className={styles.detailsContent}
-        />
-      ) : (
-        <p className={ui.hint}>У цій нотатці ще немає тексту.</p>
-      )}
+      <InlineText
+        markdown
+        label="Текст нотатки"
+        value={note.content}
+        worldId={worldId}
+        locations={locations}
+        placeholder="Почни писати…"
+        minHeight={220}
+        onSave={canEdit && ((content) => onPatch({ content }))}
+      />
+      {!canEdit && !note.content && <p className={ui.hint}>У цій нотатці ще немає тексту.</p>}
 
       <RelationshipList
         worldId={worldId}
@@ -70,10 +81,14 @@ export default function NoteDetails({
         sourceId={note.id}
         accent={accent}
         canEdit={canEdit}
+        adding={linking}
+        onAddingChange={setLinking}
       />
 
       <ItemFooter
-        onEdit={canEdit ? onEdit : undefined}
+        fields={canEdit && fields}
+        onLink={canEdit ? () => setLinking(true) : undefined}
+        fieldsLabel="Теги й колір"
         menu={
           canEdit
             ? [

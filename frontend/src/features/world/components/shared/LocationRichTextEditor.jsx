@@ -254,6 +254,18 @@ export default function LocationRichTextEditor({
     [suggestions, highlight, commitToken, removeBadge, multiline],
   )
 
+  // Вставляємо лише текст: стилі й розмітка з інших сайтів тут зайві
+  const handlePaste = useCallback(
+    (e) => {
+      const text = e.clipboardData?.getData('text/plain')
+      if (!text) return
+      e.preventDefault()
+      const clean = text.replace(/\r\n?/g, '\n')
+      document.execCommand('insertText', false, multiline ? clean : clean.replace(/\n+/g, ' '))
+    },
+    [multiline],
+  )
+
   const onFocus = useCallback(() => {
     setFocused(true)
     // Відложено, щоб SVG/label встигли перемалюватися
@@ -337,6 +349,7 @@ export default function LocationRichTextEditor({
         onCompositionEnd={onCompositionEnd}
         onKeyDown={handleKeyDown}
         onKeyUp={onKeyUp}
+        onPaste={handlePaste}
         onFocus={onFocus}
         onBlur={onBlur}
         onMouseUp={onMouseUp}

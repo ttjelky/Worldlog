@@ -8,6 +8,8 @@ import AddIcon from '@mui/icons-material/Add'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import { useFeedback } from '../../../../shared/feedback/feedbackContext'
+import { useExpandableCard } from './expandableCardContext'
+import { openItem } from './openItem'
 import { useLocationViewer } from './locationViewerContext'
 import { useLocations } from './locationData'
 import { openWikiPage } from '../RelationshipsSection/wikiPageEvents'
@@ -18,18 +20,29 @@ import { entityTypeLabels } from './relationshipMeta'
 // Поле вибору важке, а потрібне лише тому, хто додає звʼязок
 const AddRelationshipDialog = lazy(() => import('./AddRelationshipDialog'))
 
-/** Звʼязки одного елемента світу: список, додавання й видалення. */
+/**
+ * Звʼязки одного елемента світу: список, додавання й видалення.
+ *
+ * adding, onAddingChange — кнопка «Додати звʼязок» стоїть деінде (ItemFooter),
+ * а тут лише діалог. Без них список має власну кнопку (вікі).
+ */
 export default function RelationshipList({
   worldId,
   sourceType,
   sourceId,
   accent,
   canEdit = false,
+  adding,
+  onAddingChange,
 }) {
   const qc = useQueryClient()
   const wikiClass = sourceType === 'wiki_page' ? wikiStyles.wikiDialog : ''
-  const [addOpen, setAddOpen] = useState(false)
+  const [ownOpen, setOwnOpen] = useState(false)
   const [addMounted, setAddMounted] = useState(false)
+  const ownButton = !onAddingChange
+  const addOpen = ownButton ? ownOpen : adding
+  const setAddOpen = onAddingChange ?? setOwnOpen
+  if (addOpen && !addMounted) setAddMounted(true)
 
   const { data: relationships = [] } = useQuery({
     queryKey: queryKeys.relationships(worldId, 'outgoing', sourceType, sourceId),
@@ -64,6 +77,7 @@ export default function RelationshipList({
     ),
   )
   const { notify } = useFeedback()
+  const card = useExpandableCard()
   const { openLocation } = useLocationViewer()
   const { data: locations = [] } = useLocations(worldId)
 
@@ -74,7 +88,10 @@ export default function RelationshipList({
     } else if (rel.type === 'location') {
       const found = locations.find((l) => l.id === rel.idOfOther)
       if (found) openLocation(found)
-    }
+    } else if (openItem(rel.type, rel.idOfOther)) {
+      // Одне вікно замість стосу: наступне відкриється, щойно згасне це
+      if (card.modal) card.close()
+    } else notify('Увімкни цю картку на дошці, щоб відкрити запис')
   }
   const deleteMutation = useMutation({
     mutationFn: (id) => api.delete(`/worlds/${worldId}/relationships/${id}/`),
@@ -94,7 +111,22 @@ export default function RelationshipList({
     label: r.label,
   }))
 
-  if (rows.length === 0 && !canEdit) return null
+  const dialog = addMounted && (
+    <Suspense fallback={null}>
+      <AddRelationshipDialog
+        worldId={worldId}
+        sourceType={sourceType}
+        sourceId={sourceId}
+        linkedKeys={linkedKeys}
+        accent={accent}
+        className={wikiClass}
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+      />
+    </Suspense>
+  )
+
+  if (rows.length === 0 && !(canEdit && ownButton)) return dialog || null
 
   return (
     <div className={styles.relationships}>
@@ -114,17 +146,13 @@ export default function RelationshipList({
             )}
             <div className={styles.relInfo}>
               <span className={styles.relType}>{entityTypeLabels[rel.type] || rel.type}</span>
-              {rel.type === 'wiki_page' || rel.type === 'location' ? (
-                <button
-                  type="button"
-                  className={`${styles.relName} ${styles.relOpen}`}
-                  onClick={() => openLinkedEntity(rel)}
-                >
-                  {rel.name || `#${rel.idOfOther}`}
-                </button>
-              ) : (
-                <span className={styles.relName}>{rel.name || `#${rel.idOfOther}`}</span>
-              )}
+              <button
+                type="button"
+                className={`${styles.relName} ${styles.relOpen}`}
+                onClick={() => openLinkedEntity(rel)}
+              >
+                {rel.name || `#${rel.idOfOther}`}
+              </button>
               {rel.label && <span className={styles.relLabel}>{rel.label}</span>}
             </div>
             {canEdit && (
@@ -141,34 +169,18 @@ export default function RelationshipList({
         ))}
       </div>
 
-      {canEdit && (
+      {canEdit && ownButton && (
         <Button
           size="small"
           startIcon={<AddIcon />}
-          onClick={() => {
-            setAddMounted(true)
-            setAddOpen(true)
-          }}
+          onClick={() => setAddOpen(true)}
           className={styles.addBtn}
         >
           Додати зв'язок
         </Button>
       )}
 
-      {addMounted && (
-        <Suspense fallback={null}>
-          <AddRelationshipDialog
-            worldId={worldId}
-            sourceType={sourceType}
-            sourceId={sourceId}
-            linkedKeys={linkedKeys}
-            accent={accent}
-            className={wikiClass}
-            open={addOpen}
-            onClose={() => setAddOpen(false)}
-          />
-        </Suspense>
-      )}
+      {dialog}
     </div>
   )
 }

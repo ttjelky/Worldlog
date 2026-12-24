@@ -12,8 +12,6 @@ export const priorities = {
   urgent: ['#E0443E', 'Терміновий'],
 }
 
-export const priorityCycle = ['medium', 'high', 'urgent', 'low']
-
 export function calcStatus(todosCount, doneCount) {
   if (todosCount === 0) return 'draft'
   if (doneCount === 0) return 'planning'
@@ -22,7 +20,6 @@ export function calcStatus(todosCount, doneCount) {
 }
 
 export const emptyProject = { title: '', description: '', due_date: '' }
-export const cleanProjectTitle = (value) => value.replace(/\s*\n+\s*/g, ' ').trim()
 
 export const toForm = (p) => ({
   title: p.title,

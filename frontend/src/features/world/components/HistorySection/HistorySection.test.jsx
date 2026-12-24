@@ -64,11 +64,10 @@ describe('HistorySection', () => {
   it('writes a new event into the active chapter', async () => {
     setup()
     await screen.findByText('Дракон')
-    fireEvent.click(screen.getByRole('button', { name: 'Нова подія' }))
-    fireEvent.change(await screen.findByLabelText('Заголовок події'), {
-      target: { value: 'Повінь' },
-    })
-    fireEvent.click(screen.getByRole('button', { name: 'Створити' }))
+    const input = screen.getByLabelText('Нова подія')
+    fireEvent.focus(input)
+    fireEvent.change(input, { target: { value: 'Повінь' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Додати' }))
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(
         '/worlds/1/history/',

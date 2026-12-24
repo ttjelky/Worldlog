@@ -1,20 +1,12 @@
 import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import { BoardRow } from '../shared/ItemsView'
 import { RowActions } from '../shared/ItemActions'
 import { categoryLabel, dimensionLabel } from '../shared/locationData'
 import { locationCover } from './locationMeta'
 import styles from './LocationsSection.module.css'
 
-export default function LocationTile({
-  location: l,
-  canEdit,
-  onOpen,
-  onEdit,
-  onDelete,
-  onCopyCoords,
-}) {
+export default function LocationTile({ location: l, canEdit, onOpen, onDelete, onCopyCoords }) {
   const dim = l.dimension || 'overworld'
   return (
     <BoardRow data-motion-id={l.id} label={l.name} onOpen={onOpen} className={styles.locTile}>
@@ -47,11 +39,6 @@ export default function LocationTile({
           },
           ...(canEdit
             ? [
-                {
-                  label: 'Редагувати локацію',
-                  icon: <EditOutlinedIcon fontSize="small" />,
-                  onClick: onEdit,
-                },
                 {
                   label: 'Видалити локацію',
                   icon: <DeleteOutlinedIcon fontSize="small" />,

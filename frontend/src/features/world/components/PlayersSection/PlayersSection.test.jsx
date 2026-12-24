@@ -71,38 +71,59 @@ describe('PlayersSection', () => {
     expect(within(dialog).getAllByText('Тінь').length).toBeGreaterThan(0)
   })
 
-  it('removes an added field and restores its text when added again', async () => {
+  it('replaces the photo with a click on the avatar', async () => {
+    api.patch.mockResolvedValue({ data: {} })
     setup()
     const dialog = await openSection()
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Новий персонаж' }))
-    const add = () => fireEvent.click(within(dialog).getByRole('button', { name: 'Роль' }))
-    const field = () => dialog.querySelector('[data-field="role_note"]')
-    await screen.findByLabelText('Нікнейм персонажа')
-    add()
-    expect(field().contains(document.activeElement)).toBe(true)
-    expect(document.activeElement.hasAttribute('data-field-remove')).toBe(false)
-
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Прибрати поле «Роль»' }))
-    await waitFor(() => expect(field()).toBeNull())
-    add()
-    expect(field()).not.toBeNull()
+    fireEvent.click((await within(dialog).findAllByText('Грім'))[0])
+    expect(within(dialog).getByRole('button', { name: 'Додати фото' })).toBeTruthy()
+    const file = new File(['x'], 'a.png', { type: 'image/png' })
+    fireEvent.change(within(dialog).getByLabelText('Обрати аватар'), { target: { files: [file] } })
+    await waitFor(() => expect(api.patch).toHaveBeenCalled())
+    expect(api.patch.mock.calls[0][1].get('avatar')).toBe(file)
   })
 
-  it('creates a player with status', async () => {
+  it('creates a player and opens it in the same window', async () => {
     setup()
     const dialog = await openSection()
-    api.post.mockResolvedValue({ data: { id: 3 } })
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Новий персонаж' }))
-    // Форма відкривається в тому самому вікні, поруч зі списком
-    expect(screen.getAllByRole('dialog')).toHaveLength(1)
-    const titleEl = await screen.findByLabelText('Нікнейм персонажа')
-    fireEvent.change(titleEl, { target: { value: 'Зоря' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Створити' }))
-    await waitFor(() => {
-      expect(api.post).toHaveBeenCalledWith('/worlds/1/players/', expect.any(FormData))
+    api.post.mockResolvedValue({
+      data: { id: 3, world: 1, nickname: 'Зоря', role_note: '', status: 'alive', avatar: null },
     })
-    const payload = api.post.mock.calls[0][1]
-    expect(payload.get('nickname')).toBe('Зоря')
-    expect(payload.get('status')).toBe('alive')
+    const input = within(dialog).getByLabelText('Новий персонаж')
+    fireEvent.focus(input)
+    const details = within(dialog).getByRole('button', { name: 'Докладніше' })
+    expect(details.disabled).toBe(true)
+    fireEvent.change(input, { target: { value: 'Зоря' } })
+    fireEvent.click(details)
+    await waitFor(() => {
+      expect(api.post).toHaveBeenCalledWith('/worlds/1/players/', {
+        nickname: 'Зоря',
+        entity_type: 'player',
+      })
+    })
+    await waitFor(() =>
+      expect(
+        document.activeElement.isContentEditable ||
+          document.activeElement.getAttribute('contenteditable'),
+      ).toBeTruthy(),
+    )
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    expect(within(dialog).queryByRole('button', { name: 'Створити' })).toBeNull()
+  })
+
+  it('adds an NPC from the inline row without opening a window', async () => {
+    setup()
+    await screen.findByText('Грім')
+    api.post.mockResolvedValue({ data: { id: 3 } })
+    const input = screen.getByLabelText('Новий персонаж')
+    fireEvent.focus(input)
+    fireEvent.change(input, { target: { value: 'Коваль' } })
+    fireEvent.click(screen.getByRole('button', { name: /^Тип персонажа/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'NPC' }))
+    fireEvent.submit(input.closest('form'))
+    await waitFor(() => expect(api.post).toHaveBeenCalled())
+    expect(api.post.mock.calls[0][1]).toEqual({ nickname: 'Коваль', entity_type: 'npc' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await waitFor(() => expect(input.value).toBe(''))
   })
 })

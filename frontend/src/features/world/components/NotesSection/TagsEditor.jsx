@@ -9,14 +9,15 @@ export default function TagsEditor({ tags, onAdd, onRemove }) {
   const [adding, setAdding] = useState(false)
   const [draft, setDraft] = useState('')
 
-  const commit = () => {
+  // Після Enter поле лишається: теги часто додають по кілька
+  const commit = ({ stay = false } = {}) => {
     const parts = draft
       .split(',')
       .map((t) => t.trim())
       .filter(Boolean)
     if (parts.length > 0) onAdd(parts)
     setDraft('')
-    setAdding(false)
+    setAdding(stay && parts.length > 0)
   }
   const cancel = () => {
     setDraft('')
@@ -51,23 +52,19 @@ export default function TagsEditor({ tags, onAdd, onRemove }) {
             if (e.key === 'Enter') {
               e.preventDefault()
               e.stopPropagation()
-              commit()
+              commit({ stay: true })
             } else if (e.key === 'Escape') {
+              e.preventDefault()
               e.stopPropagation()
               cancel()
             }
           }}
-          onBlur={commit}
+          onBlur={() => commit()}
         />
       ) : (
-        <button
-          type="button"
-          className={styles.addTagBtn}
-          aria-label="Додати тег"
-          title="Додати тег"
-          onClick={() => setAdding(true)}
-        >
+        <button type="button" className={styles.addTagBtn} onClick={() => setAdding(true)}>
           <AddIcon sx={{ fontSize: 16 }} />
+          Додати тег
         </button>
       )}
     </div>

@@ -4,7 +4,7 @@ import PushPinIcon from '@mui/icons-material/PushPin'
 import { StickyNote2Outlined as StickyNote2OutlinedIcon } from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
-import SectionHeading, { SectionAddButton, SectionExpandButton } from '../shared/SectionHeading'
+import SectionHeading, { SectionExpandButton } from '../shared/SectionHeading'
 import WindowHead from '../shared/WindowHead'
 import sharedStyles from '../shared/section.module.css'
 import { useExpandableCard } from '../shared/expandableCardContext'
@@ -12,18 +12,23 @@ import { useUndo } from '../../../../shared/undo/undoContext'
 import { useFeedback } from '../../../../shared/feedback/feedbackContext'
 import { useLocations } from '../shared/locationData'
 import FilterBar, { FilterSelect } from '../shared/FilterBar'
+import InlineAdd from '../shared/InlineAdd'
 import ItemsView from '../shared/ItemsView'
 import { ListRow } from '../shared/SplitView'
 import { useItemPanel } from '../shared/useItemPanel'
+import { useOpenItem } from '../shared/openItem'
+import { cacheCreated } from '../shared/cacheCreated'
+import { useInlineSave } from '../shared/useInlineSave'
 import styles from './NotesSection.module.css'
-import { empty, parseTags, toForm } from './noteMeta'
+import { empty, notePreview, parseTags, toForm } from './noteMeta'
 import NoteDetails from './NoteDetails'
-import NoteEditor from './NoteEditor'
+import NoteFields from './NoteFields'
 import NoteRow from './NoteRow'
 
 export default function NotesSection({ worldId, accent, userRole }) {
   const qc = useQueryClient()
-  const panel = useItemPanel({ empty, toForm })
+  const panel = useItemPanel()
+  useOpenItem(['note'], panel.view)
   const [activeTag, setActiveTag] = useState(null)
   const [search, setSearch] = useState('')
   const section = useExpandableCard()
@@ -38,11 +43,9 @@ export default function NotesSection({ worldId, accent, userRole }) {
   const undo = useUndo()
   const { notify } = useFeedback()
   const mutation = useMutation({
-    mutationFn: ({ id, payload }) =>
-      id
-        ? api.patch(`/worlds/${worldId}/notes/${id}/`, payload)
-        : api.post(`/worlds/${worldId}/notes/`, payload),
-    onSuccess: () => {
+    mutationFn: (payload) => api.post(`/worlds/${worldId}/notes/`, payload),
+    onSuccess: ({ data }) => {
+      cacheCreated(qc, queryKeys.notes(worldId), data)
       qc.invalidateQueries({ queryKey: queryKeys.notes(worldId) })
       qc.invalidateQueries({ queryKey: queryKeys.world(worldId) })
     },
@@ -89,9 +92,9 @@ export default function NotesSection({ worldId, accent, userRole }) {
     onError: () => notify('Не вдалося створити сторінку Вікі'),
   })
 
-  const save = (id, payload, onDone) => {
+  const create = (payload, onDone) => {
     if (mutation.isPending) return
-    mutation.mutate({ id, payload }, { onSuccess: (res) => onDone(res?.data?.id) })
+    mutation.mutate(payload, { onSuccess: (res) => onDone(res?.data?.id) })
   }
 
   const allTags = [...new Set(notes.flatMap((n) => parseTags(n.tags)))]
@@ -103,6 +106,12 @@ export default function NotesSection({ worldId, accent, userRole }) {
     })
     .sort((a, b) => (b.is_pinned ? 1 : 0) - (a.is_pinned ? 1 : 0))
 
+  const patchItem = useInlineSave({
+    request: (id, patch) => api.patch(`/worlds/${worldId}/notes/${id}/`, patch),
+    listKey: queryKeys.notes(worldId),
+    alsoKeys: [queryKeys.world(worldId)],
+  })
+
   return (
     <div className={sharedStyles.card} style={{ '--accent': accent }}>
       <WindowHead>
@@ -113,12 +122,6 @@ export default function NotesSection({ worldId, accent, userRole }) {
             count={notes.length}
           />
           <div className={sharedStyles.sectionActions}>
-            {canEdit && (
-              <SectionAddButton
-                label="Нова нотатка"
-                onClick={() => panel.create(activeTag ? { tags: activeTag } : undefined)}
-              />
-            )}
             <SectionExpandButton />
           </div>
         </div>
@@ -141,9 +144,22 @@ export default function NotesSection({ worldId, accent, userRole }) {
       <ItemsView
         panel={panel}
         items={visibleNotes}
+        allItems={notes}
+        composer={
+          canEdit && (
+            <InlineAdd
+              label="Нова нотатка"
+              saving={mutation.isPending}
+              onAdd={(values, onDone) =>
+                create({ ...empty, ...values, tags: activeTag || '' }, onDone)
+              }
+              onOpen={panel.openCreated}
+            />
+          )
+        }
         windowLabel="Нотатка"
         emptyText={notes.length === 0 ? 'Нотаток ще немає. Додай першу.' : 'Нічого не знайдено.'}
-        renderRow={(n, { open, edit }) => (
+        renderRow={(n, { open }) => (
           <NoteRow
             key={n.id}
             note={n}
@@ -151,7 +167,6 @@ export default function NotesSection({ worldId, accent, userRole }) {
             locations={locations}
             canEdit={canEdit}
             onOpen={open}
-            onEdit={edit}
             onDelete={() => deleteNote(n)}
             onTogglePin={() => togglePin(n)}
           />
@@ -165,7 +180,7 @@ export default function NotesSection({ worldId, accent, userRole }) {
                 {n.title}
               </>
             }
-            meta={n.content || parseTags(n.tags).join(' · ')}
+            meta={notePreview(n.content) || parseTags(n.tags).join(' · ')}
             badge={
               n.is_pinned && (
                 <span className={styles.pinnedMark} title="Закріплено">
@@ -176,14 +191,15 @@ export default function NotesSection({ worldId, accent, userRole }) {
             {...row}
           />
         )}
-        renderDetails={(n, { onEdit, close }) => (
+        renderDetails={(n, { close }) => (
           <NoteDetails
             note={n}
             worldId={worldId}
             locations={locations}
             accent={accent}
             canEdit={canEdit}
-            onEdit={onEdit}
+            fields={<NoteFields initial={toForm(n)} onPatch={(patch) => patchItem(n.id, patch)} />}
+            onPatch={(patch) => patchItem(n.id, patch)}
             onDelete={() => {
               deleteNote(n)
               close()
@@ -191,16 +207,6 @@ export default function NotesSection({ worldId, accent, userRole }) {
             onTogglePin={() => togglePin(n)}
             onPromoteToWiki={() => promoteMutation.mutate(n)}
             promoting={promoteMutation.isPending}
-          />
-        )}
-        renderEditor={(n, { key, onDone, ...editor }) => (
-          <NoteEditor
-            key={key}
-            worldId={worldId}
-            accent={accent}
-            saving={mutation.isPending}
-            onSave={(form) => save(editor.isNew ? null : n.id, form, onDone)}
-            {...editor}
           />
         )}
       />

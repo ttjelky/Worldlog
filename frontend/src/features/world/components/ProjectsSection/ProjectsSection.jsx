@@ -5,6 +5,7 @@ import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
 import { SectionTabs } from '../shared/SectionHeading'
 import { useExpandableCard } from '../shared/expandableCardContext'
+import { useOpenItem } from '../shared/openItem'
 import IdeasSection from '../IdeasSection/IdeasSection'
 import ProjectsList from './ProjectsList'
 
@@ -12,6 +13,13 @@ import ProjectsList from './ProjectsList'
 export default function ProjectsSection({ worldId, accent, userRole }) {
   const { payload, guard } = useExpandableCard()
   const [tab, setTab] = useState(payload?.tab || 'projects')
+
+  // Запис, до якого перейшли зі звʼязку: спершу його вкладка, тоді він сам
+  const [request, setRequest] = useState(null)
+  useOpenItem(['project', 'idea'], (id, type) => {
+    setTab(type === 'idea' ? 'ideas' : 'projects')
+    setRequest({ id })
+  })
 
   const { data: projects = [] } = useQuery({
     queryKey: queryKeys.projects(worldId),
@@ -27,7 +35,12 @@ export default function ProjectsSection({ worldId, accent, userRole }) {
       icon={<FolderOutlinedIcon fontSize="small" />}
       label="Проєкти та ідеї"
       value={tab}
-      onChange={(next) => guard(() => setTab(next))}
+      onChange={(next) =>
+        guard(() => {
+          setRequest(null)
+          setTab(next)
+        })
+      }
       tabs={[
         ['projects', 'Проєкти', projects.length],
         ['ideas', 'Ідеї', ideas.length],
@@ -41,6 +54,7 @@ export default function ProjectsSection({ worldId, accent, userRole }) {
       accent={accent}
       userRole={userRole}
       heading={heading}
+      request={request}
       onConverted={() => setTab('projects')}
     />
   ) : (
@@ -49,6 +63,7 @@ export default function ProjectsSection({ worldId, accent, userRole }) {
       accent={accent}
       canEdit={Boolean(userRole) && userRole !== 'viewer'}
       projects={projects}
+      request={request}
       heading={heading}
     />
   )

@@ -168,6 +168,17 @@
   color: var(--dialog-muted, #5f5847);
 }
 
+/* Довга назва лишається в одному рядку з типом */
+@media (min-width: 769px) {
+  .relInfo {
+    flex-wrap: nowrap;
+  }
+
+  .relName {
+    min-width: 0;
+  }
+}
+
 /* Цілі під палець */
 @media (max-width: 768px) {
   .relOpen,

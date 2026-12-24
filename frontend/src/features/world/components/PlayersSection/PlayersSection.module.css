@@ -22,9 +22,40 @@
   opacity: 0.65;
 }
 
-.avatarBlock {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
+.avatarBtn {
+  position: relative;
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.avatarHint {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(14, 18, 26, 0.5);
+  color: #ffffff;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.avatarBtn:is(:hover, :focus-visible) .avatarHint {
+  opacity: 1;
+}
+
+/* Місце майбутнього аватара в рядку «Новий персонаж» */
+.newAvatar {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--card-tile-strong);
+  color: var(--card-muted);
 }

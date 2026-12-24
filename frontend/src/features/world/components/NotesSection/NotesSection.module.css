@@ -14,15 +14,6 @@
   font-size: 17px;
 }
 
-.detailsContent {
-  margin: 0;
-  max-width: 68ch;
-  font-size: 15.5px;
-  line-height: 1.6;
-  color: var(--card-ink);
-  overflow-wrap: anywhere;
-}
-
 .colorRow {
   display: flex;
   flex-wrap: wrap;
@@ -93,15 +84,17 @@
 .addTagBtn {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 36px;
+  gap: 6px;
   height: 36px;
   box-sizing: border-box;
   border: none;
-  border-radius: 50%;
+  border-radius: 999px;
   background: var(--card-tile);
   color: var(--card-ink);
-  padding: 0;
+  padding: 0 14px 0 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
   transition:
     background 0.15s ease,
@@ -137,9 +130,12 @@
     padding-right: 0;
   }
 
-  .tagRemove,
-  .addTagBtn {
+  .tagRemove {
     width: 44px;
+    height: 44px;
+  }
+
+  .addTagBtn {
     height: 44px;
   }
 

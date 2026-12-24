@@ -1,5 +1,4 @@
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import { BoardRow } from '../shared/ItemsView'
 import { RowActions } from '../shared/ItemActions'
 import ui from '../shared/window.module.css'
@@ -17,7 +16,7 @@ export function StatusBadge({ status }) {
   )
 }
 
-export default function PlayerRow({ player: p, canEdit, onOpen, onEdit, onDelete }) {
+export default function PlayerRow({ player: p, canEdit, onOpen, onDelete }) {
   return (
     <BoardRow data-motion-id={p.id} label={p.nickname} onOpen={onOpen}>
       <PlayerAvatar src={getPlayerAvatarSrc(p)} name={p.nickname} dead={p.status === 'dead'} />
@@ -29,11 +28,6 @@ export default function PlayerRow({ player: p, canEdit, onOpen, onEdit, onDelete
       {canEdit && (
         <RowActions
           actions={[
-            {
-              label: 'Редагувати персонажа',
-              icon: <EditOutlinedIcon fontSize="small" />,
-              onClick: onEdit,
-            },
             {
               label: 'Видалити персонажа',
               icon: <DeleteOutlinedIcon fontSize="small" />,

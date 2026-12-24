@@ -33,6 +33,57 @@
   color: var(--card-ink);
 }
 
+/* Назву правлять на місці, тож поле тягнеться на всю ширину */
+.head > :last-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.titleLine {
+  display: flex;
+  align-items: baseline;
+}
+
+.titleLine > [role='img'] {
+  margin: 0 8px 0 0;
+}
+
+.titleLine > .title {
+  flex: 1;
+}
+
+/* Поле письма виглядає як звичайний текст: його видно з курсора */
+.inlineEdit {
+  cursor: text;
+}
+
+/* Прозора рамка редактора не має зсувати текст */
+.inlineEdit > div {
+  margin: -1px;
+}
+
+.inlineFormatted {
+  cursor: text;
+  border-radius: 10px;
+}
+
+.inlineFormatted:focus-visible {
+  outline: 2px solid var(--card-ink);
+  outline-offset: 4px;
+}
+
+.markdown {
+  max-width: 68ch;
+  overflow-wrap: anywhere;
+  font-size: 15.5px;
+  line-height: 1.6;
+  color: var(--card-ink);
+}
+
+.markdown ul {
+  list-style: disc;
+}
+
 .text {
   margin: 0;
   max-width: 68ch;
@@ -115,6 +166,7 @@ button.chip:hover {
   bottom: 0;
   z-index: 3;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin: auto -28px 0;
@@ -150,6 +202,89 @@ button.chip:hover {
 
 :global(.wl-window-head) .filters > .select:not(.selectActive):hover {
   background-color: var(--card-float-hover);
+}
+
+/* ---------- Поля запису над кнопками внизу ---------- */
+
+.panelCollapse {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.panel {
+  --card-tile: color-mix(in srgb, var(--card-ink) 9%, var(--card-float));
+  --card-tile-hover: color-mix(in srgb, var(--card-ink) 16%, var(--card-float));
+  --card-tile-strong: color-mix(in srgb, var(--card-ink) 16%, var(--card-float));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: min(46vh, 420px);
+  overflow-y: auto;
+  padding: 16px 18px;
+  border-radius: 24px;
+  background: var(--card-float);
+  scrollbar-width: none;
+}
+
+.panel::-webkit-scrollbar {
+  display: none;
+}
+
+.panelField {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.panel .collapse .panelField {
+  padding-bottom: 14px;
+}
+
+/* Згорнуте поле не лишає по собі проміжку */
+.panel .collapse {
+  margin-bottom: -14px;
+}
+
+.panelLabel {
+  flex: 0 0 76px;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 36px;
+  color: var(--card-muted);
+}
+
+/* Підпис на рівні першого рядка поля */
+.panelField:has(.input) .panelLabel {
+  line-height: 44px;
+}
+
+.panelField:has(.input) .fieldRemove {
+  margin-top: 6px;
+}
+
+.foot .panel .quiet {
+  background: var(--card-tile);
+}
+
+.foot .panel .quiet:hover:not(:disabled) {
+  background: var(--card-tile-hover);
+}
+
+.panelControl {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.panel .chip[aria-expanded='true'] {
+  background: var(--card-ink);
+  color: var(--card-float);
+}
+
+.foot > .quiet[aria-expanded='true'] {
+  background: var(--card-float-hover);
 }
 
 /* ---------- Плаваюча шапка вікна розділу ---------- */
@@ -640,7 +775,8 @@ textarea.input {
   border-radius: 999px;
   appearance: none;
   background-color: var(--card-tile);
-  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
     linear-gradient(-45deg, transparent 50%, currentColor 50%);
   background-position:
     right 19px center,
@@ -796,6 +932,24 @@ textarea.input {
 
   :global(.wl-window-head) {
     padding: 12px 16px 10px;
+  }
+
+  .panel {
+    padding: 14px;
+  }
+
+  .panelField {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+
+  .panel .panelField .panelLabel {
+    flex-basis: 100%;
+    line-height: 1.4;
+  }
+
+  .panel .panelField .fieldRemove {
+    margin-top: 0;
   }
 
   .foot {

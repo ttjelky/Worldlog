@@ -224,3 +224,28 @@ export function placeCaret(el, unitIndex) {
   sel.removeAllRanges()
   sel.addRange(range)
 }
+
+// Ставимо курсор за позицією у плоскому тексті. Усередину бейджа не можна,
+// тож тоді стаємо одразу після нього.
+export function placeCaretAtPlain(el, index) {
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+  const range = document.createRange()
+  range.selectNodeContents(el)
+  range.collapse(false)
+  let remaining = index
+  let node
+  while ((node = walker.nextNode())) {
+    if (isZWSNode(node)) continue
+    if (remaining <= node.data.length) {
+      const badge = node.parentElement.closest('[data-loc-badge="true"]')
+      if (badge) range.setStartAfter(badge)
+      else range.setStart(node, remaining)
+      range.collapse(true)
+      break
+    }
+    remaining -= node.data.length
+  }
+  const sel = window.getSelection()
+  sel.removeAllRanges()
+  sel.addRange(range)
+}

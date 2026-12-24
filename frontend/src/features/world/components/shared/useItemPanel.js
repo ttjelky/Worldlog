@@ -2,39 +2,33 @@ import { useMemo, useState } from 'react'
 import { useExpandableCard } from './expandableCardContext'
 
 /**
- * Стан «що зараз відкрито» в розділі: перегляд елемента, його редагування
- * чи форма нового. Один для дошки (окреме вікно) і вікна розділу (права половина).
+ * Стан «що зараз відкрито» в розділі: запис чи форма нового (лише локації).
+ * Один для дошки (окреме вікно) і вікна розділу (права половина).
  *
- * empty  — порожня форма, toForm(item) — форма з наявного елемента.
+ * empty — порожня форма нового запису.
  */
-export function useItemPanel({ empty, toForm }) {
+export function useItemPanel({ empty } = {}) {
   const { payload, guard } = useExpandableCard()
   const [viewId, setViewId] = useState(payload?.selected ?? null)
-  // { id, initial, direct }; direct — редагувати почали з рядка, без перегляду
-  const [editor, setEditor] = useState(() =>
-    payload?.editItem ? { id: payload.editItem.id, initial: toForm(payload.editItem) } : null,
-  )
+  // Запис щойно створили: курсор одразу в тексті
+  const [focusText, setFocusText] = useState(false)
+  const [editor, setEditor] = useState(null) // { initial } | null
 
-  return useMemo(
-    () => ({
+  return useMemo(() => {
+    const show = (id, focus) => {
+      setEditor(null)
+      setViewId(id)
+      setFocusText(focus)
+    }
+    return {
       viewId,
+      focusText,
       editor,
-      view: (id) => {
-        setEditor(null)
-        setViewId(id)
-      },
-      edit: (item, { direct = false } = {}) => {
-        setViewId(item.id)
-        setEditor({ id: item.id, initial: toForm(item), direct })
-      },
-      create: (preset) =>
-        guard(() => setEditor({ id: null, initial: { ...empty, ...preset }, direct: true })),
+      view: (id) => show(id, false),
+      openCreated: (id) => show(id, true),
+      create: (preset) => guard(() => setEditor({ initial: { ...empty, ...preset } })),
       stopEditing: () => setEditor(null),
-      reset: () => {
-        setEditor(null)
-        setViewId(null)
-      },
-    }),
-    [viewId, editor, guard, empty, toForm],
-  )
+      reset: () => show(null, false),
+    }
+  }, [viewId, focusText, editor, guard, empty])
 }

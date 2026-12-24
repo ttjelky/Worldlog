@@ -103,7 +103,7 @@ export default function MarkdownText({
 
     if (!trimmed) {
       flushList()
-      blocks.push(<div key={`sp-${i}`} style={{ height: 8 }} />)
+      blocks.push(<div key={`sp-${i}`} data-line={i} style={{ height: 8 }} />)
       return
     }
 
@@ -113,6 +113,7 @@ export default function MarkdownText({
       listItems.push(
         <li
           key={`li-${i}`}
+          data-line={i}
           style={{
             listStyle: 'none',
             marginLeft: -16,
@@ -135,7 +136,7 @@ export default function MarkdownText({
     const bulletMatch = trimmed.match(/^[-*]\s+(.*)$/)
     if (bulletMatch) {
       listItems.push(
-        <li key={`li-${i}`}>
+        <li key={`li-${i}`} data-line={i}>
           {renderInline(bulletMatch[1], `bul-${i}`, { worldId, locations, renderText })}
         </li>,
       )
@@ -146,7 +147,11 @@ export default function MarkdownText({
 
     if (trimmed.startsWith('### ')) {
       blocks.push(
-        <h5 key={`h3-${i}`} style={{ margin: '10px 0 4px', fontSize: 15, fontWeight: 600 }}>
+        <h5
+          key={`h3-${i}`}
+          data-line={i}
+          style={{ margin: '10px 0 4px', fontSize: 15, fontWeight: 600 }}
+        >
           {renderInline(trimmed.slice(4), `h3-${i}`, { worldId, locations, renderText })}
         </h5>,
       )
@@ -154,7 +159,11 @@ export default function MarkdownText({
     }
     if (trimmed.startsWith('## ')) {
       blocks.push(
-        <h4 key={`h2-${i}`} style={{ margin: '12px 0 4px', fontSize: 17, fontWeight: 600 }}>
+        <h4
+          key={`h2-${i}`}
+          data-line={i}
+          style={{ margin: '12px 0 4px', fontSize: 17, fontWeight: 600 }}
+        >
           {renderInline(trimmed.slice(3), `h2-${i}`, { worldId, locations, renderText })}
         </h4>,
       )
@@ -162,7 +171,11 @@ export default function MarkdownText({
     }
     if (trimmed.startsWith('# ')) {
       blocks.push(
-        <h3 key={`h1-${i}`} style={{ margin: '14px 0 6px', fontSize: 20, fontWeight: 600 }}>
+        <h3
+          key={`h1-${i}`}
+          data-line={i}
+          style={{ margin: '14px 0 6px', fontSize: 20, fontWeight: 600 }}
+        >
           {renderInline(trimmed.slice(2), `h1-${i}`, { worldId, locations, renderText })}
         </h3>,
       )
@@ -172,6 +185,7 @@ export default function MarkdownText({
       blocks.push(
         <blockquote
           key={`bq-${i}`}
+          data-line={i}
           style={{
             margin: '6px 0',
             padding: '4px 12px',
@@ -186,7 +200,7 @@ export default function MarkdownText({
     }
 
     blocks.push(
-      <p key={`p-${i}`} style={{ margin: '0 0 6px' }}>
+      <p key={`p-${i}`} data-line={i} style={{ margin: '0 0 6px' }}>
         {renderInline(line, `p-${i}`, { worldId, locations, renderText })}
       </p>,
     )

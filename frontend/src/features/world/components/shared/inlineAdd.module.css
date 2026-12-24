@@ -1,0 +1,325 @@
+/* Рядок швидкого додавання: перший у списку й виглядає як решта рядків */
+.form {
+  --lead-gap: 12px;
+  --options-indent: 0px;
+  container: inline-add / inline-size;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  justify-content: center;
+  min-height: 60px;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  border-radius: 18px;
+  background: var(--card-tile);
+  transition: background 0.15s ease;
+}
+
+.form:hover,
+.formActive {
+  background: var(--card-tile-hover);
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--lead-gap);
+  min-width: 0;
+  cursor: text;
+}
+
+.leadIcon {
+  flex-shrink: 0;
+  color: var(--card-subtle);
+}
+
+.form .title {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--card-ink);
+  font-family: inherit;
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* Курсор і тло рядка вже показують фокус, рамка зайва */
+.form .title:focus-visible {
+  outline: none;
+}
+
+.title::placeholder {
+  color: var(--card-subtle);
+  font-weight: 500;
+  opacity: 1;
+}
+
+.collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.24s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.2s ease,
+    visibility 0.24s;
+}
+
+.collapseOpen {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  opacity: 1;
+}
+
+.collapseInner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.options {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  padding-top: 8px;
+  padding-left: var(--options-indent);
+}
+
+/* Переносяться лише поля: плюсик завжди лишається праворуч */
+.pickers {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.picker,
+.submit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.picker {
+  background: var(--card-tile-strong);
+  color: var(--card-ink);
+}
+
+.picker:hover:not(:disabled) {
+  background: var(--card-accent-soft);
+}
+
+.picker:disabled {
+  color: var(--card-subtle);
+  cursor: default;
+}
+
+.pickerActive {
+  background: var(--card-accent-soft);
+  font-weight: 600;
+}
+
+.submit {
+  flex-shrink: 0;
+  justify-content: center;
+  width: 36px;
+  padding: 0;
+  background: var(--accent);
+  color: var(--card-on-accent);
+}
+
+.submit:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 86%, #000000);
+}
+
+.submit:disabled {
+  background: var(--card-tile-strong);
+  color: var(--card-muted);
+  cursor: default;
+}
+
+/* overflow: hidden обрізав би зовнішнє кільце */
+.picker:focus-visible,
+.submit:focus-visible {
+  outline: 2px solid var(--card-ink);
+  outline-offset: -2px;
+}
+
+/* У вузькій картці поруч з іншими кнопками лишається значок, щоб усе стало в ряд */
+@container inline-add (max-width: 420px) {
+  .options {
+    padding-left: 0;
+  }
+
+  .picker {
+    padding: 0 10px;
+  }
+
+  .picker:not(.details) > svg {
+    display: none;
+  }
+
+  .picker + .details {
+    padding: 0 9px;
+  }
+
+  .picker + .details span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.menu {
+  border-radius: 16px !important;
+  background: var(--biome-tile, #ffffff) !important;
+  color: var(--biome-ink, #1d1a22) !important;
+  box-shadow: 0 8px 28px rgba(13, 13, 15, 0.14) !important;
+  padding: 6px;
+  min-width: 210px;
+  margin-top: 6px;
+}
+
+:global([data-theme='dark']) .menu {
+  background: var(--biome-tile, #344142) !important;
+  color: #f5f4f0 !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45) !important;
+}
+
+.menuList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.menuOption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 8px 10px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.12s ease;
+}
+
+.menuOption:hover {
+  background: color-mix(in srgb, var(--accent, #a63c39) 12%, transparent);
+}
+
+.menuOptionActive {
+  background: color-mix(in srgb, var(--accent, #a63c39) 16%, transparent);
+  font-weight: 600;
+}
+
+.menuHint {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--biome-muted, #444d3c);
+}
+
+.menuCheck {
+  margin-left: auto;
+  font-size: 16px !important;
+  color: var(--accent-ink, #a63c39);
+}
+
+.menuDivider {
+  height: 1px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  margin: 4px 6px;
+}
+
+.dateBox {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px 4px;
+}
+
+.dateLabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--biome-muted, #444d3c);
+}
+
+.dateInput {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  color: inherit;
+  font-family: inherit;
+  font-size: 13px;
+  padding: 6px 8px;
+  outline: none;
+}
+
+.dateInput:focus {
+  border-color: var(--accent-ink, #a63c39);
+}
+
+.menuClear {
+  color: #c0392b;
+}
+
+:global([data-theme='dark']) .menuClear {
+  color: #ff8a80;
+}
+
+/* Цілі під палець */
+@media (max-width: 768px) {
+  .picker,
+  .submit,
+  .menuOption,
+  .dateInput {
+    min-height: 44px;
+  }
+
+  .submit {
+    width: 44px;
+  }
+
+  .details {
+    min-width: 44px;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collapse {
+    transition: none;
+  }
+}

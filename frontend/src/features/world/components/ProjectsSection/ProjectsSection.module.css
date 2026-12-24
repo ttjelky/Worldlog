@@ -47,90 +47,11 @@
   margin: 0 0 4px;
 }
 
-.todoAdd {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.todoOptions {
-  flex: 1 1 100%;
-  margin-top: -8px;
-}
-
-.todoOptionsRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding-top: 8px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .todoOptions.todoOptions {
-    transition: none !important;
-  }
-}
-
-.quickInput,
-.quickDue,
-.priorityCycle {
-  min-height: 44px;
-  box-sizing: border-box;
-  padding: 0 14px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  background: var(--card-tile);
-  color: var(--card-ink);
-  font: inherit;
-  font-size: 14.5px;
-}
-
-.quickInput:focus,
-.quickDue:focus {
-  border-color: var(--accent-ink);
-}
-
-.quickInput {
-  flex: 1 1 200px;
-  min-width: 0;
-}
-
-.quickInput::placeholder {
-  color: var(--card-subtle);
-  opacity: 1;
-}
-
-.priorityCycle {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-}
-
-.priorityCycle:hover {
-  background: var(--card-tile-strong);
-}
-
-.priorityDot,
 .miniDot {
   width: 9px;
   height: 9px;
   border-radius: 50%;
   flex-shrink: 0;
-}
-
-.todoAddBtn.todoAddBtn {
-  width: 44px;
-  height: 44px;
-  background: var(--accent);
-  color: var(--card-on-accent);
-}
-
-.todoAddBtn.todoAddBtn:global(.Mui-disabled) {
-  background: var(--card-tile-strong);
-  color: var(--card-muted);
 }
 
 .todoList {
@@ -149,7 +70,13 @@
   padding: 6px 12px;
   border-radius: 14px;
   background: var(--card-tile);
+  cursor: pointer;
   transition: background 0.15s ease;
+}
+
+.todoItem:focus-visible {
+  outline: 2px solid var(--card-ink);
+  outline-offset: -2px;
 }
 
 .todoItem:hover {

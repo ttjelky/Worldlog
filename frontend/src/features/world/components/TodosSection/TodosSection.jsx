@@ -1,39 +1,39 @@
 import { useMemo, useRef, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import CalendarTodayIcon from '@mui/icons-material/CalendarTodayOutlined'
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined'
 import { CheckCircleOutline as CheckCircleOutlineIcon } from '../../../../shared/components/PixelIcon/icons'
 import api from '../../../../api'
 import { queryKeys } from '../../../../shared/api/queryKeys'
-import { formatLocalDate } from '../../../../shared/utils/dates'
+import { formatLocalDate, todayLocal } from '../../../../shared/utils/dates'
 import { useListMotion } from '../../../../shared/hooks/useListMotion'
 import { useSettling } from '../shared/useSettling'
 import { useExpandableCard } from '../shared/expandableCardContext'
 import SectionHeading, { SectionExpandButton } from '../shared/SectionHeading'
 import TodoCalendar from './TodoCalendar'
 import TodoComposer from './TodoComposer'
-import TodoEditor from './TodoEditor'
+import TodoDetails from './TodoDetails'
 import TodoRow from './TodoRow'
+import { useTodoActions } from './useTodoActions'
 import { useTodoCardHeight } from './useTodoCardHeight'
-import { useTodoComposer } from './useTodoComposer'
 import FilterBar, { FilterSelect } from '../shared/FilterBar'
 import { ItemWindow } from '../shared/ExpandableCard'
 import SplitView from '../shared/SplitView'
+import { openItem, useOpenItem } from '../shared/openItem'
+import { TextFocusContext } from '../shared/textFocusContext'
 import { useItemPanel } from '../shared/useItemPanel'
 import WindowHead from '../shared/WindowHead'
 import sharedStyles from '../shared/section.module.css'
 import ui from '../shared/window.module.css'
-import { useUndo } from '../../../../shared/undo/undoContext'
-import { useFeedback } from '../../../../shared/feedback/feedbackContext'
 import { useLocations } from '../shared/locationData'
 import styles from './TodosSection.module.css'
-import { empty, priorities, startOfMonth, toForm } from './todoMeta'
+import { priorities, startOfMonth } from './todoMeta'
 
 export default function TodosSection({ worldId, accent, userRole }) {
-  const qc = useQueryClient()
   const section = useExpandableCard()
-  const panel = useItemPanel({ empty, toForm })
+  const panel = useItemPanel()
+  useOpenItem(['todo'], panel.view)
   const [viewMode, setViewMode] = useState('list') // 'list' | 'calendar'
   const [projectFilter, setProjectFilter] = useState(null) // null | 'none' | id проєкту
   const [priorityFilter, setPriorityFilter] = useState(null)
@@ -44,7 +44,6 @@ export default function TodosSection({ worldId, accent, userRole }) {
 
   const todosKey = queryKeys.todos(worldId)
   const projectsKey = queryKeys.projects(worldId)
-  const worldKey = queryKeys.world(worldId)
 
   const { data: allTodos = [], isLoading } = useQuery({
     queryKey: todosKey,
@@ -53,10 +52,6 @@ export default function TodosSection({ worldId, accent, userRole }) {
   const { data: projects = [] } = useQuery({
     queryKey: projectsKey,
     queryFn: () => api.get(`/worlds/${worldId}/projects/`).then((r) => r.data),
-  })
-  const { data: players = [] } = useQuery({
-    queryKey: queryKeys.players(worldId),
-    queryFn: () => api.get(`/worlds/${worldId}/players/`).then((r) => r.data),
   })
   const { data: locations = [] } = useLocations(worldId)
 
@@ -115,90 +110,37 @@ export default function TodosSection({ worldId, accent, userRole }) {
   const doneShown = showDone || Boolean(q)
   const listRef = useRef(null)
   useListMotion(listRef)
-  const undo = useUndo()
-  const { notify } = useFeedback()
-
-  const mutation = useMutation({
-    mutationFn: ({ id, payload }) => api.patch(`/worlds/${worldId}/todos/${id}/`, payload),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: todosKey })
-      qc.invalidateQueries({ queryKey: projectsKey })
-      qc.invalidateQueries({ queryKey: worldKey })
-    },
-    onError: (err) => {
-      const data = err?.response?.data
-      notify(
-        data?.title?.[0] || data?.due_date?.[0] || data?.detail || 'Не вдалося зберегти задачу',
-      )
-    },
-  })
-
-  const toggle = useMutation({
-    mutationFn: (todo) =>
-      api.patch(`/worlds/${worldId}/todos/${todo.id}/`, { is_done: !todo.is_done }),
-    onMutate: async (todo) => {
-      await qc.cancelQueries({ queryKey: todosKey })
-      const prev = qc.getQueryData(todosKey)
-      qc.setQueryData(todosKey, (old) =>
-        (old ?? []).map((x) => (x.id === todo.id ? { ...x, is_done: !todo.is_done } : x)),
-      )
-      return { prev }
-    },
-    onError: (_err, _todo, ctx) => {
-      if (ctx?.prev) qc.setQueryData(todosKey, ctx.prev)
-      notify('Не вдалося оновити задачу')
-    },
-    onSettled: () => {
-      qc.invalidateQueries({ queryKey: todosKey })
-      qc.invalidateQueries({ queryKey: projectsKey })
-      qc.invalidateQueries({ queryKey: worldKey })
-    },
-  })
-
-  const deleteTodo = (t) =>
-    undo.deleteItem({
-      id: t.id,
-      url: `/worlds/${worldId}/todos/${t.id}/`,
-      queryKeys: [todosKey, projectsKey, worldKey],
-      message: `Задачу «${t.title}» видалено`,
-      nouns: ['задача', 'задачі', 'задач'],
-    })
+  const { toggle, remove } = useTodoActions(worldId)
 
   const deleteDone = () => {
-    doneTodos.forEach(deleteTodo)
+    doneTodos.forEach(remove)
   }
 
-  const save = (id, payload, onDone) => {
-    if (mutation.isPending) return
-    mutation.mutate({ id, payload }, { onSuccess: onDone })
-  }
-
-  const composer = useTodoComposer({ worldId, viewMode, dateFilter })
+  const [composerExpanded, setComposerExpanded] = useState(false)
   const { cardRef, lockedCardHeight, lockCardHeight } = useTodoCardHeight({
     isModal: section.modal,
     isLoading,
     itemCount: openTodos.length + (doneShown ? doneTodos.length : 0),
-    composerExpanded: composer.composerExpanded,
+    composerExpanded,
   })
-  const handleComposerFocus = () => {
-    lockCardHeight()
-    composer.setComposerFocused(true)
-  }
 
   const doneAll = allTodos.filter((t) => t.is_done).length
 
-  const editor = (onClose) => (
-    <TodoEditor
-      key={panel.editor.id}
-      worldId={worldId}
-      accent={accent}
-      initial={panel.editor.initial}
-      saving={mutation.isPending}
-      projects={projects}
-      players={players}
-      onSave={(payload) => save(panel.editor.id, payload, onClose)}
-      onCancel={onClose}
-    />
+  const viewed = allTodos.find((t) => t.id === panel.viewId) || null
+  // Щойно видалену задачу ще видно, поки її вікно згасає
+  const lastViewed = useRef(null)
+  if (viewed) lastViewed.current = viewed
+  const details = (todo, onClose) => (
+    <TextFocusContext.Provider value={panel.focusText}>
+      <TodoDetails
+        key={todo.id}
+        todo={todo}
+        worldId={worldId}
+        accent={accent}
+        canEdit={canEdit}
+        onClose={onClose}
+      />
+    </TextFocusContext.Provider>
   )
 
   const renderTodo = (t) => (
@@ -211,32 +153,53 @@ export default function TodosSection({ worldId, accent, userRole }) {
       canEdit={canEdit}
       onToggle={(todo) => {
         settle(todo.id, !todo.is_done)
-        toggle.mutate(todo)
+        toggle(todo)
       }}
-      onEdit={(todo) => section.guard(() => panel.edit(todo))}
-      onDelete={deleteTodo}
+      selected={section.modal && t.id === panel.viewId}
+      onOpen={() => panel.view(t.id)}
+      onDelete={remove}
     />
   )
 
   const rows = (
     <>
+      {section.modal && viewMode === 'calendar' && (
+        <TodoCalendar
+          allTodos={allTodos}
+          projects={projects}
+          month={month}
+          setMonth={setMonth}
+          dateFilter={dateFilter}
+          setDateFilter={setDateFilter}
+        />
+      )}
       {canEdit && (
         <TodoComposer
           worldId={worldId}
           accent={accent}
-          composer={composer}
-          onFocus={handleComposerFocus}
+          fallbackDue={viewMode === 'calendar' ? dateFilter || todayLocal() : null}
+          onOpen={panel.openCreated}
+          onFocus={lockCardHeight}
+          onExpandedChange={setComposerExpanded}
         />
       )}
       {calendarProjects.map((p) => (
-        <div key={`proj-${p.id}`} data-motion-id={`proj-${p.id}`} className={styles.projectDueRow}>
+        <button
+          key={`proj-${p.id}`}
+          type="button"
+          data-motion-id={`proj-${p.id}`}
+          className={styles.projectDueRow}
+          onClick={() => {
+            if (openItem('project', p.id)) section.close()
+          }}
+        >
           <FolderOutlinedIcon fontSize="small" />
           <span className={styles.projectDueTitle}>Проєкт: {p.title}</span>
           <span className={styles.dueChip}>
             <CalendarTodayIcon sx={{ fontSize: 12 }} />
             {formatLocalDate(p.due_date, { day: 'numeric', month: 'short' })}
           </span>
-        </div>
+        </button>
       ))}
       {openTodos.map(renderTodo)}
       {doneTodos.length > 0 && (
@@ -341,7 +304,7 @@ export default function TodosSection({ worldId, accent, userRole }) {
         )}
       </WindowHead>
 
-      {section.modal && panel.editor ? (
+      {section.modal && viewed ? (
         <SplitView
           picked
           onBack={panel.reset}
@@ -350,7 +313,7 @@ export default function TodosSection({ worldId, accent, userRole }) {
               {rows}
             </div>
           }
-          detail={editor(panel.reset)}
+          detail={details(viewed, panel.reset)}
         />
       ) : (
         // Свій key на кожен вигляд: рядки списку не мають догоряти поверх календаря
@@ -359,23 +322,13 @@ export default function TodosSection({ worldId, accent, userRole }) {
           ref={listRef}
           className={`${sharedStyles.body} ${styles.todoList}`}
         >
-          {section.modal && viewMode === 'calendar' && (
-            <TodoCalendar
-              allTodos={allTodos}
-              projects={projects}
-              month={month}
-              setMonth={setMonth}
-              dateFilter={dateFilter}
-              setDateFilter={setDateFilter}
-            />
-          )}
           {rows}
         </div>
       )}
 
-      {!section.modal && panel.editor && (
+      {!section.modal && panel.viewId !== null && (
         <ItemWindow ariaLabel="Задача" onClose={panel.reset}>
-          {({ close }) => editor(close)}
+          {({ close }) => lastViewed.current && details(viewed || lastViewed.current, close)}
         </ItemWindow>
       )}
     </div>

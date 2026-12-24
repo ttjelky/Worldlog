@@ -8,6 +8,7 @@ import api from '../../../../api'
 import ExpandableCard from '../shared/ExpandableCard'
 import UndoProvider from '../../../../shared/undo/UndoProvider'
 import NotesSection from './NotesSection'
+import { notePreview } from './noteMeta'
 import { cleanTitle, parseTags } from './noteMeta'
 
 vi.mock('../../../../api', () => ({
@@ -75,11 +76,10 @@ describe('NotesSection', () => {
     fireEvent.change(within(dialog).getByLabelText('Тег'), { target: { value: 'крафт' } })
     expect(within(dialog).queryByText('Правила сервера')).toBeNull()
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Нова нотатка' }))
-    fireEvent.change(await within(dialog).findByLabelText('Назва нотатки'), {
-      target: { value: '  Нова  ' },
-    })
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Створити' }))
+    const input = within(dialog).getByLabelText('Нова нотатка')
+    fireEvent.focus(input)
+    fireEvent.change(input, { target: { value: '  Нова  ' } })
+    fireEvent.submit(input.closest('form'))
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith('/worlds/1/notes/', {
         title: 'Нова',
@@ -88,6 +88,30 @@ describe('NotesSection', () => {
         color: '',
       }),
     )
+  })
+
+  it('«Докладніше» creates the note and opens it for writing in place', async () => {
+    setup()
+    await screen.findByText('Рецепти зілля')
+    const created = { id: 9, world: 1, title: 'Чернетка', content: '', tags: '', color: '' }
+    api.post.mockImplementation(() => {
+      api.get.mockImplementation((url) =>
+        Promise.resolve({ data: url.includes('/notes/') ? [created] : [] }),
+      )
+      return Promise.resolve({ data: created })
+    })
+    const input = screen.getByLabelText('Нова нотатка')
+    fireEvent.focus(input)
+    fireEvent.change(input, { target: { value: 'Чернетка' } })
+    const details = screen.getByRole('button', { name: 'Докладніше' })
+    fireEvent.pointerDown(details)
+    fireEvent.click(details)
+    const dialog = await screen.findByRole('dialog')
+    const text = await within(dialog).findByRole('textbox', { name: 'Текст нотатки' })
+    await waitFor(() => expect(document.activeElement).toBe(text))
+    expect(within(dialog).queryByRole('button', { name: 'Створити' })).toBeNull()
+    expect(api.post).toHaveBeenCalledTimes(1)
+    expect(input.value).toBe('')
   })
 
   it('toggles pin with a PATCH', async () => {
@@ -99,29 +123,86 @@ describe('NotesSection', () => {
     )
   })
 
-  it('edits a note in the modal', async () => {
+  it('changes tags and colour in the panel of the open note', async () => {
     setup()
-    await screen.findByText('Рецепти зілля')
-    fireEvent.click(screen.getAllByRole('button', { name: 'Редагувати нотатку' })[1])
+    fireEvent.click(await screen.findByText('Рецепти зілля'))
     const dialog = await screen.findByRole('dialog')
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Колір' }))
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Смарагд' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Теги й колір' }))
+    fireEvent.click(await within(dialog).findByRole('button', { name: 'Смарагд' }))
     fireEvent.click(within(dialog).getByRole('button', { name: 'Видалити тег «крафт»' }))
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Зберегти' }))
     await waitFor(() =>
       expect(api.patch).toHaveBeenCalledWith('/worlds/1/notes/1/', {
-        title: 'Рецепти зілля',
-        content: 'Нетерський наріст',
         tags: 'зілля',
         color: '#52B788',
       }),
     )
   })
 
+  it('shows a preview without markdown', () => {
+    expect(notePreview('# План\n- **другий** [[Вежа|вежі]]\n- [ ] `код`')).toBe(
+      'План · другий вежі · код',
+    )
+  })
+
   it('hides editing controls from viewers', async () => {
     setup('viewer')
     await screen.findByText('Рецепти зілля')
-    expect(screen.queryByRole('button', { name: 'Нова нотатка' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Редагувати нотатку' })).toBeNull()
+    expect(screen.queryByLabelText('Нова нотатка')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Видалити нотатку' })).toBeNull()
+  })
+
+  it('edits the open note in place', async () => {
+    setup()
+    fireEvent.click(screen.getByLabelText('Розгорнути картку'))
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.click((await within(dialog).findAllByText('Рецепти зілля'))[0])
+    const text = await within(dialog).findByRole('textbox', { name: 'Текст нотатки' })
+    fireEvent.focus(text)
+    text.textContent = 'Вогняний порошок'
+    fireEvent.input(text)
+    fireEvent.blur(text)
+    await waitFor(() =>
+      expect(api.patch).toHaveBeenCalledWith('/worlds/1/notes/1/', { content: 'Вогняний порошок' }),
+    )
+  })
+
+  it('changes tags and colour below the note and keeps the note in place', async () => {
+    setup()
+    fireEvent.click(screen.getByLabelText('Розгорнути картку'))
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.click((await within(dialog).findAllByText('Рецепти зілля'))[0])
+    const text = await within(dialog).findByRole('textbox', { name: 'Текст нотатки' })
+    const toggle = within(dialog).getByRole('button', { name: 'Теги й колір' })
+    fireEvent.click(toggle)
+    expect(text.isConnected).toBe(true)
+    expect(within(dialog).queryByRole('button', { name: 'Зберегти' })).toBeNull()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Корал' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Видалити тег «крафт»' }))
+    await waitFor(() =>
+      expect(api.patch).toHaveBeenCalledWith('/worlds/1/notes/1/', {
+        tags: 'зілля',
+        color: '#E07A5F',
+      }),
+    )
+    expect(api.patch).toHaveBeenCalledTimes(1)
+
+    // Esc згортає лише панель
+    fireEvent.keyDown(toggle, { key: 'Escape' })
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+
+  it('adds a link from the bottom bar, viewers do not see it', async () => {
+    setup('viewer')
+    fireEvent.click(screen.getByLabelText('Розгорнути картку'))
+    const dialog = await screen.findByRole('dialog')
+    await within(dialog).findAllByText('Рецепти зілля')
+    expect(within(dialog).queryByRole('button', { name: "Додати зв'язок" })).toBeNull()
+    expect(within(dialog).queryByRole('button', { name: 'Теги й колір' })).toBeNull()
+    cleanup()
+    setup()
+    fireEvent.click(screen.getByLabelText('Розгорнути картку'))
+    fireEvent.click(await screen.findByRole('button', { name: "Додати зв'язок" }))
+    expect(await screen.findByText('Обрати елемент')).toBeTruthy()
   })
 })

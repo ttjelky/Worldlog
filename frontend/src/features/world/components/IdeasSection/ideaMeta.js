@@ -13,11 +13,3 @@ export const ideaListMeta = ({ status, votes = 0 }) => {
 }
 
 export const emptyIdea = { title: '', content: '', status: 'open' }
-
-export const cleanIdeaTitle = (value) => value.replace(/\s*\n+\s*/g, ' ').trim()
-
-export const toForm = (t) => ({
-  title: t.title,
-  content: t.content || '',
-  status: t.status || 'open',
-})

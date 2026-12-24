@@ -1,5 +1,4 @@
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import { BoardRow } from '../shared/ItemsView'
 import { RowActions } from '../shared/ItemActions'
 import LocationBadgeText from '../shared/LocationBadgeText'
@@ -14,7 +13,6 @@ export default function IdeaRow({
   canEdit,
   onOpen,
   onToggleVote,
-  onEdit,
   onDelete,
 }) {
   const [color, label] = ideaStatus[t.status] || ideaStatus.open
@@ -40,11 +38,6 @@ export default function IdeaRow({
       {canEdit && (
         <RowActions
           actions={[
-            {
-              label: 'Редагувати ідею',
-              icon: <EditOutlinedIcon fontSize="small" />,
-              onClick: onEdit,
-            },
             {
               label: 'Видалити ідею',
               icon: <DeleteOutlinedIcon fontSize="small" />,

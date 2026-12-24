@@ -16,6 +16,7 @@ import { ListRow } from '../shared/SplitView'
 import { useExpandableCard } from '../shared/expandableCardContext'
 import { categoryLabel, useLocations } from '../shared/locationData'
 import { useItemPanel } from '../shared/useItemPanel'
+import { useInlineSave } from '../shared/useInlineSave'
 import LocationDetails from './LocationDetails'
 import LocationEditor from './LocationEditor'
 import LocationFilters from './LocationFilters'
@@ -31,7 +32,7 @@ const noFilters = { search: '', category: null, dimension: null, sort: 'name' }
 export default function LocationsSection({ worldId, accent, userRole }) {
   const qc = useQueryClient()
   const section = useExpandableCard()
-  const panel = useItemPanel({ empty, toForm })
+  const panel = useItemPanel({ empty })
   const [filters, setFilters] = useState(noFilters)
   const canEdit = userRole && userRole !== 'viewer'
   // null — список, інакше мапа з локацією, на якій її відкрити
@@ -60,10 +61,7 @@ export default function LocationsSection({ worldId, accent, userRole }) {
   }, [locations, filters])
 
   const mutation = useMutation({
-    mutationFn: ({ id, payload }) =>
-      id
-        ? api.patch(`/worlds/${worldId}/locations/${id}/`, payload)
-        : api.post(`/worlds/${worldId}/locations/`, payload),
+    mutationFn: (payload) => api.post(`/worlds/${worldId}/locations/`, payload),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.locations(worldId) })
       qc.invalidateQueries({ queryKey: queryKeys.world(worldId) })
@@ -150,12 +148,12 @@ export default function LocationsSection({ worldId, accent, userRole }) {
   }
 
   const saving = mutation.isPending || uploadPhotos.isPending
-  const save = async (id, payload, files, onDone) => {
+  const create = async (payload, files, onDone) => {
     if (saving) return
     let savedId
     try {
-      const res = await mutation.mutateAsync({ id, payload })
-      savedId = id ?? res.data.id
+      const res = await mutation.mutateAsync(payload)
+      savedId = res.data.id
     } catch {
       return // помилку вже показала мутація
     }
@@ -168,6 +166,12 @@ export default function LocationsSection({ worldId, accent, userRole }) {
     }
     onDone(savedId)
   }
+
+  const patchItem = useInlineSave({
+    request: (id, patch) => api.patch(`/worlds/${worldId}/locations/${id}/`, patch),
+    listKey: queryKeys.locations(worldId),
+    alsoKeys: [queryKeys.world(worldId)],
+  })
 
   return (
     <div className={sharedStyles.card} style={{ '--accent': accent }}>
@@ -242,6 +246,7 @@ export default function LocationsSection({ worldId, accent, userRole }) {
         <ItemsView
           panel={panel}
           items={visibleLocations}
+          allItems={locations}
           windowLabel="Локація"
           listClassName={styles.locGrid}
           emptyText={
@@ -249,13 +254,12 @@ export default function LocationsSection({ worldId, accent, userRole }) {
               ? 'Світ ще не досліджений. Додай першу локацію.'
               : 'Нічого не знайдено.'
           }
-          renderRow={(l, { open, edit }) => (
+          renderRow={(l, { open }) => (
             <LocationTile
               key={l.id}
               location={l}
               canEdit={canEdit}
               onOpen={open}
-              onEdit={edit}
               onDelete={() => deleteLocation(l)}
               onCopyCoords={() => copyCoords(l)}
             />
@@ -269,18 +273,27 @@ export default function LocationsSection({ worldId, accent, userRole }) {
               {...row}
             />
           )}
-          renderDetails={(l, { onEdit, close }) => (
+          renderDetails={(l, { close }) => (
             <LocationDetails
               worldId={worldId}
               location={l}
               locations={locations}
               accent={accent}
               canEdit={canEdit}
-              onEdit={onEdit}
+              fields={
+                <LocationEditor
+                  worldId={worldId}
+                  locations={locations}
+                  initial={toForm(l)}
+                  editingId={l.id}
+                  onPatch={(patch) => patchItem(l.id, patch)}
+                />
+              }
               onShowOnMap={() => {
                 if (!section.modal) close()
                 showMap(l.id)
               }}
+              onPatch={(patch) => patchItem(l.id, patch)}
               onDelete={() => {
                 deleteLocation(l)
                 close()
@@ -289,23 +302,17 @@ export default function LocationsSection({ worldId, accent, userRole }) {
               onDeleteShot={(shot) => deleteScreenshot.mutate({ location: l, shot })}
             />
           )}
-          renderEditor={(l, { key, onDone, onCancel, ...editor }) => (
+          renderEditor={({ initial, onDone, onCancel }) => (
             <LocationEditor
-              key={key}
               worldId={worldId}
               locations={locations}
               accent={accent}
+              initial={initial}
               saving={saving}
-              editingId={editor.isNew ? null : l.id}
-              existingPhotos={editor.isNew ? undefined : l.screenshots}
-              onDeleteExistingPhoto={(shot) => deleteScreenshot.mutate({ location: l, shot })}
               onCancel={() => leaveEditor(onCancel)}
               onSave={(payload, files) =>
-                save(editor.isNew ? null : l.id, payload, files, (id) =>
-                  leaveEditor(() => onDone(id), id),
-                )
+                create(payload, files, (id) => leaveEditor(() => onDone(id), id))
               }
-              {...editor}
             />
           )}
         />

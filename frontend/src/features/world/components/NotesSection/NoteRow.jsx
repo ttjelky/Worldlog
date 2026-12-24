@@ -1,11 +1,11 @@
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import PushPinIcon from '@mui/icons-material/PushPin'
 import PushPinOutlinedIcon from '@mui/icons-material/PushPinOutlined'
 import { BoardRow } from '../shared/ItemsView'
 import { RowActions } from '../shared/ItemActions'
 import LocationBadgeText from '../shared/LocationBadgeText'
 import ui from '../shared/window.module.css'
+import { notePreview } from './noteMeta'
 import styles from './NotesSection.module.css'
 
 export default function NoteRow({
@@ -14,7 +14,6 @@ export default function NoteRow({
   locations,
   canEdit,
   onOpen,
-  onEdit,
   onDelete,
   onTogglePin,
 }) {
@@ -32,7 +31,12 @@ export default function NoteRow({
         </div>
         {note.content && (
           <div className={ui.boardText}>
-            <LocationBadgeText text={note.content} worldId={worldId} locations={locations} small />
+            <LocationBadgeText
+              text={notePreview(note.content)}
+              worldId={worldId}
+              locations={locations}
+              small
+            />
           </div>
         )}
       </div>
@@ -47,11 +51,6 @@ export default function NoteRow({
                 <PushPinOutlinedIcon fontSize="small" />
               ),
               onClick: onTogglePin,
-            },
-            {
-              label: 'Редагувати нотатку',
-              icon: <EditOutlinedIcon fontSize="small" />,
-              onClick: onEdit,
             },
             {
               label: 'Видалити нотатку',
