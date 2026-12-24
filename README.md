@@ -1,72 +1,79 @@
 <div align="center">
 
-<img src="frontend/public/worldlog-logo.png" width="260" alt="WorldLog" />
+<img src="frontend/public/favicon.svg" width="96" alt="" />
 
-**A passport for your Minecraft world.**
+# WorldLog
 
-A shared journal for a game world: players, locations with coordinates, tasks and projects, a timeline split into eras, a linked wiki and a relationship graph — so your team remembers what happened, where and when.
+**The chronicle of your Minecraft world.**
 
-🚧 In development · 🇺🇦 Ukrainian UI · Open source (MIT) · by team **DiJital**
+A shared journal for a game world: places with coordinates, tasks and projects, a timeline split into eras, an interactive map, a linked wiki and a relationship graph. Your team remembers what happened, where and when.
 
-[Case study](https://ttjelky.github.io/portfolio/en/work/worldlog/)
-
+[![CI](https://github.com/ttjelky/Worldlog/actions/workflows/ci.yml/badge.svg)](https://github.com/ttjelky/Worldlog/actions/workflows/ci.yml)
 ![Django](https://img.shields.io/badge/Django-6-092E20?style=flat&logo=django&logoColor=white)
-![DRF](https://img.shields.io/badge/Django_REST_Framework-3.18-a30000?style=flat)
 ![React](https://img.shields.io/badge/React-19-61DAFB?style=flat&logo=react&logoColor=black)
-![MUI](https://img.shields.io/badge/MUI-6-007FFF?style=flat&logo=mui&logoColor=white)
-![D3](https://img.shields.io/badge/D3-graph-F9A03C?style=flat&logo=d3dotjs&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=flat&logo=vite&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat&logo=postgresql&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-black?style=flat)
 
-<img src="screenshots/landing.jpg" width="100%" alt="WorldLog landing page" />
+[Case study](https://ttjelky.github.io/portfolio/en/work/worldlog/) · [Features](#features) · [Getting started](#getting-started) · [Architecture](AGENTS.md)
+
+<img src="screenshots/landing.jpg" width="100%" alt="WorldLog landing page with a biome picker" />
 
 </div>
 
 ## Why
 
-Big servers live for months, and a world's history gets lost in chats and screenshots. WorldLog keeps everything in one place.
+Big servers live for months, and a world's history gets lost in chats and screenshots. Where was that portal? Who blew up the warehouse? WorldLog keeps the answers in one place, and the whole team writes them down together. It runs in the browser, needs no mods or plugins, and has a Ukrainian interface.
 
 ## Features
 
-**Your world on one page** — cards you can rearrange and hide:
+<img src="screenshots/world.jpg" width="100%" alt="World page: header with cover, locations and tasks" />
 
-- **Players** with roles and status (alive / dead / missing)
-- **Locations** with X/Y/Z coordinates, categories and screenshots
-- **World map** of every dimension: markers and clusters, roads and territories, a ruler with travel times, Nether portal links and your own background picture
-- **To-dos and projects** with priorities, deadlines and progress
-- **Planner** for today / tomorrow
-- **History** — events with date, in-game day, coordinates and participants, grouped into **eras** and shown as a timeline
-- **Notes and ideas** with voting (open / accepted / rejected)
-- **Wiki** — pages for characters, factions, kingdoms, wars and items, with infoboxes and `[[links]]` between pages
-- **Relationship graph** — an interactive D3 graph of how everything in the world is connected
-- **Progress** — a summary of everything recorded so far
+**One page for the whole world.** Cards you can rearrange, resize and hide. A new task, note or event is typed straight into the list, and everything saves by itself.
 
-**Look and feel**
+- **Locations** with X/Y/Z coordinates, categories and photo galleries. Paste the F3+C text from the game and the coordinates fill in.
+- **Tasks and projects** with priorities, deadlines and progress, plus a planner calendar.
+- **History**: events with a date, in-game day, place and participants, grouped into eras.
+- **Characters**: players and NPCs with roles, factions and status.
+- **Notes and ideas**, with voting; an accepted idea turns into a project.
 
-- 9 visual themes based on Minecraft biomes (Cherry Grove, Amethyst, Pale Garden, Warm Ocean…)
-
-**Community**
-
-- Public and private worlds, world search, access requests
-- Members with roles: owner, editor, viewer
-- Friends, public profiles and notifications
-
-## Screenshots
-
-| A world | Wiki, progress and graph |
+| World map | Relationship graph |
 |:-:|:-:|
-| <img src="screenshots/world.jpg" alt="World page with section cards" /> | <img src="screenshots/wiki.jpg" alt="Wiki, progress and relationship graph" /> |
+| <img src="screenshots/map.jpg" alt="World map with roads, territories and biome-like zones" /> | <img src="screenshots/graph.jpg" alt="Interactive graph of linked wiki pages, places, people and events" /> |
+| Every dimension, roads and territories, a ruler with travel times, Nether portal links and your own background picture | How wiki pages, places, people and events are connected, drawn with d3-force |
 
-<img src="screenshots/worlds.jpg" width="100%" alt="List of worlds" />
+<img src="screenshots/wiki.jpg" width="100%" alt="Wiki shown as a parchment book with a table of contents" />
+
+**A wiki that looks like a book.** Pages for characters, factions, wars and items, with infoboxes and `[[links]]` between them.
+
+| Your worlds | On the phone |
+|:-:|:-:|
+| <img src="screenshots/worlds.jpg" alt="Last opened world with upcoming tasks, other worlds below" /> | <img src="screenshots/phone.jpg" alt="World page, cards and wiki on a phone" /> |
+
+**Made for a team**
+
+- Owner, editor and viewer roles, invitations and access requests
+- Public and private worlds, friends, profiles and notifications
+- Quick search with <kbd>Ctrl</kbd> + <kbd>K</kbd> and undo for deletions
+
+**Eight biome themes.** Cherry Grove, Amethyst, Pale Garden, Sulfur Caves and four more recolour the whole world page. Text contrast is checked by tests in every theme.
 
 ## Tech stack
 
 | Layer | Technology |
 |---|---|
 | Backend | Python 3.12, Django 6, Django REST Framework, SimpleJWT, Pillow |
-| Frontend | React 19, React Router 7, MUI 6, TanStack Query 5, Axios, d3-force, Vite |
+| Frontend | React 19, React Router 7, MUI 6, TanStack Query 5, Axios, d3-force, Vite 8, CSS Modules |
 | Database | PostgreSQL in production, SQLite locally |
-| Images | Cloudinary or any S3-compatible storage (optional, via `CLOUDINARY_URL`) |
-| Deploy | Render (API + Postgres), Vercel / Netlify (frontend), Docker |
+| Images | Cloudinary (optional) |
+| Quality | 300 automated tests, ESLint, Prettier, GitHub Actions |
+| Deploy | Render (API + Postgres), Vercel (frontend), Docker |
+
+**Worth a look in the code**
+
+- [`shared/designRules`](frontend/src/shared/designRules) turns the design system into tests: a hardcoded theme colour, a button border or a wrong font fails CI with the file and line.
+- [`WorldMap/mapModel.js`](frontend/src/features/world/components/WorldMap/mapModel.js) keeps the map geometry pure and tested, apart from gestures and rendering.
+- [`api/permissions.py`](backend/api/permissions.py) checks the world and the role on every request.
 
 ## Getting started
 
@@ -107,7 +114,7 @@ cd frontend && npm test
 ## Deployment
 
 - **Backend + PostgreSQL** — [Render](https://render.com) with `render.yaml` or the Dockerfile in `backend/`. Required variables: `DJANGO_SECRET_KEY`, `DATABASE_URL`, `DJANGO_ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS` (your frontend URL).
-- **Frontend** — [Vercel](https://vercel.com) or [Netlify](https://netlify.com) from `frontend/` (`npm run build`). Set `VITE_API_URL` to your API URL.
+- **Frontend** — [Vercel](https://vercel.com) from `frontend/` (`npm run build`). Set `VITE_API_URL` to your API URL.
 - **Images** — free hosting file systems are ephemeral, so set `CLOUDINARY_URL` (or the separate Cloudinary variables).
 
 Examples: `backend/.env.example` and `frontend/.env.example`.
@@ -139,7 +146,7 @@ worldlog/
 │   └── config/       # Django settings
 ├── frontend/
 │   └── src/
-│       ├── features/ # landing, auth, dashboard, myworlds, world (+14 sections), friends, search, profile
+│       ├── features/ # landing, auth, worlds, world (cards, map, wiki), friends, search, profile, notfound
 │       └── shared/   # api/, hooks/, utils/, components/, notifications/, feedback/, undo/, styles/
 ├── docker-compose.yml
 ├── render.yaml
@@ -153,8 +160,10 @@ worldlog/
 - **[Oleksii Bezklynskyi](https://github.com/ttjelky)** — idea, ~90% of the code, design, logo and visual identity
 - **Serhii Deineha** ([@dergo0-0](https://github.com/dergo0-0))
 
-Questions and ideas — via GitHub Issues.
+Questions and ideas are welcome in [GitHub Issues](https://github.com/ttjelky/Worldlog/issues).
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+The code is released under the MIT license, see [LICENSE](LICENSE).
+
+WorldLog is an unofficial fan project, not affiliated with Mojang or Microsoft. The cover illustrations in `frontend/public/world-covers` and `frontend/public/location-covers` belong to their respective owners and are not covered by the MIT license.
