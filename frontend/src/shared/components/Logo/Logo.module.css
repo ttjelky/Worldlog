@@ -1,25 +1,8 @@
 .root {
-  --emblem: 42px;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: inherit;
-  user-select: none;
-}
-
-.sm {
-  --emblem: 28px;
-}
-
-.emblem {
-  width: var(--emblem);
-  height: var(--emblem);
+  display: block;
   flex-shrink: 0;
-}
-
-.wordmark {
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  line-height: 1;
+  height: 40px;
+  aspect-ratio: 944 / 424;
+  background: currentColor;
+  mask: url('/worldlog-logo.png') center / contain no-repeat;
 }

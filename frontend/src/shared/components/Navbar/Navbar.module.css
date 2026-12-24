@@ -23,6 +23,7 @@
 
 .logo {
   display: inline-flex;
+  flex-shrink: 0;
   margin-right: 6px;
 }
 
@@ -104,11 +105,15 @@
 
 @media (max-width: 480px) {
   .inner {
-    gap: 16px;
+    gap: 12px;
   }
 
-  .logo > span > span {
-    display: none;
+  .logo {
+    margin-right: 0;
+  }
+
+  .logo > span {
+    height: 32px;
   }
 }
 

@@ -10,7 +10,7 @@ export default function Hero({ biome, onBiome, loggedIn, startLabel, onStart }) 
       {/* key: нова обкладинка проявляється з кольору біому */}
       <img key={biome.id} className={styles.cover} src={biome.image} alt="" />
       <div className={styles.nav}>
-        <Logo size="sm" />
+        <Logo />
         <Link className={styles.enter} to={loggedIn ? '/app' : '/login'}>
           {loggedIn ? 'Мої світи' : 'Увійти'}
         </Link>

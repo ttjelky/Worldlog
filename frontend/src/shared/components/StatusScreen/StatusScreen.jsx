@@ -20,7 +20,7 @@ export default function StatusScreen({ look = 'crash', title, text, children }) 
       <img className={styles.cover} src={cover} alt="" />
       {/* Звичайне посилання: після збою сторінка має завантажитися наново */}
       <a href="/" className={styles.logo} aria-label="WorldLog, на головну">
-        <Logo size="sm" />
+        <Logo />
       </a>
       <main id="main-content" className={styles.main}>
         <div role={look === 'lost' ? undefined : 'alert'}>

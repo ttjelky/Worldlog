@@ -23,7 +23,7 @@ export default function AuthShell({ look, title, text, children, footer }) {
     >
       <img className={styles.cover} src={cover} alt="" />
       <Link to="/" className={styles.logo} aria-label="WorldLog, на головну">
-        <Logo size="sm" />
+        <Logo />
       </Link>
       <main id="main-content" className={styles.main}>
         <h1>{title}</h1>
