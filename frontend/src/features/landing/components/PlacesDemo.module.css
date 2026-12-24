@@ -1,0 +1,103 @@
+.places {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 12px;
+}
+
+.view {
+  position: relative;
+  min-height: 300px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--tile);
+}
+
+/* Збільшення ховає підписи художника по краях картинок */
+.view img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  scale: 1.18;
+  transition:
+    opacity 0.35s ease,
+    scale 0.8s var(--ease-out);
+}
+
+.view .shown {
+  opacity: 1;
+  scale: 1.12;
+}
+
+.view figcaption {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  left: 12px;
+  width: fit-content;
+  padding: 10px 16px;
+  border-radius: 16px;
+  background: var(--tile);
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.places ul {
+  display: grid;
+  gap: 8px;
+}
+
+.places button {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-height: 60px;
+  padding: 10px 16px;
+  border-radius: 18px;
+  background: var(--tile);
+  color: inherit;
+  text-align: left;
+  transition: background 0.15s ease;
+}
+
+.places button:hover {
+  background: color-mix(in srgb, var(--page-accent) 12%, var(--tile));
+}
+
+.places button[aria-pressed='true'] {
+  background: var(--page-accent);
+  color: #ffffff;
+}
+
+.name {
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.coords {
+  color: var(--muted);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+.places button[aria-pressed='true'] .coords {
+  color: inherit;
+}
+
+@media (max-width: 700px) {
+  .places {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .view {
+    min-height: 220px;
+  }
+}

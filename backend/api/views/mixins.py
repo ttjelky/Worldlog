@@ -1,4 +1,4 @@
-from django.db.models import Count, IntegerField, OuterRef, Prefetch, Subquery, Value
+from django.db.models import Count, IntegerField, OuterRef, Prefetch, Q, Subquery, Value
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 from rest_framework import permissions
@@ -25,6 +25,11 @@ def public_name(user):
     """Імʼя для сповіщень: відображуване, а без нього нікнейм, як і в інтерфейсі."""
     profile = getattr(user, 'profile', None)
     return (profile.display_name if profile else '') or user.username
+
+
+def name_matches(query):
+    """Пошук людей: інтерфейс показує відображуване імʼя, тож шукаємо і за ним."""
+    return Q(username__icontains=query) | Q(profile__display_name__icontains=query)
 
 
 def _world_count_subquery(model, **extra_filters):

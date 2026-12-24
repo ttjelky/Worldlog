@@ -1,27 +1,33 @@
 import { Link } from 'react-router-dom'
 import Logo from '../../../shared/components/Logo/Logo'
-import Scene from '../../../shared/components/Scene/Scene'
+import BiomePicker from './BiomePicker'
+import cta from './cta.module.css'
 import styles from './Hero.module.css'
 
-export default function Hero({ loggedIn, onStart }) {
+export default function Hero({ biome, onBiome, loggedIn, startLabel, onStart }) {
   return (
-    <section className={styles.hero} id="top" aria-label="WorldLog">
-      <span className={styles.sun} aria-hidden="true" />
-      <header className={styles.header}>
+    <header className={styles.hero}>
+      {/* key: нова обкладинка проявляється з кольору біому */}
+      <img key={biome.id} className={styles.cover} src={biome.image} alt="" />
+      <div className={styles.nav}>
         <Logo size="sm" />
-        <Link to={loggedIn ? '/app' : '/login'}>{loggedIn ? 'Мої світи' : 'Увійти'}</Link>
-      </header>
-      <div className={styles.copy}>
-        <h1>Запиши свій світ</h1>
-        <p>
-          Де стоїть база, що ще добудувати і хто підірвав склад. WorldLog веде літопис вашого світу
-          Minecraft, поки ви граєте.
-        </p>
-        <button type="button" onClick={onStart}>
-          {loggedIn ? 'Відкрити мої світи' : 'Створити світ'}
-        </button>
+        <Link className={styles.enter} to={loggedIn ? '/app' : '/login'}>
+          {loggedIn ? 'Мої світи' : 'Увійти'}
+        </Link>
       </div>
-      <Scene time="morning" className={styles.scene} />
-    </section>
+      <div className={styles.band}>
+        <div className={styles.copy}>
+          <h1>Запиши свій світ</h1>
+          <p>
+            Де стоїть база, що ще добудувати і хто підірвав склад. WorldLog веде літопис вашого
+            світу Minecraft, поки ви граєте.
+          </p>
+          <button type="button" className={cta.start} onClick={onStart}>
+            {startLabel}
+          </button>
+        </div>
+        <BiomePicker value={biome} onChange={onBiome} />
+      </div>
+    </header>
   )
 }

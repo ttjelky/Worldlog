@@ -1,13 +1,9 @@
 .cover {
   position: relative;
-  height: 200px;
+  height: clamp(240px, 38vh, 380px);
   overflow: hidden;
   border-radius: 0 0 32px 32px;
   background: var(--page-accent);
-}
-
-.coverWithImage {
-  height: clamp(240px, 38vh, 380px);
 }
 
 .cover img {
@@ -16,7 +12,7 @@
   object-fit: cover;
 }
 
-.coverWithImage::before {
+.cover::before {
   content: '';
   position: absolute;
   inset: 0 0 auto;
@@ -226,12 +222,8 @@
 
 @media (max-width: 700px) {
   .cover {
-    height: 160px;
-    border-radius: 0 0 28px 28px;
-  }
-
-  .coverWithImage {
     height: 240px;
+    border-radius: 0 0 28px 28px;
   }
 
   .coverControls {

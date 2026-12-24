@@ -1,4 +1,4 @@
-// WorldLog — безкоштовні стокові картинки (Unsplash License = free commercial use)
+// Готові обкладинки світів і локацій. Права на ілюстрації належать їхнім авторам (див. README)
 export const STOCK_WORLD_COVER_ITEMS = [
   { id: 'frozen-shipwreck', url: '/world-covers/frozen-shipwreck.jpg', label: 'Крижаний корабель' },
   { id: 'ancient-ruins', url: '/world-covers/ancient-ruins.jpg', label: 'Моховий ліс' },

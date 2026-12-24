@@ -1,0 +1,68 @@
+.picker {
+  flex: 0 0 auto;
+  width: min(100%, 392px);
+}
+
+.picker.picker h2 {
+  font-size: 20px;
+}
+
+.picker.picker h2 + p {
+  margin-top: 4px;
+  font-size: 15px;
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 14px 0 10px -4px;
+}
+
+/* Кружечок показує обидва кольори світу: сторінку й акцент */
+.swatches button {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+
+.swatches button::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--swatch) 0 42%, var(--swatch-page) 45%);
+  transition: scale 0.15s ease;
+}
+
+.swatches button:hover::before {
+  scale: 1.08;
+}
+
+.swatches button[aria-pressed='true'] {
+  background: #ffffff;
+}
+
+.swatches button:focus-visible {
+  outline-color: #ffffff;
+}
+
+.name {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* На телефоні всі вісім стоять одним рядком, на найвужчому двома по чотири */
+@media (max-width: 600px) {
+  .swatches {
+    gap: 0;
+    margin-inline: -4px;
+  }
+}
+
+@media (max-width: 375px) {
+  .swatches {
+    max-width: 184px;
+  }
+}

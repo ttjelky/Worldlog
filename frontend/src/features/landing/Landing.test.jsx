@@ -3,7 +3,6 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import Landing from './Landing'
-import { LAST_DAY, dayAt } from './dayPill'
 
 const open = (onStart = vi.fn()) => {
   render(
@@ -36,7 +35,11 @@ describe('Landing', () => {
     expect(screen.getByRole('heading', { name: 'Орден Маяка' })).toBeTruthy()
   })
 
-  it('дні йдуть від першого до останнього', () => {
-    expect([dayAt(0), dayAt(1)]).toEqual([1, LAST_DAY])
+  it('вибраний біом перефарбовує сторінку', () => {
+    open()
+    const page = screen.getByRole('main').parentElement
+    fireEvent.click(screen.getByRole('button', { name: 'Небеса' }))
+    expect(page.style.getPropertyValue('--page-bg')).toBe('#ACD6F3')
+    expect(screen.getByRole('button', { name: 'Небеса' }).getAttribute('aria-pressed')).toBe('true')
   })
 })

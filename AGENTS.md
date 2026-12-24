@@ -44,7 +44,7 @@ worldlog/
 │           ├── hooks/        # useDebouncedValue.js, useListMotion.js
 │           ├── utils/        # dates.js, plural.js, friendship.js, modalStack.js, lastWorld.js
 │           ├── ui/           # AppPage, Section, SearchField, PersonCard, palettes.js, controls.module.css
-│           ├── components/   # Navbar, Logo, CommandSearch, UserAvatar, NotificationsPanel, WorldCard, ThemeSelector, Scene, StatusScreen, ErrorBoundary
+│           ├── components/   # Navbar, Logo, CommandSearch, UserAvatar, NotificationsPanel, WorldCard, ThemeSelector, StatusScreen, ErrorBoundary
 │           ├── notifications/# NotificationProvider, ToastNotification
 │           ├── feedback/     # FeedbackProvider
 │           └── undo/         # UndoProvider, UndoSnackbar
@@ -188,6 +188,8 @@ Every section opens, adds and edits the same way. Reuse these parts instead of w
 - `FilterBar` + `FilterSelect` — search plus one «Фільтри» button (`active` = how many filters narrow the list); a single filter stays inline. Shown only in the section window.
 - Keep cards quiet: a board row shows a title and at most one line of details; in an open item the type, status and date go in the `ui.kicker` line above the title, chips are only for things you can press, rare actions live in «⋯», empty blocks are not drawn. Finished todos (also inside a project) are folded under «Виконані (N)» (`ui.fold`).
 - The team (`TeamWindow`) and the new world form (`WorldForm`) use the same windows and `EditorForm`. Changing a status or a role is a «⋯» action, not a row of chips. In `Налаштування світу` cards are toggled with a plain list of switches, covers are shown without captions.
+- `RelationshipList` — a linked object is a row with a type icon, its name and one line «Тип · підпис»; the whole row opens it, deletion goes through undo. A location link anywhere opens the normal location window; `LocationViewer` is only the fallback for a board where the Locations card is hidden.
+- Filter defaults are «Усі …» («Усі статуси»), short enough not to squeeze the search field.
 - `openItem(type, id)` / `useOpenItem(types, onOpen)` (`shared/openItem.js`) — open an item that lives in another card: linked objects and project deadlines in the calendar use it. A card on the board listens; `false` means the card is hidden.
 - `TodoDetails`, `TodoComposer` and `useTodoActions` are shared by the todo card and the project window, so a todo looks and works the same in both.
 - `BoardRow`, `ListRow`, `RowActions` (icons on hover, «⋯» on touch), `ItemFooter` (the other-fields button, «Додати зв'язок» via `onLink`, at most one frequent action, the rest in «⋯»).
@@ -206,12 +208,13 @@ Every section opens, adds and edits the same way. Reuse these parts instead of w
 ### Shared Layer (`frontend/src/shared/`)
 - `api/queryKeys.js` — centralized React Query v5 key factory (enforced alongside ESLint rule forbidding array args to `invalidateQueries`/`cancelQueries`).
 - `hooks/useExit.js` — keeps a closing overlay on screen for a moment so it can fade out (`mounted`, `closing`); used by `CommandSearch` and `NotificationsPanel`. `utils/motion.js` `scrollBehavior()` — use it instead of `behavior: 'smooth'`.
-- `hooks/useDebouncedValue.js`, `hooks/useListMotion.js` — reusable debounce and list animation hooks. `useListMotion(rootRef)` fades items in and out and slides the rest to their places: give the root `position: relative` and every item a stable `data-motion-id`. `ItemsView` and `SplitView` already use it.
+- `hooks/useDebouncedValue.js`, `hooks/useListMotion.js` — reusable debounce and list animation hooks. `useListMotion(rootRef)` brings freshly loaded rows in one after another, fades items in and out and slides the rest to their places: give the root `position: relative` and every item a stable `data-motion-id`. `ItemsView` and `SplitView` already use it.
 - `ui/PasswordField.jsx` — every password input (login, sign-up, account dialogs), with the show/hide button.
 - `utils/dates.js`, `utils/plural.js`, `utils/friendship.js`, `utils/modalStack.js`, `utils/recoverChunks.js` (one-time reload when a lazy page chunk fails to load), `utils/lastWorld.js` (last opened world per user in `localStorage`, written by `WorldDetail`, read by `WorldsPage`).
 - `ui/` — page shell for everything except world/landing/auth pages: `<AppPage vars hero>` (cover heroes use `PageHero`) with `paletteVars('ocean' | 'moss' | 'map')` or `themeVars(theme)`; components read only `--page-*` variables. Buttons come from `controls.module.css` (`primary`, `quiet`, `icon`). People are shown with `PersonCard`; a user without an avatar gets the first letter on a colour from `UserAvatar/avatarColor.js` (no stock photos).
-- `components/Scene/` — the drawn block landscape (SVG, 1 cell = 1 block; heights in `terrain.js`). `time`: `morning | sunset | night | blast | edge`, `built`: which buildings stand. It is the identity of all pages outside the app: landing (day 1 empty land → day 285 village), login (night village), register (empty morning), error screens. Skies are flat colour bands, sun and moon are squares; do not add photo heroes there.
-- `components/StatusScreen/` — full-screen states: `ErrorBoundary` (crater), 404 (edge of the world), server unavailable in `PrivateRoute`.
+- Search and profiles have a cover like every other page (`PageHero`, `DEFAULT_COVER` until a player adds their own). Empty texts invite to add something only when `canEdit`.
+- Error screens (`components/StatusScreen`) look like login and sign-up: text on the biome colour, a cover on the right (on top on phones). `look`: `crash` (`ErrorBoundary`), `lost` (404), `offline` (server unavailable in `PrivateRoute`).
+- Landing (`features/landing`) looks like a world page: cover fading into the biome colour, page → card → tile levels, clickable demo cards and the parchment wiki. `BiomePicker` recolours the whole page (`landingThemes.js` pairs every biome with a cover). Login and sign-up (`AuthShell`) are a full-screen world header with the form on a card.
 - `hooks/useFriendActions.js`, `hooks/useWorldAccess.js` — friendship and world access request mutations shared by friends, search and profile pages.
 - `components/Navbar/NavTools.jsx` — search (Ctrl+K), notifications and profile menu; shared by `Navbar` and `WorldTopBar`. `CommandSearch` lists the open world's sections (`?section=<cardId>`) and «Новий світ» (`/app?new=1`). UX rule: any place or action within 3 clicks.
 - `notifications/NotificationProvider.jsx` — polls `/notifications/` every `15s` (`refetchInterval: 15000`), single source of truth shared with `NotificationsPanel`.

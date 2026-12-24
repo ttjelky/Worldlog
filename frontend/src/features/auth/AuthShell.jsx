@@ -1,23 +1,37 @@
 import { Link } from 'react-router-dom'
 import Logo from '../../shared/components/Logo/Logo'
-import Scene from '../../shared/components/Scene/Scene'
-import { EVERYTHING } from '../../shared/components/Scene/terrain'
+import { getWorldTheme } from '../world/themes'
 import styles from './AuthShell.module.css'
 
-/** Вхід веде в нічне селище, що вже збудоване, реєстрація в порожній ранковий світ. */
-export default function AuthShell({ scene, title, children, footer }) {
-  const settled = scene === 'night'
+const LOOKS = {
+  login: { theme: getWorldTheme('amethyst'), cover: '/world-covers/moonlit-lake.jpg' },
+  register: { theme: getWorldTheme('pale_garden'), cover: '/world-covers/birch-forest.jpg' },
+}
+
+/** Шапка світу на весь екран: колір біому з формою ліворуч, обкладинка праворуч. */
+export default function AuthShell({ look, title, text, children, footer }) {
+  const { theme, cover } = LOOKS[look]
   return (
-    <div className={`${styles.page} ${settled ? styles.night : styles.morning}`}>
-      <span className={styles.orb} aria-hidden="true" />
-      <Scene time={scene} built={settled ? EVERYTHING : []} className={styles.scene} />
+    <div
+      className={styles.page}
+      style={{
+        '--accent': theme.accentRed,
+        '--card': theme.cardBg,
+        '--ink': theme.ink,
+        '--muted': theme.cardMuted,
+      }}
+    >
+      <img className={styles.cover} src={cover} alt="" />
       <Link to="/" className={styles.logo} aria-label="WorldLog, на головну">
         <Logo size="sm" />
       </Link>
-      <main id="main-content" className={styles.panel}>
+      <main id="main-content" className={styles.main}>
         <h1>{title}</h1>
-        {children}
-        <p className={styles.footer}>{footer}</p>
+        <p className={styles.text}>{text}</p>
+        <div className={styles.panel}>
+          {children}
+          <p className={styles.footer}>{footer}</p>
+        </div>
       </main>
     </div>
   )

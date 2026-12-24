@@ -2,6 +2,8 @@ from django.contrib.auth.models import User
 from rest_framework import status
 from rest_framework.test import APIClient
 
+from api.models import UserProfile
+
 from .base import APITestCaseBase
 
 
@@ -78,3 +80,16 @@ class MyAccessRequestsTests(APITestCaseBase):
             n for n in req_notifs if n['notification_type'] == 'world_access_accepted'
         )
         self.assertEqual(accepted_notif['world_id'], self.world.pk)
+
+
+class PeopleSearchTests(APITestCaseBase):
+    def test_finds_people_by_username_and_display_name(self):
+        me = User.objects.create_user(username='seeker', password='Str0ng!Pass1')
+        friend = User.objects.create_user(username='redstoner', password='Str0ng!Pass1')
+        UserProfile.objects.update_or_create(user=friend, defaults={'display_name': 'Олена'})
+        world = me.worlds.create(name='Світ пошуку')
+        self.client.force_authenticate(me)
+        for url in ('/api/users/search/', f'/api/worlds/{world.pk}/participants/search/'):
+            for query in ('redst', 'Олен'):
+                resp = self.client.get(url, {'q': query})
+                self.assertEqual([u['username'] for u in resp.data], ['redstoner'], (url, query))

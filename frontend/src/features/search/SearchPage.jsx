@@ -15,11 +15,13 @@ import {
   AppPage,
   EmptyNote,
   FriendshipActions,
+  PageHero,
   PersonGrid,
   PersonCard,
   SearchField,
   Section,
   controls,
+  paletteAccent,
   paletteVars,
 } from '../../shared/ui'
 import { getFriendshipAction } from '../../shared/utils/friendship'
@@ -62,19 +64,28 @@ export default function SearchPage() {
   const isEmpty = !isLoading && !isError && worlds.length === 0 && users.length === 0
 
   return (
-    <AppPage vars={paletteVars('map')}>
-      <div className={styles.top}>
-        <h1>Пошук</h1>
-        <SearchField
-          large
-          autoFocus
-          value={rawQuery}
-          onChange={updateQuery}
-          placeholder="Публічний світ або гравець"
-          label="Пошук світів і гравців"
-        />
-      </div>
-
+    <AppPage
+      vars={paletteVars('map')}
+      hero={
+        <PageHero
+          compact
+          label="Пошук"
+          cover="/world-covers/sky-temple.jpg"
+          color={paletteAccent('map')}
+        >
+          <div className={styles.search}>
+            <SearchField
+              large
+              autoFocus
+              value={rawQuery}
+              onChange={updateQuery}
+              placeholder="Публічний світ або гравець"
+              label="Пошук світів і гравців"
+            />
+          </div>
+        </PageHero>
+      }
+    >
       {isLoading && <p className={styles.hint}>Шукаємо…</p>}
       {isError && (
         <EmptyNote

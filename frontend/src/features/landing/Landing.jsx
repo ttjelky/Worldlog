@@ -1,31 +1,33 @@
+import { useState } from 'react'
 import { auth } from '../../api'
-import BuildTogether from './components/BuildTogether'
-import Biomes from './components/Biomes'
-import Chronicle from './components/Chronicle'
-import DayPill from './components/DayPill'
+import Board from './components/Board'
 import Finale from './components/Finale'
 import Hero from './components/Hero'
-import Places from './components/Places'
 import Questions from './components/Questions'
 import WikiBook from './components/WikiBook'
+import { FIRST_BIOME, biomeVars } from './landingThemes'
 import styles from './Landing.module.css'
 
-/** Один краєвид від порожнього ранку першого дня до нічного селища на 285-й. */
+/** Лендінг виглядає як сторінка світу, і вибраний біом так само перефарбовує його весь. */
 export default function Landing({ onStart }) {
+  const [biome, setBiome] = useState(FIRST_BIOME)
   const loggedIn = auth.isAuthenticated()
+  const startLabel = loggedIn ? 'Відкрити мої світи' : 'Створити світ'
   return (
-    <div className={styles.page}>
+    <div className={styles.page} style={biomeVars(biome)}>
+      <Hero
+        biome={biome}
+        onBiome={setBiome}
+        loggedIn={loggedIn}
+        startLabel={startLabel}
+        onStart={onStart}
+      />
       <main id="main-content">
-        <Hero loggedIn={loggedIn} onStart={onStart} />
-        <Places />
-        <Biomes />
-        <BuildTogether />
-        <Chronicle />
+        <Board />
         <WikiBook />
         <Questions />
-        <Finale loggedIn={loggedIn} onStart={onStart} />
       </main>
-      <DayPill label={loggedIn ? 'Мої світи' : 'Створити світ'} onStart={onStart} />
+      <Finale biome={biome} startLabel={startLabel} onStart={onStart} />
     </div>
   )
 }

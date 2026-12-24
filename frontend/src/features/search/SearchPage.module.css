@@ -1,14 +1,7 @@
-.top {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.top h1 {
-  font-family: var(--font-accent);
-  font-size: clamp(34px, 4vw, 46px);
-  font-weight: 400;
-  line-height: 1.2;
+.search {
+  --page-surface: rgba(255, 255, 255, 0.94);
+  --page-surface-hover: #ffffff;
+  max-width: 560px;
 }
 
 .hint {

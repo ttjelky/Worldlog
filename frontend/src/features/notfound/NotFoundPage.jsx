@@ -10,7 +10,7 @@ export default function NotFoundPage() {
 
   return (
     <StatusScreen
-      time="edge"
+      look="lost"
       title="Далі світу немає"
       text="Такої сторінки не існує або її видалили. Перевір адресу чи повернись назад."
     >

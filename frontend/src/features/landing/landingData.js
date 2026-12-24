@@ -26,11 +26,16 @@ export const PLACES = [
 ]
 
 export const TASKS = [
-  { id: 'house', title: 'Добудувати хату', meta: 'до 14 березня' },
+  { id: 'house', title: 'Добудувати хату', meta: 'до 14 берез.' },
   { id: 'lanterns', title: 'Розставити ліхтарі', meta: 'терміново' },
-  { id: 'forest', title: 'Посадити дерева', meta: 'коли буде час' },
-  { id: 'rails', title: 'Прокласти рейки до мису', meta: 'до 25 грудня' },
+  { id: 'rails', title: 'Прокласти рейки до мису', meta: 'до 25 груд.' },
   { id: 'lighthouse', title: 'Звести маяк', meta: 'важливо' },
+]
+
+export const TEAM = [
+  { name: 'Dergo', role: 'Власник', can: 'керує світом і командою' },
+  { name: 'Olenka', role: 'Редактор', can: 'додає й змінює записи' },
+  { name: 'Sirko', role: 'Глядач', can: 'читає все, нічого не зламає' },
 ]
 
 export const CHAPTERS = [

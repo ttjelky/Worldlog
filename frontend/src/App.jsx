@@ -45,6 +45,7 @@ function PrivateRoute({ children }) {
   if (hydrationError && !user) {
     return (
       <StatusScreen
+        look="offline"
         title="Сервер не відповідає"
         text="Можливо, зник інтернет або сервер перезапускається. Спробуй ще раз за кілька секунд."
       >

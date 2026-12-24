@@ -20,17 +20,14 @@ export default function WikiBook() {
   const [open, setOpen] = useState('lighthouse')
   const page = WIKI[open]
   return (
-    <section className={styles.wiki}>
-      <div className={styles.text}>
-        <h2>Вікі вашого світу</h2>
+    <section className={styles.wiki} aria-labelledby="wiki-title">
+      <div className={styles.contents}>
+        <h2 id="wiki-title">Вікі вашого світу</h2>
         <p>
           Місця, персонажі, фракції та легенди на звʼязаних сторінках. Натисни підкреслене слово, і
           книга перегорнеться.
         </p>
-      </div>
-      <div className={styles.book}>
         <nav aria-label="Зміст прикладу вікі">
-          <h3>Зміст</h3>
           <ul>
             {PAGES.map(([key, item], i) => (
               <li key={key}>
@@ -43,21 +40,21 @@ export default function WikiBook() {
             ))}
           </ul>
         </nav>
-        <article key={open} className={styles.page} aria-live="polite">
-          <h3>{page.title}</h3>
-          <dl>
-            {page.facts.map(([name, value]) => (
-              <div key={name}>
-                <dt>{name}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
-          <p>
-            <LinkedText text={page.text} onOpen={setOpen} />
-          </p>
-        </article>
       </div>
+      <article key={open} className={styles.page} aria-live="polite">
+        <h3>{page.title}</h3>
+        <dl>
+          {page.facts.map(([name, value]) => (
+            <div key={name}>
+              <dt>{name}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <p>
+          <LinkedText text={page.text} onOpen={setOpen} />
+        </p>
+      </article>
     </section>
   )
 }

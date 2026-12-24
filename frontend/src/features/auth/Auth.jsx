@@ -35,8 +35,9 @@ export function Login() {
 
   return (
     <AuthShell
-      scene="night"
+      look="login"
       title="З поверненням"
+      text="Твої світи на місці. Увійди й пиши далі."
       footer={
         <>
           Ще немає акаунта?{' '}
@@ -118,8 +119,9 @@ export function Register() {
 
   return (
     <AuthShell
-      scene="morning"
+      look="register"
       title="Новий акаунт"
+      text="Один на всі твої світи й світи друзів."
       footer={
         <>
           Уже є акаунт?{' '}

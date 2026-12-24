@@ -12,6 +12,8 @@ import FriendActionButton from './FriendActionButton'
 import styles from './ProfileHeader.module.css'
 
 const LONG_NAME = 20
+// Поки гравець не додав свою обкладинку
+const DEFAULT_COVER = '/world-covers/rainy-towers.jpg'
 
 function linkifyBio(text) {
   return String(text || '')
@@ -144,8 +146,8 @@ export default function ProfileHeader({
 
   return (
     <header>
-      <div className={`${styles.cover} ${coverSrc ? styles.coverWithImage : ''}`}>
-        {coverSrc && <img src={coverSrc} alt="" />}
+      <div className={styles.cover}>
+        <img src={coverSrc || DEFAULT_COVER} alt="" />
         {isEditing && (
           <CoverControls
             hasCover={Boolean(coverSrc)}

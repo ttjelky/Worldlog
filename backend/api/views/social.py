@@ -12,7 +12,7 @@ from ..serializers import (
     UserPublicSerializer,
     WorldSerializer,
 )
-from .mixins import annotate_user_counts, public_name, world_list_queryset
+from .mixins import annotate_user_counts, name_matches, public_name, world_list_queryset
 
 
 class FriendshipViewSet(viewsets.ViewSet):
@@ -289,7 +289,7 @@ class UserSearchView(APIView):
 
         users = list(
             annotate_user_counts(
-                User.objects.filter(username__icontains=query).exclude(id=request.user.id)
+                User.objects.filter(name_matches(query)).exclude(id=request.user.id)
             )[:20]
         )
 

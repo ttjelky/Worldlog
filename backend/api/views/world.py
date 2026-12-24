@@ -19,6 +19,7 @@ from ..serializers import (
 from .mixins import (
     RelatedViewSetMixin,
     annotate_user_counts,
+    name_matches,
     public_name,
     world_list_queryset,
 )
@@ -161,7 +162,7 @@ class ParticipantSearchView(APIView):
 
         users = list(
             annotate_user_counts(
-                User.objects.filter(username__icontains=query).exclude(id__in=existing_user_ids)
+                User.objects.filter(name_matches(query)).exclude(id__in=existing_user_ids)
             )[:20]
         )
 

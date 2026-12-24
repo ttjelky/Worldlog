@@ -1,47 +1,70 @@
 .page {
+  --px: clamp(16px, 6vw, 112px);
   position: relative;
-  display: flex;
-  flex-direction: column;
+  display: grid;
   min-height: 100vh;
   min-height: 100dvh;
+  padding: 88px var(--px) 40px;
   overflow: hidden;
+  align-items: center;
+  background: var(--accent);
+  color: #ffffff;
   font-family: var(--font-ui);
 }
 
-.blast {
-  --button-ink: #29252f;
-  background: linear-gradient(#4b4358 0 22%, #5a5068 0 38%, #6a5d76 0 52%, #7d6c84 0);
-  color: #ffffff;
+.cover {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 66%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 42%);
+  mask-image: linear-gradient(to right, transparent, #000 42%);
+  animation: cover-in 0.7s ease-out;
 }
 
-.edge {
-  --button-ink: #17122a;
-  background: #17122a;
-  color: #ffffff;
+@keyframes cover-in {
+  from {
+    opacity: 0;
+  }
 }
 
-.copy {
-  position: relative;
+.logo {
+  position: absolute;
+  top: 18px;
+  left: var(--px);
   z-index: 1;
-  display: flex;
-  flex-direction: column;
+  display: inline-flex;
   align-items: center;
-  padding: clamp(56px, 13vh, 150px) 24px 40px;
-  text-align: center;
+  min-height: 44px;
+  color: #ffffff;
 }
 
-.copy h1 {
+.main {
+  position: relative;
+  width: min(100%, 440px);
+  animation: main-in 0.5s var(--ease-out);
+}
+
+@keyframes main-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+.main h1 {
   font-family: var(--font-accent);
-  font-size: clamp(30px, 5.2vw, 72px);
+  font-size: clamp(34px, 4vw, 56px);
   font-weight: 400;
   line-height: 1.2;
   text-wrap: balance;
 }
 
-.copy p {
-  max-width: 46ch;
-  margin-top: 16px;
-  font-size: clamp(16px, 1.3vw, 19px);
+.main p {
+  max-width: 40ch;
+  margin-top: 14px;
+  font-size: clamp(16px, 1.25vw, 18px);
   line-height: 1.55;
   text-wrap: pretty;
 }
@@ -49,7 +72,6 @@
 .actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: 10px;
   margin-top: 28px;
 }
@@ -58,32 +80,52 @@
   min-height: 52px;
   padding: 0 28px;
   border-radius: 999px;
+  background: rgba(14, 18, 26, 0.5);
   color: #ffffff;
   font-size: 16px;
   font-weight: 600;
   transition: background 0.15s ease;
-  background: rgba(255, 255, 255, 0.16);
+}
+
+.actions button:hover {
+  background: rgba(14, 18, 26, 0.68);
 }
 
 .actions button:first-child {
   background: #ffffff;
-  color: var(--button-ink);
-}
-
-.actions button:not(:first-child):hover {
-  background: rgba(255, 255, 255, 0.26);
+  color: var(--accent);
 }
 
 .actions button:first-child:hover {
-  background: #ece8f0;
+  background: rgba(255, 255, 255, 0.9);
 }
 
+.logo:focus-visible,
 .actions button:focus-visible {
   outline-color: #ffffff;
 }
 
-.scene {
-  flex: 1 1 auto;
-  height: 0;
-  min-height: 300px;
+/* На телефоні обкладинка стає шапкою над текстом */
+@media (max-width: 860px) {
+  .page {
+    padding-top: min(46vh, 400px);
+    align-items: start;
+  }
+
+  .cover {
+    inset: 0 0 auto;
+    width: 100%;
+    height: min(50vh, 440px);
+    -webkit-mask-image: linear-gradient(to top, transparent, #000 60%);
+    mask-image: linear-gradient(to top, transparent, #000 60%);
+  }
+
+  .page::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+    height: 110px;
+    background: linear-gradient(to bottom, rgba(12, 12, 16, 0.6), rgba(12, 12, 16, 0));
+  }
 }
