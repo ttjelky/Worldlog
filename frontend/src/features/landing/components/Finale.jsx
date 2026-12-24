@@ -15,7 +15,7 @@ export default function Finale({ biome, startLabel, onStart }) {
       </div>
       <div className={styles.legal}>
         <span>
-          © {new Date().getFullYear()} DiJital. Неофіційний проєкт, не повʼязаний із Mojang.
+          © {new Date().getFullYear()} WorldLog. Неофіційний проєкт, не повʼязаний із Mojang.
         </span>
         <a href="https://github.com/ttjelky/Worldlog" target="_blank" rel="noreferrer">
           Код на GitHub

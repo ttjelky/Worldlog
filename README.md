@@ -156,12 +156,9 @@ worldlog/
 └── LICENSE
 ```
 
-## Team
+## Author
 
-**DiJital**
-
-- **[Oleksii Bezklynskyi](https://github.com/ttjelky)** — idea, ~90% of the code, design, logo and visual identity
-- **Serhii Deineha** ([@dergo0-0](https://github.com/dergo0-0))
+**[Oleksii Bezklynskyi](https://github.com/ttjelky)**: idea, development, design, logo and visual identity. More work in the [portfolio](https://ttjelky.github.io/portfolio/en/).
 
 Questions and ideas are welcome in [GitHub Issues](https://github.com/ttjelky/Worldlog/issues).
 
