@@ -69,7 +69,7 @@ Big servers live for months, and a world's history gets lost in chats and screen
 | Frontend | React 19, React Router 7, MUI 6, TanStack Query 5, Axios, d3-force, Vite 8, CSS Modules |
 | Database | PostgreSQL in production, SQLite locally |
 | Images | Cloudinary (optional) |
-| Quality | 300 automated tests, ESLint, Prettier, GitHub Actions |
+| Quality | 270+ automated tests, ESLint, Prettier, GitHub Actions |
 | Deploy | Render (API + Postgres), Vercel (frontend), Docker |
 
 **Worth a look in the code**
